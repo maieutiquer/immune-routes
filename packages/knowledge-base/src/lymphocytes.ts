@@ -42,9 +42,9 @@ export const lymphocyteRoutes: StudyRoute[] = [
       prompt:
         "Which pairing can a MAIT cell recognise through its T-cell receptor?",
       options: [
-        "A peptide on MHC II",
-        "A glycolipid on CD1d",
-        "A molecule derived from microbial riboflavin synthesis on MR1",
+        "A peptide from a viral protein on MHC II",
+        "A glycolipid held by CD1d",
+        "A microbial metabolite on MR1",
       ],
       answer: 2,
       topic: "mait",

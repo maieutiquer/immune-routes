@@ -46,7 +46,7 @@ export const regulationRoutes: StudyRoute[] = [
       prompt: "Which event is an example of efferocytosis?",
       options: [
         "A macrophage engulfs a dying neutrophil.",
-        "A neutrophil enters inflamed tissue.",
+        "A neutrophil squeezes into inflamed tissue.",
         "A macrophage releases a cytokine.",
       ],
       answer: 0,
@@ -78,9 +78,9 @@ export const regulationRoutes: StudyRoute[] = [
     quiz: {
       prompt: "Which mechanism explains a type III reaction?",
       options: [
-        "IgE triggers mast cells.",
+        "An allergen links IgE on the surface of mast cells.",
         "Deposited immune complexes cause inflammation.",
-        "T cells directly injure tissue.",
+        "T cells injure the tissue directly.",
       ],
       answer: 1,
       topic: "type-iii",
@@ -173,7 +173,7 @@ export const regulationRoutes: StudyRoute[] = [
       prompt:
         "What can happen when PD-L1 on a tumour cell binds PD-1 on a T cell?",
       options: [
-        "The tumour cell starts making antibodies.",
+        "The tumour cell starts to make its own antibodies.",
         "The T cell becomes less likely to kill that cell.",
         "The T cell edits its receptor.",
       ],
@@ -275,6 +275,10 @@ export const regulationEntries: Record<string, Entry> = {
       "Immediate hypersensitivity",
       "Allergy",
       "Allergen",
+      "Allergies",
+      "Hay fever",
+      "Allergic asthma",
+      "Allergic rhinitis",
       "Type 1 hypersensitivity",
     ],
   },

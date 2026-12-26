@@ -34,6 +34,7 @@ await test("following suggestions from the illustrated lesson reaches each study
     id = study.quiz.next;
   }
   assert.equal(visited.size, studies.length);
+  assert.equal(id, linkedQuiz.next);
 });
 
 await test("invalid answers never fall through to a hint or reveal the key", () => {

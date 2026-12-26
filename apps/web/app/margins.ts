@@ -34,11 +34,11 @@ export const marginLines: [string, string][] = [
   ["humoral", "Humoral immunity. Finally, a job for my sense of hum— oh."],
   [
     "cell-mediated",
-    "We spent an afternoon deciding if a T cell should have eyebrows.",
+    "The helper T cell sends messages. The cytotoxic T cell prefers to visit in person.",
   ],
   [
     "haematopoiesis",
-    "Haematopoiesis. Spelt it right on my first try. My third first try.",
+    "One stem cell, so many careers. The red blood cells went straight into deliveries.",
   ],
   [
     "marrow",
@@ -53,8 +53,14 @@ export const marginLines: [string, string][] = [
     "clonal-selection",
     "The family reunion is going to need a bigger group photo.",
   ],
-  ["lymph", "I tried to rhyme something with lymph. Please enjoy this prose."],
-  ["node", "We nearly put a ‘You are here’ pin in a lymph node."],
+  [
+    "lymph",
+    "Fluid slips out of the blood all day. Lymph runs the lost property van.",
+  ],
+  [
+    "node",
+    "B cells in the follicles, T cells next door. The dendritic cell knows everybody.",
+  ],
   [
     "recirculation",
     "The lymphocyte has left the chat. The lymphocyte has joined the chat.",
@@ -74,11 +80,17 @@ export const marginLines: [string, string][] = [
     "Short peptides. We can do short too. In fact, if you’ll just—",
   ],
   ["microbiota", "Gut flatshare. Room taken. Someone’s eaten my yoghurt."],
-  ["ilc3", "ILC3 and IL-22. I brought a label maker. We’re going to need it."],
+  [
+    "ilc3",
+    "ILC3 sends IL-22 to the gut lining. The lining does the repairs and gets none of the credit.",
+  ],
   ["pattern-recognition", "I’ve spotted a pattern. We give everything eyes."],
   ["macrophage", "Interview went well. The candidate ate the example."],
   ["cytokines", "This meeting could have been a cytokine."],
-  ["inflammation", "My illustrator was very excited to use the warm colours."],
+  [
+    "inflammation",
+    "The blood vessels turned the heating up and left the doors open.",
+  ],
   [
     "acute-phase",
     "The liver was several chapters away and still got the memo.",
@@ -87,7 +99,10 @@ export const marginLines: [string, string][] = [
     "chemokines",
     "They give directions without a single arrow. I’m taking this personally.",
   ],
-  ["extravasation", "That’s a lot of syllables for getting out."],
+  [
+    "extravasation",
+    "Rolls along, gets a grip, squeezes out. That’s also how I leave parties.",
+  ],
   [
     "phagocytosis",
     "The bacterium has been added to a very small private group.",
@@ -97,12 +112,15 @@ export const marginLines: [string, string][] = [
     "That friend who turns up while you’re still writing the invitation.",
   ],
   ["monocyte", "Monocyte updates CV. Open to macrophage roles."],
-  ["classical", "I told complement it looked nice. Wrong vowel."],
+  [
+    "classical",
+    "C1q has six heads and still lets the antibody make the introductions.",
+  ],
   ["lectin", "Someone in the lab has a very specific sweet tooth."],
   ["alternative", "The alternative pathway was into C3 before it was cool."],
   ["c3b", "You’ve been tagged in a phagocyte’s lunch plans."],
   ["c5a", "C5a drops a pin. The neutrophils are interested."],
-  ["mac", "Our illustrator drew a lovely hole. Then asked how to sign it."],
+  ["mac", "C5b invites C6, C7, C8 and C9 round. They put in a skylight."],
   ["interferons", "An alert for the neighbours, with the sender on CC."],
   [
     "antiviral-state",
@@ -119,16 +137,22 @@ export const marginLines: [string, string][] = [
   ],
   ["costimulation", "The T cell would like a little more encouragement."],
   ["mhc-i", "MHC I displays short peptides. We needed a whole website."],
-  ["cross-presentation", "A guest lecture featuring somebody else’s material."],
+  [
+    "cross-presentation",
+    "‘I borrowed this from another cell’ is a bold opening slide.",
+  ],
   ["cd8", "Checks the tiny print on MHC I. My kind of proofreader."],
-  ["apoptosis", "Perforin and granzymes sound like a band my editor saw live."],
+  [
+    "apoptosis",
+    "The cell packs itself into tidy little parcels. I can’t even fold a map.",
+  ],
   ["th2", "IL-4, IL-5 and IL-13. I see we’re shuffling the playlist."],
   ["th1", "Th1 has joined the macrophage support desk."],
   ["th17", "Th17 makes IL-17. Whoever named those two, thank you."],
   ["tfh", "The B cells have requested a tutor who can come to the follicle."],
   [
     "switching",
-    "Changing the constant part feels like a personal attack on grammar.",
+    "Same grip on the target, brand new job. The antibody calls it a sideways move.",
   ],
   [
     "germinal-centre",
@@ -142,43 +166,55 @@ export const marginLines: [string, string][] = [
   ["affinity", "Tight binding? Finally, a subject I know as a book."],
   ["antibody", "Is there antibody here who can explain this? Sorry. Had to."],
   ["igm", "Five units in a group project and everyone’s pulling their weight?"],
-  ["igd", "IgD and IgM. The original shared surface plan."],
+  [
+    "igd",
+    "IgD and IgM share a flat on the B cell. They like the same antigen.",
+  ],
   ["igg", "IgG has a coat for the microbe. The phagocyte approves."],
   ["ige", "IgE gets very attached. The mast cell can confirm."],
   ["iga", "IgA packed a plus-one for the trip across the lining."],
   ["memory-b", "Remember that antigen? Of course you do. Wrong audience."],
-  ["memory-t", "We put the memory joke somewhere safe. Very safe."],
-  ["vaccination", "A chapter on memory, and I’ve misplaced my bookmark."],
+  ["memory-t", "Most of the team has gone home. This one kept the case file."],
+  [
+    "vaccination",
+    "The memory cells have seen the trailer. They’ll know the film when it starts.",
+  ],
   [
     "booster",
     "I do love a callback. Especially one with a whole chapter of setup.",
   ],
   [
     "central-tolerance",
-    "I drew a map of the thymus. Admissions kept the original.",
+    "The thymus has one rule about self antigens: don’t get too attached.",
   ],
   [
     "peripheral-tolerance",
-    "Anergy. I typed ‘energy’ twice before my editor intervened.",
+    "The first signal came without the second. The T cell has gone back to bed.",
   ],
   [
     "autoimmunity",
     "I keep a glossary for words this long. The glossary keeps a second glossary.",
   ],
-  ["receptor-editing", "Our editor cut my line about editing. I put it back."],
+  [
+    "receptor-editing",
+    "The first light chain got too friendly with the neighbours. The B cell is trying another.",
+  ],
   ["treg", "Our finest act of self-restraint was giving you a mute button."],
   [
     "inflammation-resolution",
     "Knowing when to stop is a skill we really ought to practise. As I was saying…",
   ],
-  ["efferocytosis", "I needed three bookmarks just to get through that word."],
+  [
+    "efferocytosis",
+    "The macrophage tidies up before anything spills. Please come to my flat.",
+  ],
   [
     "neutrophil-apoptosis",
-    "Two words, one name badge. We’ve gone with landscape mode.",
+    "The neutrophil bows out quietly and leaves the macrophage a note. It says ‘eat me’.",
   ],
   [
     "repair",
-    "I brought tape and glue. Apparently I’m only qualified for book repair.",
+    "The macrophage has finished the washing-up and would like everyone to lower their voices.",
   ],
   [
     "immediate-allergy",
@@ -186,14 +222,17 @@ export const marginLines: [string, string][] = [
   ],
   [
     "eosinophil",
-    "Eosinophil. A very generous contribution to the vowel collection.",
+    "Add a pink dye and the eosinophil’s granules light up. It had this outfit planned.",
+  ],
+  ["type-ii", "The antibody has put its sticky note on the cell itself."],
+  [
+    "type-iii",
+    "Antibodies and antigens keep linking arms. Now the whole group is stuck in the corridor.",
   ],
   [
-    "type-ii",
-    "Type II. The Romans have doubled their investment in straight lines.",
+    "type-iv",
+    "This one turns up fashionably late. The T cells were never going to rush.",
   ],
-  ["type-iii", "Type III. My keyboard is starting to suspect a stuck key."],
-  ["type-iv", "Type IV. A plot twist for everyone expecting another I."],
   [
     "inborn-errors",
     "The genetics chapter asked for my family tree. I sent a photo of a forest.",
@@ -242,11 +281,11 @@ export const marginLines: [string, string][] = [
     "tumour-antigen",
     "Neo means new. I suggested ‘new’. The prefix committee declined.",
   ],
+  ["pdc", "One sniff of viral RNA and the pDC has told the whole street."],
   [
-    "pdc",
-    "Plasmacytoid dendritic cell. That’s my entire Scrabble rack and yours.",
+    "cdc1",
+    "The cDC1 brings something it found in another cell. Every talk, every time.",
   ],
-  ["cdc1", "Our last ‘quick presentation’ had an interval."],
   ["langerhans", "Local courier collects parcel, gives lecture on contents."],
   ["ilc1", "IL-12 and IL-18 walk into a bar. They’re on the same tab."],
   ["il-33", "Imagine a smoke alarm with a group chat."],
@@ -255,14 +294,17 @@ export const marginLines: [string, string][] = [
   ["lineage-choice", "Ah. The form did say ‘tick one’."],
   [
     "alpha-beta",
-    "I asked for the ABCs of immunology. They handed me a Greek alphabet.",
+    "One alpha chain, one beta chain and a strict diet of peptides on MHC.",
   ],
-  ["mait", "Every time I write MAIT, my spellchecker calls me mate."],
-  ["gamma-delta", "Vγ9Vδ2. I just watched my keyboard ask for a transfer."],
   [
-    "microfold",
-    "My authors call it a microfold. I call it a perfectly good page ruined.",
+    "mait",
+    "Some microbes make their own riboflavin. The MAIT cell noticed the crumbs.",
   ],
+  [
+    "gamma-delta",
+    "This one skipped the queue for peptides. It knows a butyrophilin.",
+  ],
+  ["microfold", "The M cell runs a tiny ferry. All cargo, no timetable."],
   [
     "dimeric-iga",
     "IgA plus IgA. The J chain is really holding this relationship together.",
@@ -273,12 +315,15 @@ export const marginLines: [string, string][] = [
   ],
   [
     "light-zone",
-    "The protein’s agent promised a big part. Cue the tiny peptide.",
+    "B cells come here to pick up some antigen and be seen by the right T cell.",
   ],
-  ["cd40", "CD40 meets CD40 ligand. A rare win for the naming committee."],
+  [
+    "cd40",
+    "CD40 ligand came in person. This one couldn’t have been a cytokine.",
+  ],
   [
     "dark-zone",
-    "Another round of edits. My authors just changed ‘also’ back to ‘too’.",
+    "Copy, mutate, copy again. The light zone does the quality control.",
   ],
   [
     "fab-fc",
@@ -288,8 +333,11 @@ export const marginLines: [string, string][] = [
   ["c3-convertase", "C3a and C3b cite creative differences."],
   ["factor-h", "Factors H and I. We resisted the obvious joke for hours. Hi."],
   ["cd55", "Decay-accelerating factor is a worrying phrase for a paperback."],
-  ["cdc2", "CD4, meet cDC2. I’ve checked the seating plan twice."],
-  ["ilc2", "Five and thirteen. My lucky interleukins."],
+  [
+    "cdc2",
+    "The cDC2 makes the introductions. ‘T cell, peptide. Peptide, T cell. Do you two click?’",
+  ],
+  ["ilc2", "An ILC2 walks up to the counter. ‘The usual. A 5 and a 13.’"],
   [
     "basophil-help",
     "In the dish, the team gets bigger by dividing. Maths is wild.",
@@ -359,6 +407,68 @@ export const quizLines: [string, string][] = [
     "A quiet moment to think. I’ve even muted my page numbers.",
   ],
 ];
+
+// One line after a finished journey. It stays with the subject and never
+// comments on how the reader did.
+export const finishLines: Record<string, string> = {
+  linked:
+    "One protein, two readings. The B cell got the folds. The T cell got the fragment.",
+  defences:
+    "The innate side has already gone to look at something. The adaptive side is taking notes.",
+  development: "Somewhere in your bone marrow, the next batch is on its way.",
+  organs: "The lymph node is still open. It has never understood closing time.",
+  barriers: "Your cilia have been sweeping through this whole chapter.",
+  inflammation:
+    "The macrophage raised one concern and the liver changed what’s in the blood.",
+  recruitment:
+    "The neutrophil followed the chemokines all the way here. It didn’t bring a gift.",
+  complement:
+    "One protein trips the next, and the next. I’ve seen bookshelves go that way.",
+  antiviral:
+    "The infected cell warned everyone next door. For once, good gossip.",
+  "dendritic-specialists":
+    "The dendritic cell has left for the lymph node. It packed one peptide too many.",
+  "innate-signals":
+    "The ILCs did all that on messages from the neighbours. Imagine the group chat.",
+  presentation:
+    "MHC I keeps samples in the window. The CD8 T cell is always window shopping.",
+  helpers:
+    "Four helpers, four contact lists. The macrophage is on more than one.",
+  "b-cell-fates":
+    "Some of those plasma cells are staying for years. They’ve unpacked.",
+  antibodies: "Five classes, one basic Y. It’s all in the accessories.",
+  memory: "The memory cells say they’ll stay in touch. They’re good like that.",
+  "thymic-selection":
+    "The T cells leaving the thymus know self when they see it. They’ve agreed not to make a fuss.",
+  unconventional:
+    "A lipid, a vitamin offcut and a phosphoantigen. Not one peptide in the lunchbox.",
+  "gut-traffic":
+    "Particles in, IgA out. The gut lining hasn’t sat down all day.",
+  "follicle-selection":
+    "The B cell had to pull. The follicular dendritic cell has an excellent grip.",
+  "antibody-partners":
+    "Fab holds on to the target. Fc makes the introductions.",
+  "complement-control":
+    "Factor H checks the surface for familiar sugars. Very polite, for security.",
+  tolerance: "The regulatory T cells have asked everyone to keep it down.",
+  resolution:
+    "The macrophage has cleared the last of the neutrophils. It’s turning off the lights.",
+  hypersensitivity:
+    "Four types, four pages. I’ve put a bookmark between them so nobody argues.",
+  immunodeficiency:
+    "This chapter is full of cross-references. So is the immune system.",
+  transplantation:
+    "Direct and Indirect now have separate shelves. My spine feels much better.",
+  "tumour-immunity":
+    "PD-1 and PD-L1 are next to each other in my index. It seemed only fair.",
+};
+
+export const guideLine =
+  "I’ve laid out every route I know. Comfortable shoes are optional.";
+export const mapLine =
+  "The whole immune system on one page. Nobody could agree who stands at the front.";
+export const practiceLine =
+  "I dropped my pages and picked them up again. We’re calling it a shuffle.";
 
 export const panelLines = {
   share: "I’d lend you my copy, but I’m in it.",

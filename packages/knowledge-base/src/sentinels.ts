@@ -81,10 +81,10 @@ export const sentinelEntries: Record<string, Entry> = {
     aliases: ["Epidermis", "Epidermal Langerhans cell"],
   },
   ilc1: {
-    title: "Group 1 innate lymphoid cell",
+    title: "Type 1 innate lymphoid cell",
     kind: "Cell",
     description:
-      "An innate lymphoid cell can receive one message and send another. For example, some ILC1s respond to the combination of interleukins 12 and 18 by releasing interferon gamma.",
+      "An innate lymphoid cell can receive one message and send another. For example, signals such as interleukins 12 and 18 can prompt some ILC1s to release interferon gamma.",
     claims: ["C-404"],
     aliases: ["ILC1", "IL-18"],
   },
@@ -164,13 +164,13 @@ export const sentinelClaims: Record<string, Claim> = {
       "This review draws on mouse and human data. Langerhans cells share features with both macrophages and dendritic cells. Their effects on T cells vary.",
   },
   "C-404": {
-    text: "In mice and humans, a subset of ILC1s can release interferon gamma in response to IL-12 and IL-18 together.",
+    text: "In mice and humans, a subset of ILC1s can release interferon gamma in response to signals such as IL-12 and IL-18.",
     source: "Sadeghi Hassanabadi et al. · Frontiers in Immunology (2022)",
     url: lymphoid,
     locator:
       "ILC1, opening comparison with NK cells and final sentence on CD127-positive cells",
     limit:
-      "Natural killer cells can also make interferon gamma. The signal alone cannot identify the cell.",
+      "The passage does not establish that both signals are required together. Natural killer cells can also make interferon gamma, so the signal alone cannot identify the cell.",
   },
   "C-405": {
     text: "IL-33 can be released after injury. In the airways, epithelial IL-33 can activate ILC2s, which can release IL-5 and IL-13.",

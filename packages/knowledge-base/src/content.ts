@@ -40,23 +40,23 @@ export const entries: Record<string, Entry> = {
     title: "B cell",
     kind: "Cell",
     description:
-      "This B cell captures a protein with its surface receptors. It then displays a fragment of the protein on MHC II for a helper T cell to recognise.",
-    claims: ["C-002", "C-004"],
+      "A B cell can bind a particular target with its surface receptors and give rise to cells that secrete antibodies against it. It can also take in a protein and display a peptide from it on MHC II for a helper T cell.",
+    claims: ["C-002", "C-004", "C-212", "C-214"],
     aliases: ["B lymphocyte", "B-cell"],
   },
   tcell: {
     title: "Helper T cell",
     kind: "Cell",
     description:
-      "This CD4 T cell recognises a peptide bound to MHC II on the B cell. It can then send signals that help the B cell divide.",
-    claims: ["C-005", "C-006"],
+      "A helper T cell carries CD4 and recognises peptides held by MHC II on cells such as dendritic cells, macrophages and B cells. It can then send signals that guide its partner, for example by helping a B cell divide.",
+    claims: ["C-005", "C-006", "C-009", "C-013"],
     aliases: ["CD4 helper T cell", "CD4+ T cell", "T helper cell", "Th cell"],
   },
   antigen: {
     title: "Protein antigen",
     kind: "Molecule",
     description:
-      "Here, the antigen is a folded protein. The B cell binds a patch on its surface called an epitope and can later show a different piece to a T cell.",
+      "An antigen is something a B-cell or T-cell receptor can recognise, here a folded protein. A B cell can bind a patch on its surface called an epitope and later show a T cell a different piece of the protein.",
     claims: ["C-002", "C-001"],
     aliases: ["Intact protein", "Folded protein", "Native antigen"],
   },
@@ -64,7 +64,7 @@ export const entries: Record<string, Entry> = {
     title: "B-cell receptor",
     kind: "Receptor",
     description:
-      "The B-cell receptor (BCR) binds a specific patch on the intact protein. This helps the B cell take in the protein.",
+      "A B-cell receptor (BCR) is an antibody anchored at the cell surface, where it can bind a particular patch on an intact protein. This helps the B cell take the protein in.",
     claims: ["C-002", "C-003"],
     aliases: [
       "BCR",
@@ -77,16 +77,16 @@ export const entries: Record<string, Entry> = {
     title: "Peptide",
     kind: "Molecule",
     description:
-      "A peptide is a short chain of amino acids. This one comes from the protein the B cell captured and now sits on MHC II.",
-    claims: ["C-002", "C-004"],
+      "A peptide is a short chain of amino acids, often a piece of a larger protein. MHC molecules can hold peptides at a cell’s surface for T cells, as when a B cell displays part of a protein it has captured.",
+    claims: ["C-002", "C-004", "C-009"],
     aliases: ["Protein fragment", "Antigen fragment", "Amino acid chain"],
   },
   mhc: {
     title: "MHC II",
     kind: "Molecule",
     description:
-      "This molecule holds a peptide at the B-cell surface. Together they form the complex that the helper T-cell receptor recognises.",
-    claims: ["C-004", "C-005"],
+      "MHC II holds a peptide at the surface of cells such as dendritic cells, macrophages and B cells. A helper T-cell receptor recognises the two together.",
+    claims: ["C-009", "C-005", "C-004"],
     aliases: [
       "MHC class II",
       "MHC II complex",
@@ -98,16 +98,16 @@ export const entries: Record<string, Entry> = {
     title: "T-cell receptor",
     kind: "Receptor",
     description:
-      "The T-cell receptor (TCR) on this helper T cell recognises the combination of a particular peptide and MHC II on the B cell.",
-    claims: ["C-005", "C-004"],
+      "A T-cell receptor (TCR) can recognise a peptide together with the MHC molecule holding it, such as MHC II on a B cell. Some of these receptors recognise other targets, including lipids and small molecules from microbes.",
+    claims: ["C-005", "C-004", "C-446", "C-447"],
     aliases: ["TCR", "T cell receptor"],
   },
   capture: {
     title: "Antigen capture",
     kind: "Interaction",
     description:
-      "A receptor on the B cell binds a patch on the folded protein. The B cell draws the bound protein inside.",
-    claims: ["C-002", "C-003"],
+      "A receptor on a B cell binds a patch on a folded protein, which may be free or held on another cell. The B cell can then draw the bound protein inside.",
+    claims: ["C-002", "C-003", "C-507"],
     aliases: [
       "Binding",
       "Antigen uptake",
@@ -119,16 +119,16 @@ export const entries: Record<string, Entry> = {
     title: "Antigen processing",
     kind: "Process",
     description:
-      "The B cell breaks the captured protein into shorter pieces called peptides. It displays one of these peptides on MHC II at its surface.",
-    claims: ["C-004", "C-003"],
+      "A cell can break a protein into shorter pieces called peptides and display some of them on MHC molecules at its surface. A B cell does this with a protein it has captured, using MHC II.",
+    claims: ["C-004", "C-003", "C-009"],
     aliases: ["Antigen presentation", "Peptide display", "Peptide loading"],
   },
   recognition: {
     title: "T-cell recognition",
     kind: "Interaction",
     description:
-      "The helper T-cell receptor binds the peptide–MHC II complex on the B cell. The helper T cell can then deliver signals to the B cell.",
-    claims: ["C-005", "C-006"],
+      "A T cell uses its receptor to recognise a target on another cell, such as a peptide held by MHC. When a helper T cell recognises a peptide on MHC II on a B cell, it can then send that cell signals.",
+    claims: ["C-005", "C-006", "C-446"],
     aliases: ["T cell recognition", "T-cell help", "Peptide–MHC II", "pMHC"],
   },
   location: {
@@ -157,8 +157,8 @@ export const entries: Record<string, Entry> = {
     title: "T-cell priming",
     kind: "Process",
     description:
-      "Earlier, a dendritic cell presented antigen to a naïve CD4 T cell in the T-cell zone. This encounter helped prepare the T cell to support a B cell.",
-    claims: ["C-007"],
+      "A dendritic cell can show antigen to a naïve T cell, one that has yet to respond to its target. In the T-cell zone of a lymph node, this encounter can prepare a CD4 T cell to help a B cell later.",
+    claims: ["C-007", "C-200"],
     aliases: ["Naive T cell", "Naïve T cell", "T cell priming"],
   },
   ...foundationEntries,
@@ -241,6 +241,16 @@ export const claims: Record<string, Claim> = {
     url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0030150",
     limit:
       "The researchers imaged excised mouse lymph nodes. The diagram does not depict a measured human lymph node.",
+  },
+  "C-009": {
+    text: "Dendritic cells, macrophages and B cells can display peptides on MHC II, which CD4 T cells recognise. Nucleated cells can display peptides from proteins inside them on MHC I, which CD8 T cells recognise.",
+    source:
+      "Nesmiyanov · British Society for Immunology, Antigen Processing and Presentation",
+    locator:
+      "Introduction, paragraph 2 on peptide sources, and the opening paragraphs of the MHC class I and MHC class II presentation sections",
+    url: "https://www.immunology.org/public-information/bitesized-immunology/systems-processes/antigen-processing-and-presentation",
+    limit:
+      "These are the usual routes. Other cells can display MHC II in some settings, and cross-presentation places peptides from outside the cell on MHC I.",
   },
   ...foundationClaims,
   ...innateClaims,

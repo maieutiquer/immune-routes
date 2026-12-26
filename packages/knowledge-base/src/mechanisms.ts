@@ -286,7 +286,7 @@ export const mechanisms = [
   scene(
     "warning",
     "Antiviral signalling",
-    "Interferons can make nearby cells harder to infect.",
+    "Interferons can help nearby cells hold back a virus.",
     ">",
     [
       ["interferons", "Type I IFN", "Infected cell"],

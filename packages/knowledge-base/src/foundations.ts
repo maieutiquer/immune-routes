@@ -10,8 +10,8 @@ export const foundationRoutes: StudyRoute[] = [
     quiz: {
       prompt: "Which example illustrates cell-mediated adaptive defence?",
       options: [
-        "Mucus traps particles.",
-        "Complement proteins coat a microbe.",
+        "Mucus traps particles in the airways.",
+        "Complement proteins in blood coat a bacterium.",
         "A cytotoxic T cell targets an infected cell.",
       ],
       answer: 2,
@@ -24,7 +24,7 @@ export const foundationRoutes: StudyRoute[] = [
       summary:
         "Early defences can shape adaptive responses. B and T cells bring receptors that recognise specific targets.",
       feedbackClaims: ["C-010", "C-011", "C-012"],
-      next: "barriers",
+      next: "organs",
     },
   },
   {
@@ -44,7 +44,7 @@ export const foundationRoutes: StudyRoute[] = [
         "How can an initially rare lymphocyte give rise to many cells that recognise the same target?",
       options: [
         "Clonal expansion after activation",
-        "Leaving the thymus",
+        "Leaving the thymus for the bloodstream",
         "Travelling through a lymph vessel",
       ],
       answer: 0,
@@ -80,7 +80,7 @@ export const foundationRoutes: StudyRoute[] = [
       summary:
         "A cut can send antigen to a draining node. The spleen samples blood, and Peyer’s patches receive samples from the gut.",
       feedbackClaims: ["C-019", "C-023"],
-      next: "dendritic-specialists",
+      next: "barriers",
     },
   },
 ];
@@ -99,7 +99,7 @@ export const foundationEntries: Record<string, Entry> = {
     kind: "Defence",
     description:
       "Different B and T cells carry receptors with different specificities. A response can focus on the cells that recognise a particular target and leave memory that changes a later encounter.",
-    aliases: ["Acquired immunity", "Specific immunity"],
+    aliases: ["Acquired immunity", "Specific immunity", "Immune memory"],
     claims: ["C-011", "C-018"],
   },
   humoral: {
@@ -131,6 +131,8 @@ export const foundationEntries: Record<string, Entry> = {
       "Leukocyte",
       "Leucocyte",
       "White blood cell",
+      "Red blood cell",
+      "Blood cells",
     ],
     claims: ["C-014"],
   },
@@ -179,7 +181,7 @@ export const foundationEntries: Record<string, Entry> = {
     kind: "Organ",
     description:
       "Antigen arriving from nearby tissues can meet lymphocytes here. B cells gather in follicles, while T cells and dendritic cells are common in the neighbouring area called the paracortex.",
-    aliases: ["Draining lymph node", "Paracortex"],
+    aliases: ["Draining lymph node", "Paracortex", "Lymph gland", "Glands"],
     claims: ["C-019", "C-020"],
   },
   recirculation: {

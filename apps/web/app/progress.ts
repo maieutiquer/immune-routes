@@ -1,6 +1,6 @@
 import { isRecord } from "./account-data.ts";
 
-export const catalogVersion = 1;
+export const catalogVersion = 2;
 
 type Checkpoint = { step: number; topic?: string; finished: boolean };
 export type Progress = {

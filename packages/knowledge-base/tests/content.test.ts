@@ -46,6 +46,26 @@ await test("a citation must have a passage, scope limitation and HTTPS URL", () 
   ]);
 });
 
+await test("suggested journeys form one loop that starts with foundations", () => {
+  const next = new Map(studies.map(({ id, quiz }) => [id, quiz.next]));
+  assert.equal(next.get("defences"), "organs");
+  const visited = new Set<string>();
+  let id = "defences";
+  while (!visited.has(id)) {
+    visited.add(id);
+    id = next.get(id)!;
+  }
+  assert.equal(id, "defences");
+  assert.equal(visited.size, studies.length);
+});
+
+await test("the longest quiz option is rarely the answer", () => {
+  const longest = studies.filter(({ quiz: { options, answer } }) =>
+    options.every((o, i) => i === answer || o.length < options[answer]!.length),
+  );
+  assert.ok(longest.length <= studies.length / 3);
+});
+
 await test("every reading journey has distinct topics and a sourced quiz explanation", () => {
   const ids = new Set<string>();
   const topics = new Set<string>();

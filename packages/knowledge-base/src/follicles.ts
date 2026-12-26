@@ -30,7 +30,7 @@ export const follicleRoutes: StudyRoute[] = [
       summary:
         "Microfold cells can carry particles into gut lymphoid tissue. The epithelial receptor carries paired IgA back towards the lumen.",
       feedbackClaims: ["C-501", "C-502"],
-      next: "organs",
+      next: "dendritic-specialists",
     },
   },
   {
