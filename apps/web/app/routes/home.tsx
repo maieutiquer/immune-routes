@@ -357,7 +357,13 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       replace = false,
       destination = "reading",
       path,
-    }: { replace?: boolean; destination?: Destination; path?: string[] } = {},
+      stay = false,
+    }: {
+      replace?: boolean;
+      destination?: Destination;
+      path?: string[];
+      stay?: boolean;
+    } = {},
   ) => {
     show(null);
     setSheet(null);
@@ -403,7 +409,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       !(follow && destination === "reading") &&
       !next.evidence &&
       !state.evidence &&
-      (next.step || next.view || next.topic)
+      (next.step || next.view || next.topic) &&
+      // The picture and the text sit side by side on a wide screen. Moving the
+      // page would shift a topic in the middle of its glide.
+      !(stay && matchMedia("(min-width: 901px)").matches)
     )
       window.scrollTo(0, 0);
   };
@@ -564,12 +573,15 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       visual.kind === "network" ||
       visual.kind === "site" ||
       visual.kind === "mechanism";
-    change({
-      view: visual.kind === "all" ? "network" : view,
-      topic: id,
-      site: keepSite ? visual.place.id : undefined,
-      map: isLinked(id) && follow ? "focus" : undefined,
-    });
+    change(
+      {
+        view: visual.kind === "all" ? "network" : view,
+        topic: id,
+        site: keepSite ? visual.place.id : undefined,
+        map: isLinked(id) && follow ? "focus" : undefined,
+      },
+      { stay: fromCanvas && sheet === null },
+    );
   };
   const selectTopic = (id: string) => {
     setExpanded(false);
