@@ -47,14 +47,15 @@ test("the script follows the lesson but each exchange stays in its own scene", a
   await expect(page).toHaveURL("/?step=2");
 });
 
-test("both punchlines work in every script and leave the lesson URL alone", async ({
-  page,
-}) => {
-  await withAccountRefresh(page, () => page.goto("/"));
-  const speakers = ["antigen", "bcell", "peptide", "mhc"] as const;
-  const chat = page.getByRole("dialog", { name: "Cast chat" });
-  for (const speaker of speakers) {
-    const url = page.url();
+// Keep each speaker's complete script cycle within one browser test budget.
+const speakers = ["antigen", "bcell", "peptide", "mhc"] as const;
+for (const [index, speaker] of speakers.entries()) {
+  test(`both punchlines work in every ${speaker} script and leave the lesson URL alone`, async ({
+    page,
+  }) => {
+    const url = index === 0 ? "/" : "/?step=" + (index + 1);
+    await withAccountRefresh(page, () => page.goto(url));
+    const chat = page.getByRole("dialog", { name: "Cast chat" });
     await page.getByRole("button", { name: /Reply to/ }).click();
     for (const script of scripts) {
       const scene = script[speaker];
@@ -71,12 +72,19 @@ test("both punchlines work in every script and leave the lesson URL alone", asyn
     await chat.getByRole("button", { name: "Close" }).click();
     await expect(page).toHaveURL(url);
     await page.getByRole("button", { name: "Next step" }).click();
-  }
-  await expect(page.getByRole("radio")).toHaveCount(3);
-  await expect(
-    page.getByRole("button", { name: /Reply to|Next script/ }),
-  ).toHaveCount(0);
-});
+    const next = speakers[index + 1];
+    if (next) {
+      await expect(page.getByRole("figure")).toContainText(
+        scripts[0][next].line,
+      );
+    } else {
+      await expect(page.getByRole("radio")).toHaveCount(3);
+      await expect(
+        page.getByRole("button", { name: /Reply to|Next script/ }),
+      ).toHaveCount(0);
+    }
+  });
+}
 
 test("returning to evidence through history closes chat but keeps the script", async ({
   page,
