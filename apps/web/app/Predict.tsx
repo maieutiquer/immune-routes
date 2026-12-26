@@ -35,7 +35,7 @@ export function Predict({
           </Button>
         ))}
       </div>
-      <output aria-live="polite" className="block">
+      <div aria-live="polite" className="predict-result">
         {made && (
           <span className="predict-reveal" key={choice}>
             <strong>
@@ -58,7 +58,7 @@ export function Predict({
             ))}
           </span>
         )}
-      </output>
+      </div>
     </section>
   );
 }

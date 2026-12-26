@@ -472,6 +472,7 @@ test("open dialogs cannot save after sign-out or an account switch", async ({
   const login = second.getByRole("dialog", { name: "Sign in" });
   await expect(login.getByRole("alert")).toContainText("session changed");
   await login.getByRole("button", { name: "Close" }).click();
+  await expect(login).toBeHidden();
   await expect(
     second.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();

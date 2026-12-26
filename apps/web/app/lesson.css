@@ -12,6 +12,27 @@
 .nav-link:hover {
   color: var(--accent-foreground);
 }
+/* Five destinations fit beside the tools without their icons. */
+@media (min-width: 901px) and (max-width: 1240px) {
+  nav {
+    gap: 16px;
+    margin-left: 22px;
+  }
+  nav :is(button, .nav-link) .lucide {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1020px) {
+  .switch .lucide,
+  .atlas-preview .specimens {
+    display: none;
+  }
+  .atlas-preview {
+    padding-inline: 12px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
 .step-count,
 .atlas-panel[hidden] {
   display: none;

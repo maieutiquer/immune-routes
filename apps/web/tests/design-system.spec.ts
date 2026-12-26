@@ -10,7 +10,7 @@ test("header controls stay reachable at the atlas breakpoints", async ({
   await withAccountRefresh(page, () => page.goto("/"));
   const header = page.getByRole("banner");
   const menu = header.getByRole("button", { name: "Menu", exact: true });
-  for (const width of [320, 375, 900, 901, 1100, 1101, 1280]) {
+  for (const width of [320, 375, 900, 901, 1100, 1101, 1201, 1241, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(menu).toBeVisible({ visible: width <= 900 });
     await expect(header.getByRole("navigation")).toBeVisible({

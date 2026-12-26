@@ -9,9 +9,9 @@ test("a guess reveals the explanation and never holds up the next step", async (
 }) => {
   await withAccountRefresh(page, () => page.goto("/?step=2"));
   const guess = page.getByRole("region", { name: "Take a guess" });
-  await expect(guess.getByRole("status")).toBeEmpty();
+  await expect(guess.locator(".predict-result")).toBeEmpty();
   await guess.getByRole("button", { name: /Unfolds it/ }).click();
-  await expect(guess.getByRole("status")).toContainText(
+  await expect(guess.locator(".predict-result")).toContainText(
     "breaks the protein into short peptides",
   );
   await expect(guess.locator('[data-answer="true"]')).toContainText(
@@ -19,7 +19,7 @@ test("a guess reveals the explanation and never holds up the next step", async (
   );
   await page.getByRole("button", { name: "Next step" }).click();
   await expect(page).toHaveURL("/?step=3");
-  await expect(guess.getByRole("status")).toBeEmpty();
+  await expect(guess.locator(".predict-result")).toBeEmpty();
 });
 
 test("a detour returns to the view the reader left", async ({ page }) => {

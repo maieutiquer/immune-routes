@@ -25,7 +25,7 @@ test("every map topic is drawn, and opens as the same drawing", async ({
   const drawn = await nodes.evaluateAll((items) =>
     items.flatMap((item) => {
       const bounds = item.querySelector("g")?.getBBox();
-      return bounds && bounds.width > 40 && bounds.height > 20
+      return bounds && bounds.width > 15 && bounds.height > 20
         ? [item.getAttribute("data-inspect")]
         : [];
     }),

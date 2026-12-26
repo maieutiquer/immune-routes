@@ -103,7 +103,7 @@ test("long cell names, icons and study commentary fit without motion", async ({
     "animation-name",
     "none",
   );
-  await expect(page.getByRole("figure")).toContainText("seating plan");
+  await expect(page.getByRole("figure")).toContainText("Do you two click?");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
