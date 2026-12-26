@@ -105,6 +105,49 @@ test.describe("touch map", () => {
     await expect(page.getByTitle("Reset zoom")).toHaveText("100%");
   });
 
+  test("a hold previews the topic and a drag suspends only the artwork", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await withAccountRefresh(page, () => page.goto("/?map=all"));
+    await page.getByTitle("Zoom in").tap();
+    const glyph = page.locator('.map-node[data-inspect="bcell"] .map-glyph');
+    const label = page.locator(".map-label");
+    const session = await page.context().newCDPSession(page);
+    const touch = async (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      dx = 0,
+    ) => {
+      await session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y, id: 1 }],
+      });
+    };
+    await page.locator(".diagram").evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    const ring = (await page
+      .locator('.map-node[data-inspect="bcell"] .map-halo')
+      .boundingBox())!;
+    const x = ring.x + ring.width / 2,
+      y = ring.y + ring.height / 2;
+    await touch("touchStart");
+    await expect(label).toHaveText("B cell");
+    await touch("touchMove", 18);
+    await expect(label).toHaveCount(0);
+    await expect(glyph).toHaveCSS("animation-play-state", "paused");
+    await touch("touchMove", 32);
+    await touch("touchEnd");
+    await expect(glyph).toHaveCSS("animation-play-state", "running");
+    await expect(page).toHaveURL("/?map=all");
+    await page.getByTitle("Pause diagram").tap();
+    await touch("touchStart", 32);
+    await touch("touchMove", 0);
+    await touch("touchEnd");
+    await expect(glyph).toHaveCSS("animation-play-state", "paused");
+    await expect(page).toHaveURL("/?map=all");
+  });
+
   test("pinch, drag from a node and tap without zooming the page", async ({
     page,
   }) => {

@@ -517,10 +517,11 @@ function Viewport({
   const overview = visual.kind === "all";
   const automatic = !overview && (visual.kind !== "linked" || !!focus);
   const max = overview ? 500 : 300;
-  const { viewport, diagram, camera, zoom, scale, pan } = useDiagramZoom(
-    automatic ? (visual.kind === "detail" ? 103 : 110) : 100,
-    max,
-  );
+  const { viewport, diagram, camera, zoom, scale, pan, finish } =
+    useDiagramZoom(
+      automatic ? (visual.kind === "detail" ? 103 : 110) : 100,
+      max,
+    );
   useLayoutEffect(() => {
     applyRate(diagram.current, rate, true);
   }, [diagram, rate, play]);
@@ -599,6 +600,8 @@ function Viewport({
   } | null>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const moved = useRef(false);
+  const preview = useRef(0);
+  useEffect(() => () => clearTimeout(preview.current), []);
   useEffect(() => {
     if (!overview) return;
     const box = viewport.current!;
@@ -643,14 +646,21 @@ function Viewport({
       Math.hypot(x - (camera?.x ?? 0), y - (camera?.y ?? 0)) < 5
     )
       return;
-    moved.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pan(x, y);
+    if (!moved.current) {
+      clearTimeout(preview.current);
+      if (overview && highlight) hover("");
+      moved.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    pan(x, y, true);
   }
   function stop(e: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.pointerId === e.pointerId) drag.current = null;
+    if (drag.current?.pointerId !== e.pointerId) return;
+    drag.current = null;
+    finish();
   }
   function lift(e: PointerEvent<HTMLDivElement>) {
+    clearTimeout(preview.current);
     stop(e);
     if (overview && e.pointerType === "touch") hover("");
   }
@@ -697,16 +707,21 @@ function Viewport({
           }));
         }}
         onPointerDown={(e) => {
-          // Show what a finger is about to open.
-          if (overview && e.pointerType === "touch")
-            hover(
-              (e.isPrimary &&
-                topicAt(e.currentTarget, e.clientX, e.clientY, true)) ||
-                "",
-            );
+          // A quick tap selects on release. Only a stationary press needs
+          // to measure and highlight a topic before the finger lifts.
+          clearTimeout(preview.current);
+          if (overview && e.pointerType === "touch") {
+            if (e.isPrimary) {
+              const { currentTarget, clientX, clientY } = e;
+              preview.current = window.setTimeout(() => {
+                hover(topicAt(currentTarget, clientX, clientY, true) ?? "");
+              }, 180);
+            } else hover("");
+          }
           // Delay capture until a real drag. A tap still reaches the drawing.
           moved.current = !e.isPrimary;
           if (!e.isPrimary) {
+            if (drag.current) finish();
             drag.current = null;
             return;
           }
@@ -726,13 +741,14 @@ function Viewport({
       >
         <div
           ref={diagram}
-          onAnimationStart={(event) =>
-            applyRate(event.target as Element, rate, false)
+          onAnimationStart={
+            rate === 1
+              ? undefined
+              : (event) => applyRate(event.target as Element, rate, false)
           }
           className="diagram"
           data-topic={focus || undefined}
           data-closeup={automatic && !camera}
-          data-gesture={camera?.gesture}
           data-zoom={
             // Larger steps show more names. See the map rules in explore.css.
             overview && zoom >= 200
@@ -742,14 +758,6 @@ function Viewport({
                   ? 3
                   : 2
               : undefined
-          }
-          style={
-            !camera || camera.zoom === 100
-              ? undefined
-              : {
-                  translate: `${camera.x}px ${camera.y}px`,
-                  scale: camera.zoom / 100,
-                }
           }
         >
           {children}

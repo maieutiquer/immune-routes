@@ -66,6 +66,18 @@
 .canvas:has(.expand .book-icon) .diagram-sources {
   right: calc(var(--inset) + 222px);
 }
+/* Let the camera move a still drawing. Keep the lesson clock and its
+   timed cues running. The exit itself still transforms and fades. */
+.diagram[data-moving] > :is(.wn, .ir-sites, .mech) {
+  --artwork-state: paused;
+}
+:is(.wn, .ir-sites, .mech) * {
+  animation-play-state: var(--artwork-state, running) !important;
+}
+.diagram[data-moving] :is(.map-glyph, .map-twinkles circle),
+.diagram[data-moving]
+  :is(.cell-art > svg, .ir-fragments > svg, .ir-cell > svg > use),
+:is(.map-exit, .wn-exit, .map-flight) *,
 body:has(dialog[open]) .canvas .diagram *,
 .canvas[data-paused="true"] .diagram,
 .canvas[data-paused="true"] .diagram *,
