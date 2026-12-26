@@ -21,6 +21,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the cell inside its fixed touch target at the T–B border. */
+  .ir-playback .ir-cell > svg > use {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: border-cell 4s ease-in-out var(--motion-delay, 0s) infinite
+      var(--running);
+  }
+  @keyframes border-cell {
+    28% {
+      scale: 1 0.9;
+    }
+    68% {
+      scale: 0.9 1;
+    }
+  }
+
   /* Manual stepping shows a completed contact, while Pause freezes the
      current frame. The segmented reading cues never move the labels. */
   .ir-playback:not([data-manual="true"]) {
@@ -28,6 +44,15 @@
     &[data-phase="1"] .ir-zone,
     &[data-phase="2"] .ir-cell [data-artwork] {
       animation: locate-region calc(var(--beat) / 2) ease-in-out infinite;
+    }
+
+    /* Light follows the bilayer without shifting its attachment points. */
+    .ir-bilayer {
+      stroke-dasharray: 48 112;
+      animation: membrane-light 4s ease-in-out infinite alternate var(--running);
+    }
+    .ir-helper .ir-bilayer {
+      animation-direction: alternate-reverse;
     }
 
     /* Receptor and membrane move together. The peptide stays on MHC II. */
@@ -67,6 +92,11 @@
     }
   }
 
+  @keyframes membrane-light {
+    to {
+      stroke-dashoffset: 135;
+    }
+  }
   @keyframes locate-region {
     50% {
       filter: brightness(1.55);

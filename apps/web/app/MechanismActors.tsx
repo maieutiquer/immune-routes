@@ -295,13 +295,15 @@ function Attack({ nk = false }: { nk?: boolean }) {
 function SurfacePattern() {
   return (
     <>
-      <Rod y={-34} scale={1.45} />
-      {[-45, -21, 6, 30].map((n) => (
-        <g key={n} transform={`translate(${n} -13)`}>
-          <path d="M0 -3V9L8 16" stroke={coral} fill="none" strokeWidth="4" />
-          <Bead x={8} y={16} color={coral} r={5} />
-        </g>
-      ))}
+      <g className="mech-bind">
+        <Rod y={-34} scale={1.45} />
+        {[-45, -21, 6, 30].map((n) => (
+          <g key={n} transform={`translate(${n} -13)`}>
+            <path d="M0 -3V9L8 16" stroke={coral} fill="none" strokeWidth="4" />
+            <Bead x={8} y={16} color={coral} r={5} />
+          </g>
+        ))}
+      </g>
       <At scale={0.7} y={13}>
         <Pillars />
       </At>
@@ -449,6 +451,7 @@ function DNA({ edited = false }: { edited?: boolean }) {
       {[-64, -49, -34, -19, 19, 34, 49, 64].map((x) => (
         <path
           key={x}
+          className="mech-base"
           d={`M${x} -${62 - Math.abs(Math.abs(x) - 42)}v${124 - 2 * Math.abs(Math.abs(x) - 42)}`}
           stroke={x === 34 && edited ? coral : mint}
           strokeWidth={x === 34 && edited ? 8 : 4}
@@ -519,9 +522,11 @@ export function MechanismActor({ topic }: { topic: string }) {
         <>
           <Membrane y={57} />
           <Ig y={1} scale={1.25} />
-          <At x={45} y={-54}>
-            <Protein size={61} />
-          </At>
+          <g className="mech-bind">
+            <At x={45} y={-54}>
+              <Protein size={61} />
+            </At>
+          </g>
         </>
       );
     case "capture":
@@ -550,24 +555,30 @@ export function MechanismActor({ topic }: { topic: string }) {
       );
     case "peptide":
       return (
-        <At scale={1.85} angle={65}>
-          <Artwork name="peptide" />
-        </At>
+        <g className="mech-drift">
+          <At scale={1.85} angle={65}>
+            <Artwork name="peptide" />
+          </At>
+        </g>
       );
     case "mhc":
       return <Groove mhc="II" />;
     case "bcell":
       return (
         <>
-          <Artwork name="bcell" size={135} x={-68} y={-51} />
-          <Groove mhc="II" scale={0.42} y={-59} />
+          <g className="mech-display">
+            <Artwork name="bcell" size={135} x={-68} y={-51} />
+            <Groove mhc="II" scale={0.42} y={-59} />
+          </g>
         </>
       );
     case "tcr":
       return (
         <>
-          <Membrane color={lilac} y={-61} />
-          <Receptor y={18} />
+          <g className="mech-bind">
+            <Membrane color={lilac} y={-61} />
+            <Receptor y={18} />
+          </g>
           <Groove mhc="II" scale={0.68} y={22} />
         </>
       );
@@ -614,8 +625,12 @@ export function MechanismActor({ topic }: { topic: string }) {
     case "humoral":
       return (
         <>
-          <Ig x={-33} y={10} angle={-20} />
-          <Ig x={40} y={-18} scale={0.66} angle={27} />
+          <g className="mech-float">
+            <Ig x={-33} y={10} angle={-20} />
+          </g>
+          <g className="mech-float">
+            <Ig x={40} y={-18} scale={0.66} angle={27} />
+          </g>
         </>
       );
     case "cell-mediated":
@@ -626,16 +641,18 @@ export function MechanismActor({ topic }: { topic: string }) {
         <>
           <Cell kind="target" scale={0.69} x={-35} color={blue} />
           <Cell x={37} y={-31} scale={0.46} kind="neutrophil" color={lilac} />
-          <ellipse
-            cx="46"
-            cy="34"
-            rx="25"
-            ry="17"
-            fill="#b55069"
-            stroke={coral}
-            strokeWidth="3"
-          />
-          <ellipse cx="46" cy="34" rx="14" ry="7" fill="#712c42" />
+          <g className="mech-disc">
+            <ellipse
+              cx="46"
+              cy="34"
+              rx="25"
+              ry="17"
+              fill="#b55069"
+              stroke={coral}
+              strokeWidth="3"
+            />
+            <ellipse cx="46" cy="34" rx="14" ry="7" fill="#712c42" />
+          </g>
         </>
       );
     case "marrow":
@@ -659,23 +676,22 @@ export function MechanismActor({ topic }: { topic: string }) {
           <At y={-29} scale={0.8}>
             <DNA />
           </At>
-          <g className="mech-pulse">
-            {["V", "D", "J"].map((letter, i) => (
-              <g key={letter} transform={`translate(${i * 48 - 48} 40)`}>
-                <rect
-                  x="-21"
-                  y="-18"
-                  width="42"
-                  height="36"
-                  rx="8"
-                  fill="#163248"
-                  stroke={[mint, gold, lilac][i]}
-                  strokeWidth="3"
-                />
-                <MicroLabel text={letter} y={6} />
-              </g>
-            ))}
-          </g>
+          {["V", "D", "J"].map((letter, i) => (
+            <g key={letter} transform={`translate(${i * 48 - 48} 40)`}>
+              <rect
+                className="mech-pulse"
+                x="-21"
+                y="-18"
+                width="42"
+                height="36"
+                rx="8"
+                fill="#163248"
+                stroke={[mint, gold, lilac][i]}
+                strokeWidth="3"
+              />
+              <MicroLabel text={letter} y={6} />
+            </g>
+          ))}
         </>
       );
     case "clonal-selection":
@@ -751,7 +767,9 @@ export function MechanismActor({ topic }: { topic: string }) {
               strokeWidth="3.5"
             />
           ))}
-          <Rod y={-46} angle={17} scale={0.9} />
+          <g className="mech-float">
+            <Rod y={-46} angle={17} scale={0.9} />
+          </g>
         </>
       );
     case "mucus":
@@ -784,9 +802,13 @@ export function MechanismActor({ topic }: { topic: string }) {
     case "microbiota":
       return (
         <>
-          <Rod x={-27} y={-45} angle={-26} color={lime} />
-          <Rod x={30} y={38} angle={15} color={blue} />
-          <Rod x={-34} y={21} angle={72} />
+          <g className="mech-float">
+            <Rod x={-27} y={-45} angle={-26} color={lime} />
+            <Rod x={30} y={38} angle={15} color={blue} />
+          </g>
+          <g className="mech-float">
+            <Rod x={-34} y={21} angle={72} />
+          </g>
           <Granules count={7} spread={74} color={mint} />
         </>
       );
@@ -865,7 +887,9 @@ export function MechanismActor({ topic }: { topic: string }) {
               r={5}
             />
           ))}
-          <Cell kind="neutrophil" x={-56} y={20} scale={0.4} color={lilac} />
+          <g className="mech-follow">
+            <Cell kind="neutrophil" x={-56} y={20} scale={0.4} color={lilac} />
+          </g>
         </>
       );
     case "extravasation":
@@ -909,22 +933,24 @@ export function MechanismActor({ topic }: { topic: string }) {
           <At y={23} scale={0.86}>
             <Tagged />
           </At>
-          {[-43, -28, -16, 11, 25, 40].map((x) => (
-            <g key={x}>
-              <path
-                d={`M0 -71V-54L${x} ${Math.abs(x) > 20 ? -38 : -30}`}
-                stroke={lilac}
-                strokeWidth="4"
-                fill="none"
-              />
-              <Bead
-                x={x}
-                y={Math.abs(x) > 20 ? -38 : -30}
-                color={lilac}
-                r={6}
-              />
-            </g>
-          ))}
+          <g className="mech-bind">
+            {[-43, -28, -16, 11, 25, 40].map((x) => (
+              <g key={x}>
+                <path
+                  d={`M0 -71V-54L${x} ${Math.abs(x) > 20 ? -38 : -30}`}
+                  stroke={lilac}
+                  strokeWidth="4"
+                  fill="none"
+                />
+                <Bead
+                  x={x}
+                  y={Math.abs(x) > 20 ? -38 : -30}
+                  color={lilac}
+                  r={6}
+                />
+              </g>
+            ))}
+          </g>
           <MicroLabel x={34} y={-58} text="C1q" />
         </>
       );
@@ -933,26 +959,32 @@ export function MechanismActor({ topic }: { topic: string }) {
         <>
           <Rod y={25} scale={1.6} />
           {[-38, 0, 38].map((x) => (
-            <g key={x}>
-              <Bead x={x} y={-6} color={mint} r={10} />
-              <path
-                d={`M0 -66V-54L${x} -25`}
-                stroke={lilac}
-                strokeWidth="6"
-                fill="none"
-              />
-              <Bead x={x} y={-25} color={lilac} r={10} />
-            </g>
+            <Bead key={x} x={x} y={-6} color={mint} r={10} />
           ))}
+          <g className="mech-bind">
+            {[-38, 0, 38].map((x) => (
+              <g key={x}>
+                <path
+                  d={`M0 -66V-54L${x} -25`}
+                  stroke={lilac}
+                  strokeWidth="6"
+                  fill="none"
+                />
+                <Bead x={x} y={-25} color={lilac} r={10} />
+              </g>
+            ))}
+          </g>
           <MicroLabel x={43} y={-51} text="MBL" />
         </>
       );
     case "alternative":
       return (
         <>
-          <Bead x={-23} color={lilac} r={47} />
-          <Bead x={22} y={-16} color={gold} r={31} />
-          <Bead x={23} y={23} color={mint} r={23} />
+          <g className="mech-drift">
+            <Bead x={-23} color={lilac} r={47} />
+            <Bead x={22} y={-16} color={gold} r={31} />
+            <Bead x={23} y={23} color={mint} r={23} />
+          </g>
           <MicroLabel x={-21} text="C3" />
           <MicroLabel x={37} y={61} text="H₂O" />
           <path
@@ -1143,6 +1175,7 @@ export function MechanismActor({ topic }: { topic: string }) {
             strokeWidth="3"
           />
           <ellipse
+            className="cell-core"
             cx="-43"
             cy="12"
             rx="25"
@@ -1312,8 +1345,12 @@ export function MechanismActor({ topic }: { topic: string }) {
     case "switching":
       return (
         <>
-          <Ig x={-42} y={-14} scale={0.77} />
-          <Ig x={42} y={-14} scale={0.77} color={lilac} light={mint} />
+          <g className="mech-float">
+            <Ig x={-42} y={-14} scale={0.77} />
+          </g>
+          <g className="mech-float">
+            <Ig x={42} y={-14} scale={0.77} color={lilac} light={mint} />
+          </g>
           <MicroLabel text="IgM" x={-42} y={57} />
           <MicroLabel text="IgG" x={42} y={57} />
         </>
@@ -1333,9 +1370,11 @@ export function MechanismActor({ topic }: { topic: string }) {
       return (
         <>
           <Ig scale={1.24} y={17} />
-          <At x={38} y={-43}>
-            <Protein size={65} />
-          </At>
+          <g className="mech-bind">
+            <At x={38} y={-43}>
+              <Protein size={65} />
+            </At>
+          </g>
         </>
       );
     case "comparison":
@@ -1364,13 +1403,19 @@ export function MechanismActor({ topic }: { topic: string }) {
     case "fab-fc":
       return (
         <>
-          <Ig scale={1.3} />
+          <g className="mech-float">
+            <Ig scale={1.3} />
+          </g>
           <MicroLabel text="Fab" x={-44} y={-60} />
           <MicroLabel text="Fc" x={37} y={50} />
         </>
       );
     case "igg":
-      return <Tagged />;
+      return (
+        <g className="mech-float">
+          <Tagged />
+        </g>
+      );
     case "fc-receptor":
       return (
         <>

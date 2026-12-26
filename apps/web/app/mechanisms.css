@@ -232,3 +232,95 @@
     transform: skewX(-20deg);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Heads stay in the bilayer, and the stems and contact stay anchored. */
+  .mech-lipid {
+    animation: lipid-wave 2.8s ease-in-out infinite;
+  }
+  .mech-base {
+    animation: strand-light 2.8s ease-in-out infinite;
+  }
+  @keyframes strand-light {
+    50% {
+      stroke-opacity: 0.4;
+    }
+  }
+  :is(.mech-base, .mech-lipid):nth-child(4n + 1) {
+    animation-delay: -2.1s;
+  }
+  :is(.mech-base, .mech-lipid):nth-child(4n + 2) {
+    animation-delay: -1.4s;
+  }
+  :is(.mech-base, .mech-lipid):nth-child(4n + 3) {
+    animation-delay: -0.7s;
+  }
+  /* A reflection along the arms keeps even tethered antibodies legible
+     without pulling them off their targets. */
+  .mech-glint {
+    opacity: 0.72;
+    animation: antibody-light 3s ease-in-out var(--motion-delay, 0s) infinite
+      alternate;
+  }
+  .mech-float .mech-tail {
+    transform-box: fill-box;
+    transform-origin: left top;
+    animation: tail-flick 1s ease-in-out infinite alternate;
+  }
+  .mech-float {
+    animation: suspended 4.5s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .mech-disc {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cell-flex 4s ease-in-out infinite;
+  }
+  .mech-actor .mech-drift {
+    animation-delay: var(--motion-delay, 0s);
+  }
+  .mech-float:nth-child(even),
+  .mech-actor g:nth-child(even) > .cell-core {
+    animation-delay: -2s;
+  }
+  .mech-actor g:nth-child(3n) > .cell-core {
+    animation-delay: -3.4s;
+  }
+  .mech-follow {
+    animation: follow-gradient 4.8s ease-in-out infinite;
+  }
+  @keyframes follow-gradient {
+    0% {
+      translate: -5px 4px;
+      opacity: 0;
+    }
+    14%,
+    83% {
+      opacity: 1;
+    }
+    46% {
+      translate: 18px -3px;
+    }
+    100% {
+      translate: 52px -13px;
+      opacity: 0;
+    }
+  }
+  @keyframes lipid-wave {
+    50% {
+      translate: 0 -2.6px;
+    }
+  }
+  @keyframes antibody-light {
+    to {
+      stroke-dashoffset: -68;
+    }
+  }
+  @keyframes tail-flick {
+    from {
+      transform: skewY(-38deg);
+    }
+    to {
+      transform: skewY(12deg);
+    }
+  }
+}

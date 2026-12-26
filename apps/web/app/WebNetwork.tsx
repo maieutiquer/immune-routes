@@ -408,7 +408,7 @@ function Vertex({
           className="wn-track"
         />
         <g transform={`scale(${r / 50})`}>
-          <g className="wn-glyph">
+          <g className="wn-glyph" data-kind={entry.kind}>
             <NetworkGlyph id={id} kind={entry.kind} />
           </g>
         </g>

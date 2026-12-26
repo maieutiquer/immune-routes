@@ -49,6 +49,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .ir-playback[data-manual="false"] .example {
+    .coating {
+      animation: suspended 5s ease-in-out infinite var(--running);
+    }
+    .convertase {
+      animation: breathe 2s ease-in-out infinite alternate var(--running);
+    }
     .mucus {
       animation: clearance var(--beat) linear infinite var(--running);
     }

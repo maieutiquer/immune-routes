@@ -165,11 +165,13 @@ function Cell({
         )}
         {shape === "lobed" ? (
           <path
+            className="cell-core"
             fill="#392754"
             d="M-15 -4Q-14 -15 -6 -12L7 -10Q17 -8 12 0L6 10Q1 19 -6 11L-3 3Q9 -3 2 -6T-5 0Q-16 7 -15 -4Z"
           />
         ) : (
           <ellipse
+            className="cell-core"
             cx="-3"
             cy="1"
             rx="11"
@@ -214,28 +216,30 @@ function RedCell({
   angle?: number;
 }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <ellipse
-        rx="20"
-        ry="14"
-        fill={fill("red")}
-        stroke="#ff9d98"
-        strokeWidth="1.5"
-      />
-      <ellipse
-        rx="10"
-        ry="6"
-        fill="#832e4c"
-        stroke="#ffb5ad"
-        strokeOpacity=".37"
-      />
-      <path
-        d="M-16 -5Q-11 -12 0 -11"
-        fill="none"
-        stroke="#ffd4cc"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+    <g transform={`translate(${x} ${y})`}>
+      <g className="site-disc" transform={`rotate(${angle})`}>
+        <ellipse
+          rx="20"
+          ry="14"
+          fill={fill("red")}
+          stroke="#ff9d98"
+          strokeWidth="1.5"
+        />
+        <ellipse
+          rx="10"
+          ry="6"
+          fill="#832e4c"
+          stroke="#ffb5ad"
+          strokeOpacity=".37"
+        />
+        <path
+          d="M-16 -5Q-11 -12 0 -11"
+          fill="none"
+          stroke="#ffd4cc"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </g>
     </g>
   );
 }
@@ -619,6 +623,7 @@ function Vessel({
           ))}
           {repeat(14, (i) => (
             <circle
+              className="site-particle"
               cx={268 + ((i * 79) % 288)}
               cy={175 + ((i * 47) % 85)}
               r={5 + (i % 3)}
@@ -704,6 +709,7 @@ function Lining({
             fill={fill(skin ? "berry" : "teal")}
           />
           <ellipse
+            className="cell-core"
             cx="16"
             cy={kind === "gut" && i === 9 ? 60 : height * 0.64}
             rx="9"
@@ -712,16 +718,20 @@ function Lining({
             stroke={skin ? rose : sea}
             opacity=".82"
           />
-          {!skin &&
-            repeat(5, (j) => (
-              <path
-                d={`M${3 + j * 6} 0q1 -10 8 ${kind === "airway" ? -32 : -12}`}
-                fill="none"
-                strokeWidth="2"
-                stroke={sea}
-                className={kind === "airway" ? "site-cilium" : undefined}
-              />
-            ))}
+          {!skin && (
+            <path
+              d={Array.from(
+                { length: 5 },
+                (_, j) =>
+                  `M${3 + j * 6} 0q1 -10 8 ${kind === "airway" ? -32 : -12}`,
+              ).join("")}
+              fill="none"
+              strokeWidth="2"
+              stroke={sea}
+              className={kind === "airway" ? "site-cilium" : undefined}
+              style={{ animationDelay: `${(i - 12) * 0.13}s` }}
+            />
+          )}
         </g>
       ))}
       {skin ? (
@@ -774,6 +784,7 @@ function Lining({
           <Antibody x={563} y={155} angle={180} />
           {repeat(9, (i) => (
             <rect
+              className="site-particle"
               x={261 + ((i * 113) % 242)}
               y={101 + ((i * 83) % 69)}
               width="29"
@@ -806,6 +817,7 @@ function Lining({
           <Cell x={562} y={337} r={18} colour={violet} />
           {repeat(7, (i) => (
             <circle
+              className="site-particle"
               cx={430 + i * 10}
               cy={327 + ((i * 19) % 26)}
               r={3 + (i % 3)}
@@ -866,6 +878,7 @@ function Crypt({ fill }: SceneProps) {
       ))}
       {repeat(7, (i) => (
         <circle
+          className="site-particle"
           cx={387 + ((i * 41) % 62)}
           cy={296 + i * 5}
           r={4 + (i % 3)}
@@ -874,6 +887,7 @@ function Crypt({ fill }: SceneProps) {
       ))}
       {repeat(10, (i) => (
         <rect
+          className="site-particle"
           x={263 + ((i * 63) % 302)}
           y={99 + ((i * 39) % 47)}
           width="21"
@@ -925,6 +939,7 @@ function Inflamed({ fill }: SceneProps) {
       <Cell x={369} y={351} r={14} colour={sky} shape="lobed" />
       {repeat(15, (i) => (
         <circle
+          className="site-particle"
           cx={322 + ((i * 93) % 162)}
           cy={269 + ((i * 37) % 78)}
           fill={sea}
@@ -961,6 +976,7 @@ function Liver({ fill }: SceneProps) {
       <Tube d="M475 282Q476 393 584 370" width={15} />
       {repeat(6, (i) => (
         <circle
+          className="site-particle"
           cx={292 + 16 * i}
           cy={353 - i * 6}
           r={4 + (i % 2)}
@@ -968,7 +984,13 @@ function Liver({ fill }: SceneProps) {
         />
       ))}
       {repeat(6, (i) => (
-        <circle cx={485 + 15 * i} cy={318 + 7 * i} r="5" fill={sea} />
+        <circle
+          className="site-particle"
+          cx={485 + 15 * i}
+          cy={318 + 7 * i}
+          r="5"
+          fill={sea}
+        />
       ))}
     </>
   );
@@ -992,6 +1014,7 @@ function Cluster({ fill, tumour }: { fill: PaintFn; tumour: boolean }) {
             stroke={tumour ? rose : sea}
           />
           <ellipse
+            className="cell-core"
             rx={tumour ? 13 : 10}
             ry={tumour ? 16 : 9}
             fill="#28193b"

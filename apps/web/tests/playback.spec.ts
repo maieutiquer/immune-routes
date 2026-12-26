@@ -155,3 +155,37 @@ test("speed changes preserve the playhead near the end of a paused frame", async
     "true",
   );
 });
+
+test("only the loose peptides drift, inside the processing compartment", async ({
+  page,
+}) => {
+  await page.goto("/?step=3&view=mechanism");
+  const fragments = page.locator(".ir-fragments > svg");
+  await expect(fragments).toHaveCount(5);
+  await expect(fragments.first()).toHaveCSS("animation-play-state", "running");
+  await page.getByRole("button", { name: "Pause animation" }).click();
+  await expect(fragments.first()).toHaveCSS("animation-play-state", "paused");
+  const inside = await fragments.evaluateAll((pieces) => {
+    const pocket = document
+      .querySelector('[data-inspect="processing"] circle')!
+      .getBoundingClientRect();
+    const radius = pocket.width / 2;
+    return pieces.every((piece) => {
+      const motion = piece.getAnimations()[0]!;
+      const duration = Number(motion.effect!.getTiming().duration);
+      return [0, 0.25, 0.5, 0.75, 1.25].every((fraction) => {
+        motion.currentTime = fraction * duration;
+        const rect = piece.getBoundingClientRect();
+        const dx = rect.x + rect.width / 2 - pocket.x - radius;
+        const dy = rect.y + rect.height / 2 - pocket.y - radius;
+        return (
+          Math.hypot(dx, dy) + Math.hypot(rect.width, rect.height) / 2 < radius
+        );
+      });
+    });
+  });
+  expect(inside).toBe(true);
+  await expect(
+    page.locator('[data-inspect="peptide"] [data-artwork="peptide"]'),
+  ).toHaveCSS("animation-name", "none");
+});

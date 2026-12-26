@@ -794,3 +794,51 @@ test("the complete neighbourhood is searchable on a phone", async ({
   await expect(page.locator('.wn [data-focus="scid"]')).toBeVisible();
   await expect(dialog).toHaveCount(0);
 });
+
+test("the artwork loops after the entrance and respects pause and reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [url, selector] of [
+    ["/?map=all", ".map-glyph"],
+    ["/?topic=monocyte&map=focus", ".wn-glyph"],
+    ["/?view=anatomy&topic=mucus&site=airway", ".site-cilium, .site-breathe"],
+    ["/?view=mechanism&topic=monocyte", ".mech-actor"],
+    ["/?view=mechanism&topic=classical", ".mech-actor"],
+  ] as const) {
+    await page.goto(url);
+    const artwork = page.locator(selector);
+    await expect(artwork.first()).toBeVisible();
+    const moving = await artwork.evaluateAll((items) =>
+      items.map((item) =>
+        item
+          .getAnimations({ subtree: true })
+          .some(
+            (animation) =>
+              animation.effect?.getComputedTiming().endTime === Infinity &&
+              animation.playState === "running",
+          ),
+      ),
+    );
+    expect(moving.every(Boolean), url).toBe(true);
+    await page.getByRole("button", { name: "Pause diagram" }).press("Enter");
+    await expect
+      .poll(() =>
+        artwork.evaluateAll((items) =>
+          items
+            .flatMap((item) => item.getAnimations({ subtree: true }))
+            .every((animation) => animation.playState !== "running"),
+        ),
+      )
+      .toBe(true);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".diagram")).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".diagram")
+        .evaluate((root) => root.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+});

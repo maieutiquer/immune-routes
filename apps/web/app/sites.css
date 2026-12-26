@@ -22,13 +22,28 @@
   .site-halo {
     animation: site-beacon 12s linear infinite;
   }
+  /* repeat() wraps each specimen in a group. Stagger those groups and
+     standalone cells so a whole tissue never contracts in unison. */
+  .ir-sites g:nth-child(even) {
+    --motion-delay: -2.3s;
+  }
+  .ir-sites g:nth-child(3n) {
+    --motion-delay: -1.2s;
+  }
+  .ir-sites g:nth-child(5n) {
+    --motion-delay: -3.6s;
+  }
   .site-breathe {
-    animation: site-pulse 4s ease-in-out infinite;
+    animation: cell-flex 4.3s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .site-disc {
+    animation: tumble 4.8s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .site-particle {
+    animation: diffuse 3.5s ease-in-out var(--motion-delay, 0s) infinite;
   }
   .site-cilium {
-    transform-box: fill-box;
-    transform-origin: center bottom;
-    animation: site-sweep 1.65s ease-in-out infinite;
+    animation: site-sweep 1.3s ease-in-out infinite;
   }
 }
 @keyframes site-flow {
@@ -41,13 +56,28 @@
     transform: rotate(360deg);
   }
 }
-@keyframes site-pulse {
-  50% {
-    transform: scale(1.05);
+@keyframes tumble {
+  30% {
+    translate: 4px -2px;
+    rotate: 16deg;
+    scale: 1 0.79;
+  }
+  70% {
+    translate: -3px 2px;
+    rotate: -13deg;
   }
 }
+/* Bend from the base on the airway surface. A shorter return stroke
+   leaves the tips below the mucus until the next sweep. */
 @keyframes site-sweep {
-  50% {
-    transform: rotate(-24deg);
+  0%,
+  100% {
+    transform: skewX(30deg);
+  }
+  44% {
+    transform: skewX(-12deg);
+  }
+  74% {
+    transform: skewX(12deg) scaleY(0.7);
   }
 }

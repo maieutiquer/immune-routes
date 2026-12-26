@@ -316,3 +316,108 @@
     }
   }
 }
+
+/* Vary neighbouring drawings without timers or random server markup.
+   Individual transforms compose with the SVG placement and hover zoom. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .map-node,
+    .wn-stage > .wn-node,
+    .wn-connections > g,
+    .mech > g,
+    .target,
+    .ir-cell
+  ):nth-child(even) {
+    --motion-delay: -2.4s;
+  }
+  :is(
+    .map-node,
+    .wn-stage > .wn-node,
+    .wn-connections > g,
+    .mech > g,
+    .target
+  ):nth-child(3n) {
+    --motion-delay: -1.1s;
+  }
+  :is(.map-node, .wn-stage > .wn-node, .wn-connections > g):nth-child(5n) {
+    --motion-delay: -3.2s;
+  }
+
+  .ir-playback .cell-art > svg,
+  .ir-playback .example [data-artwork="bcell"],
+  .mech-display,
+  .mech-actor > :is([data-artwork="bcell"], [data-artwork="tcell"]) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cell-flex 5.2s ease-in-out var(--motion-delay, 0s) infinite
+      var(--running, running);
+  }
+  .ir-playback [data-concept="antigen"] .cell-art > svg {
+    animation: suspended 5s ease-in-out var(--motion-delay, 0s) infinite
+      var(--running);
+  }
+  /* Translate free fragments locally. Changing the rotation origin would
+     also move the SVG anchors that keep them inside the compartment. */
+  .ir-playback .ir-fragments > svg {
+    animation: diffuse 4s ease-in-out var(--motion-delay, 0s) infinite
+      var(--running);
+  }
+  .ir-fragments svg:nth-child(even),
+  .example [data-artwork="bcell"]:nth-child(even),
+  .mech-actor [data-artwork="tcell"] {
+    --motion-delay: -2s;
+  }
+
+  @keyframes cell-flex {
+    28% {
+      scale: 1.045 0.965;
+      rotate: 4deg;
+    }
+    68% {
+      scale: 0.96 1.045;
+      rotate: -3deg;
+    }
+  }
+  @keyframes diffuse {
+    28% {
+      translate: 3px -4px;
+    }
+    57% {
+      translate: -2px -2px;
+    }
+    80% {
+      translate: -3px 3px;
+    }
+  }
+  @keyframes suspended {
+    26% {
+      translate: 2px -3px;
+      rotate: 4deg;
+    }
+    64% {
+      translate: -2px 2px;
+      rotate: -4deg;
+    }
+    86% {
+      translate: -2px -1px;
+      rotate: -1deg;
+    }
+  }
+
+  .cell-core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nucleus 4.7s ease-in-out var(--motion-delay, 0s) infinite
+      var(--running, running);
+  }
+  @keyframes nucleus {
+    28% {
+      translate: 9% -7%;
+      rotate: 7deg;
+    }
+    68% {
+      translate: -6% 6%;
+      rotate: -5deg;
+    }
+  }
+}

@@ -251,17 +251,19 @@ function Message({
         strokeLinejoin="round"
         strokeWidth="3"
       >
-        <Portrait />
-        <g
-          transform={
-            from === "peptide"
-              ? "translate(1 8) rotate(-15 32 32)"
-              : from === "mhc"
-                ? "translate(1 -8) rotate(12 32 12)"
-                : undefined
-          }
-        >
-          <Costume prop={prop} />
+        <g className="cast-portrait">
+          <Portrait />
+          <g
+            transform={
+              from === "peptide"
+                ? "translate(1 8) rotate(-15 32 32)"
+                : from === "mhc"
+                  ? "translate(1 -8) rotate(12 32 12)"
+                  : undefined
+            }
+          >
+            <Costume prop={prop} />
+          </g>
         </g>
       </svg>
       <figcaption>

@@ -319,7 +319,8 @@ function Anatomy({ inspect }: Pick<DetailProps, "inspect">) {
         >
           <title>{label}</title>
           <Artwork name={id} size={44} x={x} y={y} />
-          <circle cx={x + 22} cy={y + 22} r="22" fill="transparent" />
+          {/* Include the B cell's protruding receptors in the fixed tap area. */}
+          <circle cx={x + 22} cy={y + 22} r="24" fill="transparent" />
         </g>
       ))}
       <Label
@@ -383,6 +384,7 @@ function Membrane({ type, edge }: { type: "b" | "t"; edge: number }) {
       <path
         d={`M${x - 112} 0Q${x + 112} 280 ${x - 112} 560`}
         stroke={type === "b" ? aqua : lilac}
+        className="ir-bilayer"
         opacity=".15"
         strokeWidth="28"
         fill="none"
