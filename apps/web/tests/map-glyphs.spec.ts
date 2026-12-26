@@ -42,6 +42,7 @@ test("every map topic is drawn, and opens as the same drawing", async ({
     "igm",
     "spleen",
     "thymus",
+    "epithelium",
     "marrow",
     "classical",
     "lectin",
@@ -171,12 +172,31 @@ test.describe("touch", () => {
   });
 });
 
-test("a name on the map opens the topic it names", async ({ page }) => {
+test("a mouse opens the drawing it points at, even under a name", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await withAccountRefresh(page, () => page.goto("/?map=all"));
-  const name = page.locator('.map-names [data-name="bcell"]');
-  const box = (await name.boundingBox())!;
-  // The far end of this name covers the B-cell receptor.
-  await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
-  await expect(page.locator('.wn [data-focus="bcell"]')).toBeVisible();
+  for (const id of ["bcr", "epithelium"]) {
+    await withAccountRefresh(page, () => page.goto("/?map=all"));
+    await page.locator(`.map-node[data-inspect="${id}"]`).click();
+    await expect(page.locator(`.wn [data-focus="${id}"]`)).toBeVisible();
+  }
+});
+
+test.describe("with a finger", () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a name on the map opens the topic it names", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await withAccountRefresh(page, () => page.goto("/?map=all"));
+    const name = page.locator('.map-names [data-name="bcell"] tspan');
+    const box = (await name.boundingBox())!;
+    // The far end of this name covers the B-cell receptor.
+    await page.touchscreen.tap(box.x + box.width - 3, box.y + box.height / 2);
+    await expect(page.locator('.wn [data-focus="bcell"]')).toBeVisible();
+  });
 });
