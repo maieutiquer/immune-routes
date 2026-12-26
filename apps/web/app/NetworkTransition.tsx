@@ -396,6 +396,8 @@ function returnToMap(root: HTMLElement, start: Overview) {
     );
   }
   silence(old);
+  // A live network sets the size of its stage on a phone. This one has left.
+  old.removeAttribute("role");
   old.setAttribute("class", "wn wn-exit");
   const clear = fadeAway(start, map, { from: origin, to: destination });
   const arrive = map.animate([{ opacity: 0 }, { opacity: 1 }], {

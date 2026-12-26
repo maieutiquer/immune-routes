@@ -74,7 +74,11 @@ test("a narrow still view offers manual captions, a tour and quiz replay", async
   await expect(example).toContainText("towards the throat");
   await expect(example.locator(".mucus")).toHaveCSS("animation-name", "none");
   await expect(page).toHaveURL("/?journey=barriers&step=2");
-  await page.getByRole("button", { name: "Topic tour" }).click();
+  // The explanation covers the pinned picture. Focus brings it back.
+  const tour = page.getByRole("button", { name: "Topic tour" });
+  await tour.focus();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await tour.click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("button", { name: "Play animation", exact: true }),

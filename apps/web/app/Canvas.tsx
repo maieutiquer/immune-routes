@@ -125,6 +125,26 @@ export function Canvas(props: CanvasProps) {
     (marker ?? root.current)?.focus({ preventScroll: true });
   }, [focus]);
   useOffscreen(root);
+  // On a phone the explanation slides over this pinned section. Never leave
+  // keyboard focus on a control underneath it.
+  useEffect(() => {
+    const section = root.current;
+    function uncover({ target }: FocusEvent) {
+      const sheet = section?.parentElement?.querySelector("aside");
+      if (
+        section &&
+        sheet &&
+        target instanceof Element &&
+        target !== section &&
+        getComputedStyle(section).position === "sticky" &&
+        target.getBoundingClientRect().bottom >
+          sheet.getBoundingClientRect().top
+      )
+        window.scrollTo(0, 0);
+    }
+    section?.addEventListener("focusin", uncover);
+    return () => section?.removeEventListener("focusin", uncover);
+  }, []);
   const [play, setPlay] = useState(0);
   const { scene } = state;
   const view = visual.kind === "all" ? "network" : state.view;
