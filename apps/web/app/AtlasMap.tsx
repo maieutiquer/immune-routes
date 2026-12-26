@@ -55,7 +55,8 @@ export function topicAt(map: Element, x: number, y: number, touch: boolean) {
       best = node.dataset.inspect;
     }
   }
-  return shortest > 0 && name ? name : best;
+  // Half of the ring lies outside its radius and still belongs to the drawing.
+  return shortest > 2 && name ? name : best;
 }
 
 type Place = Layout[string];

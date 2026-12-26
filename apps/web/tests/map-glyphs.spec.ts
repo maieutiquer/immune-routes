@@ -178,6 +178,12 @@ test("a mouse opens the drawing it points at, even under a name", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const id of ["bcr", "epithelium"]) {
     await withAccountRefresh(page, () => page.goto("/?map=all"));
+    const ring = page.locator(`.map-node[data-inspect="${id}"] .map-halo`);
+    const box = (await ring.boundingBox())!;
+    // The ring belongs to the drawing as well as its middle.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height);
+    await expect(page.locator(`.wn [data-focus="${id}"]`)).toBeVisible();
+    await page.getByTitle("Full network").click();
     await page.locator(`.map-node[data-inspect="${id}"]`).click();
     await expect(page.locator(`.wn [data-focus="${id}"]`)).toBeVisible();
   }
