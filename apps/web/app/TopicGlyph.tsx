@@ -160,7 +160,10 @@ function Cell({
           />
         </>
       )}
-      <g transform={`rotate(${seed % 360}) scale(${halo})`}>
+      <g
+        className="glyph-interior"
+        transform={`rotate(${seed % 360}) scale(${halo})`}
+      >
         {(small ? speckles : particles).map(({ x, y, size }, i) => (
           <circle
             key={i}
@@ -411,7 +414,9 @@ function Scene({ id, kind }: { id: string; kind: string }) {
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
-      <TopicScene id={id} />
+      <g className="glyph-scene">
+        <TopicScene id={id} />
+      </g>
     </g>
   );
 }

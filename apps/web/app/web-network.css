@@ -131,14 +131,28 @@
   .wn-node[aria-current] .wn-glow {
     animation: wn-breathe 4.5s ease-in-out infinite;
   }
-  .wn-node[aria-current] .wn-glyph {
-    animation: wn-beat 2.1s 2 ease-in-out;
+  /* Keep the frame, edge endpoints and hit areas fixed. In the full map
+     use one transform per tiny silhouette, with no displacement. */
+  .map-glyph:not([data-kind="Cell"]) {
+    animation: map-tilt 6.8s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  :is(.map-glyph, .wn-glyph)[data-kind="Cell"] {
+    animation: cell-flex 5.2s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .wn-glyph .glyph-interior {
+    animation: cytoplasm 6s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .wn-glyph .glyph-scene {
+    animation: specimen 5s ease-in-out var(--motion-delay, 0s) infinite;
+  }
+  .wn-glyph:not([data-kind="Cell"], :has(.glyph-scene)) {
+    animation: suspended 6.4s ease-in-out var(--motion-delay, 0s) infinite;
   }
   .wn-link .wn-signal {
-    animation: wn-pulse 1.5s 3 linear;
+    animation: wn-pulse 3.6s linear var(--motion-delay, 0s) infinite;
   }
   .wn-link:hover .wn-signal {
-    animation: wn-pulse 0.95s 4 linear;
+    animation-duration: 1.3s;
   }
 }
 @keyframes wn-stage-in {
@@ -156,9 +170,34 @@
     opacity: 0.22;
   }
 }
-@keyframes wn-beat {
-  50% {
-    transform: scale(1.045);
+@keyframes map-tilt {
+  32% {
+    scale: 1.06;
+    rotate: 5deg;
+  }
+  74% {
+    scale: 0.96;
+    rotate: -4deg;
+  }
+}
+@keyframes cytoplasm {
+  30% {
+    rotate: 9deg;
+    translate: 2px -1px;
+  }
+  70% {
+    rotate: -7deg;
+    translate: -1px 2px;
+  }
+}
+@keyframes specimen {
+  45% {
+    scale: 1.05;
+    translate: 0 -1.5px;
+  }
+  78% {
+    scale: 0.98;
+    translate: 0 1px;
   }
 }
 @keyframes wn-pulse {

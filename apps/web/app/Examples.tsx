@@ -159,6 +159,7 @@ function Uptake() {
           />
         </g>
         <ellipse
+          className="cell-core"
           cx="23"
           cy="72"
           rx="38"
@@ -201,7 +202,12 @@ function Cleavage() {
         stroke={mint}
         d="M126 104V77Q126 61 138 61H180Q198 61 198 79V104Z"
       />
-      <path fill="#37aba3" stroke={mint} d="M125 85H198V105H125Z" />
+      <path
+        className="convertase"
+        fill="#37aba3"
+        stroke={mint}
+        d="M125 85H198V105H125Z"
+      />
       <path stroke={mint} d="M55 92H126" />
       <text x="62" y="82">
         Convertase
@@ -238,22 +244,28 @@ function Coating() {
   return (
     <Scene>
       <g transform="translate(160 72)">
-        <Microbe />
-        {[0, 180, 90, 270].map((angle) => (
-          <g
-            key={angle}
-            transform={`rotate(${angle}) translate(0 ${angle % 180 === 0 ? -31 : -53})`}
-          >
-            <g className={angle === 0 ? "first-grip" : "other-grips"}>
-              <path
-                d="M-10 0L0-13L10 0M0-13V-28"
-                stroke={mint}
-                strokeWidth="6"
-              />
-              <path d="M-10 0L-7-4M10 0L7-4" stroke="#cefff8" strokeWidth="6" />
+        <g className="coating">
+          <Microbe />
+          {[0, 180, 90, 270].map((angle) => (
+            <g
+              key={angle}
+              transform={`rotate(${angle}) translate(0 ${angle % 180 === 0 ? -31 : -53})`}
+            >
+              <g className={angle === 0 ? "first-grip" : "other-grips"}>
+                <path
+                  d="M-10 0L0-13L10 0M0-13V-28"
+                  stroke={mint}
+                  strokeWidth="6"
+                />
+                <path
+                  d="M-10 0L-7-4M10 0L7-4"
+                  stroke="#cefff8"
+                  strokeWidth="6"
+                />
+              </g>
             </g>
-          </g>
-        ))}
+          ))}
+        </g>
       </g>
     </Scene>
   );

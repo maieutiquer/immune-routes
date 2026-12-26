@@ -89,7 +89,11 @@ const MapNode = memo(function MapNode({
     >
       {/* The ring follows the legend. The drawing inside has its own colours. */}
       <circle className="map-halo" r={r + 5} stroke={tint(kind)} />
-      <g transform={`scale(${(r + 1) / 50})`}>
+      <g
+        className="map-glyph"
+        data-kind={kind}
+        transform={`scale(${(r + 1) / 50})`}
+      >
         <NetworkGlyph id={id} kind={kind} small />
       </g>
     </g>

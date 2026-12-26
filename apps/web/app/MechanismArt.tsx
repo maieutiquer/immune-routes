@@ -159,6 +159,7 @@ export function Cell({
         fill="none"
       />
       <g
+        className="cell-core"
         fill="#15213d"
         stroke="currentColor"
         strokeOpacity=".7"
@@ -188,7 +189,7 @@ export function Cell({
           spread={54}
         />
       ) : (
-        <g fill="currentColor" opacity=".42">
+        <g className="mech-drift" fill="currentColor" opacity=".42">
           {Array.from({ length: 20 }, (_, i) => (
             <ellipse
               key={i}
@@ -235,6 +236,7 @@ export function Rod(pos: Piece) {
   return (
     <At color={gold} {...pos}>
       <path
+        className="mech-tail"
         d="M28 0C48 0 38 20 58 12"
         stroke="currentColor"
         strokeWidth="2"
@@ -313,6 +315,16 @@ export function Ig({
         strokeWidth="9"
         fill="none"
       />
+      <path
+        className="mech-glint"
+        d="M-46 -25L-23 0M-35 -34L-5 -1V46M35 -34L5 -1V46M46 -25L23 0"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray="9 76"
+        opacity="0"
+      />
       <path d="M-6 7H6M-6 12H6" stroke="#f8ffff" strokeWidth="2" />
     </At>
   );
@@ -330,7 +342,11 @@ export function Membrane(pos: Piece) {
         opacity=".18"
       />
       {Array.from({ length: 17 }, (_, i) => (
-        <g key={i} transform={`translate(${i * 10 - 80} 0)`}>
+        <g
+          className="mech-lipid"
+          key={i}
+          transform={`translate(${i * 10 - 80} 0)`}
+        >
           <path
             d="M-2 -8V-2M2 -8V-2M-2 2V8M2 2V8"
             stroke="currentColor"
@@ -507,6 +523,7 @@ export function Tissue({
             opacity=".24"
           />
           <ellipse
+            className="cell-core"
             cy="9"
             rx="11"
             ry="15"

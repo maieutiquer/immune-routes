@@ -263,3 +263,21 @@ test("guests can still mute commentary with storage blocked", async ({
   await page.getByRole("button", { name: "Next step" }).click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
+
+test("Atlas acts out the aside and settles for reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=inflammation&step=3"),
+  );
+  const portrait = page.locator(".cast-portrait");
+  await expect(portrait).toHaveCSS("animation-iteration-count", "infinite");
+  await expect(portrait.locator(".book-ribbon")).toHaveCSS(
+    "animation-iteration-count",
+    "infinite",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(portrait).toHaveCSS("animation-name", "none");
+  await expect(portrait.locator(".book-spark")).toHaveCSS("opacity", "0");
+});
