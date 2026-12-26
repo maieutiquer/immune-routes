@@ -603,10 +603,12 @@ function Viewport({
     if (!overview) return;
     const box = viewport.current!;
     function choose(event: MouseEvent) {
+      // Older Safari sends a plain mouse event for a tap.
       const touch =
-        event instanceof globalThis.PointerEvent &&
-        event.pointerType === "touch";
-      const id = topicAt(box, event.clientX, event.clientY, touch ? 22 : 6);
+        event instanceof globalThis.PointerEvent
+          ? event.pointerType === "touch"
+          : matchMedia("(pointer: coarse)").matches;
+      const id = topicAt(box, event.clientX, event.clientY, touch);
       if (id) inspect(id);
     }
     box.addEventListener("click", choose);
@@ -623,7 +625,7 @@ function Viewport({
       if (!touch || event.changedTouches.length !== 1) return;
       const id =
         box.contains(touch.target as Node) &&
-        topicAt(box, touch.clientX, touch.clientY, 22);
+        topicAt(box, touch.clientX, touch.clientY, true);
       if (!id) return;
       event.preventDefault();
       inspect(id);
@@ -699,7 +701,7 @@ function Viewport({
           if (overview && e.pointerType === "touch")
             hover(
               (e.isPrimary &&
-                topicAt(e.currentTarget, e.clientX, e.clientY, 22)) ||
+                topicAt(e.currentTarget, e.clientX, e.clientY, true)) ||
                 "",
             );
           // Delay capture until a real drag. A tap still reaches the drawing.

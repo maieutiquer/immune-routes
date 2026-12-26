@@ -32,17 +32,19 @@ function tint(kind: string) {
   return "#80bcff";
 }
 
-// The nearest topic to a pointer. Small nodes sit close together, so a finger
-// rarely lands exactly on the one it aims at.
-export function topicAt(map: Element, x: number, y: number, reach: number) {
-  // A name can lie across a small neighbour. It belongs to its own topic.
-  for (const name of map.querySelectorAll<SVGTextElement>("[data-name]")) {
-    const box = name.getBoundingClientRect();
-    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
-      return name.dataset.name;
-  }
+// The topic a reader means. A mouse opens the drawing it hovers over. A finger
+// covers small neighbours and aims at a name, so its letters come first.
+export function topicAt(map: Element, x: number, y: number, touch: boolean) {
+  const named = Array.from(map.querySelectorAll("[data-name] tspan")).find(
+    (line) => {
+      const box = line.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    },
+  );
+  const name = named?.closest<SVGElement>("[data-name]")?.dataset.name;
+  if (touch && name) return name;
   let best: string | undefined;
-  let shortest = reach;
+  let shortest = touch ? 22 : 6;
   for (const node of map.querySelectorAll<SVGGElement>(".map-node")) {
     const box = node.querySelector(".map-halo")!.getBoundingClientRect();
     const distance =
@@ -53,7 +55,7 @@ export function topicAt(map: Element, x: number, y: number, reach: number) {
       best = node.dataset.inspect;
     }
   }
-  return best;
+  return shortest > 0 && name ? name : best;
 }
 
 type Place = Layout[string];
