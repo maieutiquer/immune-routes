@@ -234,34 +234,56 @@ body:has(dialog[open]) .ir-playback:not(dialog *) {
     font-size: 13px;
   }
 }
+/* Caption and transport share one compact card. The chapters count the frames,
+   so the caption can start with its title and leave out the number. */
 @media (max-width: 900px) {
   .canvas > .ir-playback > .playback-panel {
     position: static;
     grid-area: 3 / 1 / 4 / -1;
-    margin: 6px auto 8px;
+    gap: 0;
     width: min(100%, 640px);
-    gap: 8px;
+    margin: 4px auto;
+    border: 1px solid #2d4057;
+    border-radius: 14px;
+    background: linear-gradient(112deg, #16283b, #101c2d);
+    pointer-events: auto;
   }
   .canvas > .ir-playback > .playback-panel .explanation {
+    min-height: 40px;
+    padding: 5px 12px 0;
+    border: 0;
+    background: none;
     font-size: 13px;
-    gap: 8px;
-    padding: 8px 10px;
-    min-height: 91px;
+    line-height: 1.35;
+  }
+  .canvas .close-up,
+  .canvas .cue span {
+    display: none;
+  }
+  .canvas .cue,
+  .canvas .cue + div {
+    display: inline;
+  }
+  .canvas .cue {
+    margin-right: 6px;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .canvas > .ir-playback > .playback-panel .transport {
-    width: min(100%, 420px);
+    width: 100%;
     margin: 0;
+    padding: 0 2px;
+    border: 0;
+    background: none;
   }
   .canvas .transport button {
-    height: 40px;
-    min-width: 40px;
+    height: 44px;
+    min-width: 44px;
   }
-  .canvas .close-up {
-    width: 62px;
-  }
-  .cue {
-    font-size: 10px;
-    letter-spacing: 1px;
+  .canvas .transport > button:first-child {
+    color: var(--light);
+    background: none;
   }
 }
 .study-heading .review {
@@ -336,7 +358,6 @@ body:has(dialog[open]) .ir-playback:not(dialog *) {
 @media (prefers-reduced-motion: no-preference) {
   .ir-playback[data-phase] .tracker {
     opacity: 0.9;
-    filter: drop-shadow(0 0 4px currentColor);
     animation: orbit calc(2 * var(--beat)) linear infinite var(--running);
   }
   .ir-playback [data-concept="tcell"] .tracker {
@@ -358,7 +379,6 @@ body:has(dialog[open]) .ir-playback:not(dialog *) {
   @keyframes focus-icon {
     50% {
       translate: 0 -4px;
-      filter: drop-shadow(0 0 14px #58e3cf66);
     }
   }
 }
@@ -398,13 +418,6 @@ body:has(dialog[open]) .ir-playback:not(dialog *) {
   .expanded .canvas {
     --drawing-height: 180px;
     --caption-width: clamp(256px, 40vw, 340px);
-  }
-  .expanded .canvas .top-controls {
-    flex-direction: row;
-    justify-content: space-between;
-  }
-  .expanded .canvas .place {
-    max-width: 34%;
   }
   .expanded .canvas .ir-playback[data-phase] .viewport {
     margin-right: calc(var(--caption-width) + 8px);

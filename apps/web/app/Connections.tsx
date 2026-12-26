@@ -1,7 +1,7 @@
 import type { Entry } from "@repo/knowledge-base";
 import { normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
-import { ChevronRight, List } from "lucide-react";
+import { BookOpen, ChevronRight, CornerUpLeft, List } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,8 @@ export function Connections({
     <div className="network-actions flex flex-wrap items-center justify-center gap-x-3 text-caption">
       {previous && (
         <div className="hidden basis-full text-center text-sm text-secondary-foreground mobile:block">
+          {/* The same mark as on the topic itself. */}
+          <CornerUpLeft className="mr-1.5 inline size-4 text-[#ffce87]" />
           {requiredItem(catalog, previous.from).title}{" "}
           <strong className="text-primary">{previous.label}</strong>{" "}
           {requiredItem(catalog, previous.to).title}
@@ -56,11 +58,14 @@ export function Connections({
         }}
       >
         <List data-icon="inline-start" />
-        {dense
-          ? maxNeighbours + " of " + links.length + " · See all connections"
-          : links.length +
-            " " +
-            (links.length === 1 ? "connection" : "connections")}
+        {dense ? (
+          <span>
+            {maxNeighbours + " of " + links.length + " · See all"}
+            <span className="mobile:sr-only"> connections</span>
+          </span>
+        ) : (
+          links.length + (links.length === 1 ? " connection" : " connections")
+        )}
       </Button>
       {links.some((link) => link.lesson && !link.previous) && (
         <Button
@@ -69,6 +74,7 @@ export function Connections({
           aria-pressed={highlight}
           onClick={toggle}
         >
+          <BookOpen className="hidden size-4 mobile:block" />
           Lesson links
         </Button>
       )}
