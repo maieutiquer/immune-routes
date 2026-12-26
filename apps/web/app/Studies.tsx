@@ -1,14 +1,15 @@
 import type { Entry } from "@repo/knowledge-base";
-import { KindIcon } from "@repo/visualisations/Artwork";
 import {
   ArrowRight,
   ChevronRight,
   CircleCheck,
   PlayCircle,
   Route as RouteIcon,
+  Trophy,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { requiredItem } from "./catalog";
@@ -18,6 +19,7 @@ import type { Study } from "./journey";
 import { ReadingStatus } from "./LearningStatus";
 import { Playback } from "./Playback";
 import type { Progress } from "./progress";
+import { TopicGlyph } from "./TopicGlyph";
 
 export function Example({
   id,
@@ -149,7 +151,13 @@ export function StudyMap({
             onClick={() => select(id)}
             aria-current={active === id ? "step" : undefined}
           >
-            <KindIcon kind={requiredItem(catalog, id).kind} />
+            <span className="kind-icon">
+              <TopicGlyph
+                id={id}
+                kind={requiredItem(catalog, id).kind}
+                size={30}
+              />
+            </span>
             <span className="line-clamp-2 wrap-anywhere">
               {i + 1} · {requiredItem(catalog, id).title}
             </span>
@@ -160,66 +168,105 @@ export function StudyMap({
   );
 }
 
+function StudyRow({
+  id,
+  title,
+  question,
+  study,
+  first = false,
+  current,
+  solved,
+  data,
+  catalog,
+  start,
+}: {
+  // The topic drawn beside the journey.
+  id: string;
+  title: string;
+  question: string;
+  study?: Study;
+  first?: boolean;
+  current: boolean;
+  solved: boolean;
+  data: Progress | null;
+  catalog: Record<string, Entry>;
+  start: (study?: Study) => void;
+}) {
+  return (
+    <Button
+      variant="row"
+      className="mt-2"
+      aria-current={current ? "true" : undefined}
+      onClick={() => start(study)}
+    >
+      <TopicGlyph id={id} kind={requiredItem(catalog, id).kind} size={46} />
+      <span>
+        <b className="font-semibold">{title}</b>
+        {first && <Badge className="start-here">Start here</Badge>}
+        <small className="mt-1 block text-caption text-muted-foreground">
+          {question}
+        </small>
+        <ReadingStatus data={data} {...(study && { study })} />
+      </span>
+      {solved ? (
+        <Trophy data-icon="inline-end" aria-label="Solved this visit" />
+      ) : current ? (
+        <CircleCheck data-icon="inline-end" />
+      ) : (
+        <ArrowRight data-icon="inline-end" />
+      )}
+    </Button>
+  );
+}
+
 export function StudyList({
   studies,
   current,
+  solved,
   data,
+  catalog,
   start,
 }: {
   studies: Study[];
   current: Study | undefined;
+  solved: readonly string[];
   data: Progress | null;
+  catalog: Record<string, Entry>;
   start: (study?: Study) => void;
 }) {
+  const shared = { data, catalog, start };
   return (
-    <>
-      <h3>Start here</h3>
-
-      <Button
-        variant="row"
-        className="mt-2"
-        aria-current={!current ? "true" : undefined}
-        onClick={() => start()}
-      >
-        <span>
-          Linked recognition
-          <ReadingStatus data={data} />
-        </span>
-        {!current ? (
-          <CircleCheck data-icon="inline-end" />
-        ) : (
-          <ArrowRight data-icon="inline-end" />
-        )}
-      </Button>
+    <div className="journeys">
       {[...new Set(studies.map((study) => study.section))].map((section) => (
         <div className="mt-6" key={section}>
           <h3 className="text-primary">{section}</h3>
+          {section === "Adaptive immunity" && (
+            <StudyRow
+              {...shared}
+              id="bcell"
+              title="Linked recognition"
+              question="What do a B cell and a helper T cell each recognise?"
+              current={!current}
+              solved={solved.includes("linked")}
+            />
+          )}
           {studies
             .filter((study) => study.section === section)
             .map((study) => (
-              <Button
+              <StudyRow
+                {...shared}
                 key={study.id}
-                variant="row"
-                className="mt-2"
-                aria-current={study.id === current?.id ? "true" : undefined}
-                onClick={() => start(study)}
-              >
-                <span>
-                  <b className="font-semibold">{study.title}</b>
-                  <small className="mt-1 block text-caption text-muted-foreground">
-                    {study.question}
-                  </small>
-                  <ReadingStatus data={data} study={study} />
-                </span>
-                {study.id === current?.id ? (
-                  <CircleCheck data-icon="inline-end" />
-                ) : (
-                  <ArrowRight data-icon="inline-end" />
-                )}
-              </Button>
+                id={study.topics[0]!}
+                title={study.title}
+                question={study.question}
+                study={study}
+                first={study.id === "defences"}
+                current={study.id === current?.id}
+                solved={solved.includes(study.id)}
+              />
             ))}
         </div>
       ))}
-    </>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ export function loader() {
   const paths = [
     "/",
     "/guide",
+    "/practice",
     "/engineering",
     "/releases",
     "/science",

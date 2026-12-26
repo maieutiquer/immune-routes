@@ -53,6 +53,7 @@ await test("public notices use the atlas consent origin and discard all query pa
       "/contact",
       "/science",
       "/guide",
+      "/practice",
       "/engineering",
       "/releases",
     ]) {

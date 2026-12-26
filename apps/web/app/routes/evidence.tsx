@@ -55,7 +55,7 @@ export function shouldRevalidate() {
 type Category = RecordItem["category"] | "All";
 const pageSize = 20;
 const linkStyle =
-  "inline-flex items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline";
+  "evidence-link inline-flex items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline";
 
 function Citation({
   item,
@@ -219,7 +219,7 @@ function Reading({
                 key={id}
                 id={item.category + "-" + item.id + "-" + id}
                 to={"?claim=" + id}
-                className="rounded-md border bg-secondary px-2 py-1 font-mono text-sm text-primary hover:border-primary"
+                className="evidence-claim rounded-md border bg-secondary px-2 py-1 font-mono text-sm text-primary hover:border-primary"
               >
                 {id}
               </Link>
@@ -258,7 +258,7 @@ function Result({
       tabIndex={-1}
       className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <Card className="rounded-xl p-5 mobile:p-4">
+      <Card className="evidence-card rounded-xl p-5 mobile:p-4">
         {item.category === "Claims" ? (
           <Citation item={item} expanded={item.id === current} />
         ) : (
@@ -453,7 +453,8 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
                 >
                   {results.length} {results.length === 1 ? "result" : "results"}
                 </output>
-                <div className="grid gap-4" ref={list}>
+                {/* A new filter replaces the list. Typing updates it in place. */}
+                <div className="evidence-rows" key={category} ref={list}>
                   {results.slice(0, limit).map((item) => (
                     <Result key={item.category + item.id} item={item} />
                   ))}

@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 
 import { pageMeta } from "../discovery";
 import { Notice } from "../Notices";
+import { NetworkGlyph } from "../TopicGlyph";
 
 export function meta() {
   return pageMeta(
@@ -11,9 +12,65 @@ export function meta() {
   );
 }
 
+// From a drawing to the passage that supports it.
+function SourceTrail() {
+  return (
+    <figure className="page-figure">
+      <svg viewBox="0 0 400 130" aria-hidden="true">
+        <g transform="translate(70 64) scale(.95)">
+          <g className="page-drift">
+            <NetworkGlyph id="bcell" kind="Cell" />
+          </g>
+        </g>
+        <path
+          d="M130 64H270"
+          stroke="#60738a"
+          strokeWidth="3"
+          strokeDasharray="2 9"
+          strokeLinecap="round"
+        />
+        <circle className="trip-out" cx="126" cy="64" r="6" fill="#58e3cf" />
+        <g transform="translate(290 14)">
+          <rect
+            width="78"
+            height="100"
+            rx="8"
+            fill="#fff1d2"
+            stroke="#fdd897"
+            strokeWidth="2"
+          />
+          <path
+            d="M13 20H52M13 34H65M13 76H65M13 88H44"
+            stroke="#b79a6b"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <rect
+            className="page-passage"
+            x="8"
+            y="44"
+            width="62"
+            height="22"
+            rx="4"
+            fill="#58e3cf"
+          />
+          <path
+            d="M13 51H65M13 60H56"
+            stroke="#17263a"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </g>
+      </svg>
+      <figcaption>Follow a drawing back to the passage behind it.</figcaption>
+    </figure>
+  );
+}
+
 export default function Science() {
   return (
     <Notice title="Scientific standards">
+      <SourceTrail />
       <p>
         Immune Routes is a learning atlas of selected mechanisms in human and
         mammalian immunology. Use it to explore a question and follow the

@@ -1,25 +1,30 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { useLocation } from "react-router";
+
+import "./public.css";
 
 const pages = [
   ["/guide", "Study guide"],
+  ["/practice", "Practice"],
   ["/evidence", "Evidence index"],
   ["/science", "Scientific standards"],
   ["/privacy", "Privacy"],
   ["/privacy#storage", "Cookie settings"],
   ["/terms", "Terms"],
   ["/engineering", "Engineering case study"],
+  ["/releases", "Releases"],
   ["/contact", "Contact"],
 ] as const;
 
 export function NoticeLinks() {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-2 text-caption font-medium text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-2 text-caption font-medium text-muted-foreground max-sm:gap-y-0">
       {pages.map(([href, label]) => (
         <a
           key={href}
           href={href}
-          className="py-1.5 hover:text-primary hover:underline"
+          className="py-1.5 hover:text-primary hover:underline max-sm:py-3"
         >
           {label}
         </a>
@@ -29,23 +34,33 @@ export function NoticeLinks() {
 }
 
 export function PublicPage({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   return (
     <>
-      <header className="border-b bg-header">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-4">
-          <a
-            className="flex items-center gap-2 font-title text-lg font-extrabold tracking-tight"
-            href="/"
-          >
+      <header className="public-header border-b bg-header">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 sm:px-5">
+          <a className="public-brand" href="/">
             <img src="/mark.svg" alt="" width="30" height="30" />
-            Immune Routes
+            <span className="max-[479px]:sr-only">Immune Routes</span>
           </a>
-          <a
-            className="flex items-center gap-2 py-1 text-sm font-semibold text-primary hover:underline"
-            href="/"
-          >
-            <ArrowLeft /> Open atlas
-          </a>
+          <div className="flex">
+            {[
+              ["/guide", "Study guide"],
+              ["/practice", "Practice"],
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                className="public-link"
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+            <a className="public-link text-primary" href="/">
+              <ArrowLeft className="max-[479px]:hidden" /> Open atlas
+            </a>
+          </div>
         </div>
       </header>
       <main className="notice">{children}</main>

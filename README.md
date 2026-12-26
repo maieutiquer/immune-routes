@@ -48,11 +48,17 @@ In **Journeys** or the study guide, guests can opt into device storage. Signed-i
 
 [Optional product analytics](./docs/observability.md#voluntary-usage-sharing) measure how often consenting visits reach a quiz. The [browser test](./apps/web/tests/analytics.spec.ts) checks exactly what leaves the browser, exercises withdrawal and completes a quiz while event delivery fails.
 
+### Recalling a lesson
+
+Reading four topics and answering one question leaves little to do. The illustrated lesson now asks for a guess before two of its steps. Most journeys ask readers to name an earlier topic from its silhouette. [Who’s that cell?](./apps/web/app/practice.ts) mixes topics across journeys and brings a missed card back later in the round. Its clues are catalog explanations with the name hidden, so an editorial correction reaches the game too. [Tests](./apps/web/tests/practice.test.ts) check each clue for a leaked name and keep closely related cells out of the same set of answers. Guesses and rounds stay in memory.
+
+A quiz covers its diagram with the journey’s topics, each drawn the same way. The matching mechanism appears only after a correct answer.
+
 ### Diagram interaction
 
 Pinch the diagram or use Ctrl+wheel to zoom around a point. Zoom buttons also work with touch, mouse and keyboard. After zooming in, drag, select **Pan controls** for direction buttons, or use arrow keys on the zoom controls. Select **Pan controls** again for zoom and **Fit view**. At normal size a single finger scrolls the page. The full network has a searchable directory so readers can select small or crowded nodes by name.
 
-The mobile layout gives the illustration, captions and controls separate space. Test at [320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and in landscape. The interaction checks follow WCAG 2.2 guidance on [drag alternatives](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html), [target size and spacing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) and [visible keyboard focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+On a phone the illustration stays in place while the explanation slides over it. Back, the step list and Next stay in a [fixed bar](./apps/web/app/lesson.css) within thumb reach and dialogs open from the bottom. A sideways swipe on the explanation turns the step and leaves the screen edges to the browser. Test at [320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and in landscape. The interaction checks follow WCAG 2.2 guidance on [drag alternatives](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html), [target size and spacing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) and [visible keyboard focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
 
 ### Commits and release notes
 
@@ -118,10 +124,10 @@ flowchart LR
     w3 -.-> w2
 ```
 
-- Routes · [`/api/auth/*`](./apps/web/app/routes/auth.ts), [`/api/account`](./apps/web/app/routes/account.ts), [`/readyz`](./apps/web/app/routes/readyz.ts), [`/.well-known/security.txt`](./apps/web/app/routes/security.ts), [`/privacy`](./apps/web/app/routes/privacy.tsx), [`/terms`](./apps/web/app/routes/terms.tsx), [`/contact`](./apps/web/app/routes/contact.tsx), [`/science`](./apps/web/app/routes/science.tsx), [`/evidence`](./apps/web/app/routes/evidence.tsx), [`/robots.txt`](./apps/web/app/routes/robots.ts), [`/sitemap.xml`](./apps/web/app/routes/sitemap.ts), [`/repository/:resource`](./apps/web/app/routes/repository.ts), [`/engineering`](./apps/web/app/routes/engineering.tsx), [`/releases`](./apps/web/app/routes/releases.tsx), [`/guide`](./apps/web/app/routes/guide.tsx), [`/`](./apps/web/app/routes/home.tsx), [`/health`](./apps/web/app/routes/health.ts), [`/*`](./apps/web/app/routes/missing.tsx)
+- Routes · [`/api/auth/*`](./apps/web/app/routes/auth.ts), [`/api/account`](./apps/web/app/routes/account.ts), [`/readyz`](./apps/web/app/routes/readyz.ts), [`/.well-known/security.txt`](./apps/web/app/routes/security.ts), [`/privacy`](./apps/web/app/routes/privacy.tsx), [`/terms`](./apps/web/app/routes/terms.tsx), [`/contact`](./apps/web/app/routes/contact.tsx), [`/science`](./apps/web/app/routes/science.tsx), [`/evidence`](./apps/web/app/routes/evidence.tsx), [`/robots.txt`](./apps/web/app/routes/robots.ts), [`/sitemap.xml`](./apps/web/app/routes/sitemap.ts), [`/repository/:resource`](./apps/web/app/routes/repository.ts), [`/engineering`](./apps/web/app/routes/engineering.tsx), [`/releases`](./apps/web/app/routes/releases.tsx), [`/guide`](./apps/web/app/routes/guide.tsx), [`/practice`](./apps/web/app/routes/practice.tsx), [`/`](./apps/web/app/routes/home.tsx), [`/health`](./apps/web/app/routes/health.ts), [`/*`](./apps/web/app/routes/missing.tsx)
 - [Journeys](./apps/web/app/journey.ts) · 28 journeys, 160 steps including quizzes
-- [Catalog](./packages/knowledge-base/src/content.ts) · 141 concepts, 143 topic claims
-- [Explore](./apps/web/app/explore.ts) · 33 cells, 280 connections, 17 locations, 59 mechanism scenes, 34 additional claims
+- [Catalog](./packages/knowledge-base/src/content.ts) · 141 concepts, 147 topic claims
+- [Explore](./apps/web/app/explore.ts) · 33 cells, 280 connections, 17 locations, 59 mechanism scenes, 46 additional claims
 
 <!-- architecture:end -->
 

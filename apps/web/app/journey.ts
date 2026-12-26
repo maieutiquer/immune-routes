@@ -1,4 +1,5 @@
 import type { StudyRoute } from "@repo/knowledge-base";
+import type { Prediction } from "@repo/knowledge-base/predictions";
 import { sites } from "@repo/knowledge-base/sites";
 
 export type Study = Omit<StudyRoute, "quiz"> & {
@@ -128,7 +129,41 @@ export function linkState(state: AtlasState) {
 
 export const linkedPrompt = "What does each cell recognise?";
 export const answers = [
-  "Both receptors bind the same patch on the intact protein.",
-  "The B cell binds the folded protein. The T cell recognises a peptide from it on MHC II.",
-  "The helper T cell binds a free peptide released by the B cell.",
+  "Both cells bind the same patch on the protein while it is still in one piece.",
+  "The B cell binds the folded protein. The T cell needs a peptide on MHC II.",
+  "The helper T cell binds a loose peptide that the B cell has let go.",
 ] as const;
+
+// A question before the drawing that answers it. The reveal repeats a cited
+// explanation from the next step and never decides whether a reader can go on.
+export const predictions: Partial<Record<number, Prediction>> = {
+  2: {
+    id: "linked-processing",
+    topic: "processing",
+    prompt:
+      "The helper T cell can’t read a whole folded protein. What does the B cell do about it?",
+    options: [
+      "Cuts it into short pieces to display",
+      "Unfolds it and hands the whole thing over",
+      "Asks the T cell to come inside and look",
+    ],
+    answer: 0,
+    reveal:
+      "It breaks the protein into short peptides, then displays one on MHC II at its surface.",
+    claims: ["C-004"],
+  },
+  3: {
+    id: "linked-recognition",
+    topic: "recognition",
+    prompt: "Would a loose peptide be enough for the helper T cell?",
+    options: [
+      "Yes, the peptide is all it needs",
+      "No, MHC II has to be holding it",
+      "Only if the peptide folds up again",
+    ],
+    answer: 1,
+    reveal:
+      "Its receptor recognises the peptide and the MHC II molecule holding it, together.",
+    claims: ["C-005"],
+  },
+};

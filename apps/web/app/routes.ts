@@ -16,6 +16,7 @@ export default [
   route("engineering", "routes/engineering.tsx"),
   route("releases", "routes/releases.tsx"),
   route("guide", "routes/guide.tsx"),
+  route("practice", "routes/practice.tsx"),
   index("routes/home.tsx"),
   route("health", "routes/health.ts"),
   route("*", "routes/missing.tsx"),

@@ -1,3 +1,5 @@
+import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import manropeFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import { ArtworkProvider } from "@repo/visualisations/Artwork";
 import {
   isRouteErrorResponse,
@@ -19,6 +21,19 @@ import "./web-network.css";
 import "./sites.css";
 import "./mechanisms.css";
 import "./explore.css";
+import "./lesson.css";
+
+// Every page uses both faces. Request them with the stylesheet, before the
+// browser has laid out any text that needs them.
+export function links(): Route.LinkDescriptors {
+  return [interFont, manropeFont].map((href) => ({
+    rel: "preload",
+    href,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
+  }));
+}
 
 export function meta() {
   return [{ title: "Immune Routes — Interactive immune atlas" }];
@@ -29,7 +44,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" className="dark">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
         <link rel="icon" type="image/svg+xml" href="/mark.svg" />
         <Meta />
         <Links />

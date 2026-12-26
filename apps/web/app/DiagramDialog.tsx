@@ -1,4 +1,4 @@
-import type { Claim, Entry } from "@repo/knowledge-base";
+import type { Entry } from "@repo/knowledge-base";
 import { mechanisms } from "@repo/knowledge-base/mechanisms";
 import { normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
@@ -13,9 +13,9 @@ import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus, Topics } from "./Controls";
 import { diagramClaims, type Visual } from "./explore";
 import { SourceLink } from "./SourceLink";
+import type { Evidence } from "./use-claims";
 
 type Catalog = Record<string, Entry>;
-type Evidence = Record<string, Claim>;
 
 export function Sources({
   ids,
@@ -35,7 +35,15 @@ export function Sources({
       >
         Source passages checked. Independent scientific review pending.
       </p>
+      {typeof evidence === "string" && (
+        <output className="my-3 block">
+          {evidence === "loading"
+            ? "Opening the sources…"
+            : "We couldn’t load the sources. Check your connection and reload."}
+        </output>
+      )}
       {[...new Set(ids)].map((id) => {
+        if (typeof evidence === "string") return null;
         const c = requiredItem(evidence, id);
         return (
           <article

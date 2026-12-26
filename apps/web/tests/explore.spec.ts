@@ -325,6 +325,254 @@ test("paused and reduced-motion network selections centre immediately with keybo
   }
 });
 
+// Hold every scripted move at the first frame in which the selector matches.
+async function freezeArrival(page: Page, selector: string) {
+  await page.locator(".canvas").evaluate((root, selector) => {
+    const observer = new MutationObserver(() => {
+      if (!root.querySelector(selector)) return;
+      observer.disconnect();
+      for (const animation of root
+        .querySelector(".diagram")!
+        .getAnimations({ subtree: true }))
+        if (!(animation instanceof CSSAnimation)) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+    });
+    observer.observe(root, { childList: true, subtree: true });
+  }, selector);
+}
+
+function halo(locator: Locator) {
+  return locator.evaluate((circle) => {
+    const { x, y, width, height } = circle.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2, width };
+  });
+}
+
+async function settle(page: Page) {
+  await page.locator(".diagram").evaluate((root) => {
+    for (const animation of root.getAnimations({ subtree: true }))
+      if (!(animation instanceof CSSAnimation)) animation.finish();
+  });
+}
+
+function expectSamePlace(
+  a: Awaited<ReturnType<typeof halo>>,
+  b: Awaited<ReturnType<typeof halo>>,
+) {
+  expect(Math.abs(a.x - b.x)).toBeLessThan(1.5);
+  expect(Math.abs(a.y - b.y)).toBeLessThan(1.5);
+  expect(Math.abs(a.width - b.width)).toBeLessThan(1.5);
+}
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 375, height: 812 },
+])
+  test(`a topic glides from the full map and back at ${size.width} pixels`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/?map=all");
+    const place = page.locator(
+      '.map-node[data-inspect="macrophage"] .map-halo',
+    );
+    const centre = page.locator('.wn [data-focus="macrophage"]');
+    const flight = page.locator('[data-flight="macrophage"] .wn-halo');
+    await expect(place).toBeVisible();
+    // Wait for the drawing to arrive before measuring it.
+    await page.locator(".atlas-map").evaluate(async (map) => {
+      await Promise.all(map.getAnimations().map((move) => move.finished));
+    });
+    const spot = await halo(place);
+
+    await freezeArrival(page, '.wn [data-focus="macrophage"]');
+    await page.locator('.map-node[data-inspect="macrophage"]').click();
+    await expect(centre).toBeVisible();
+    expectSamePlace(await halo(centre.locator(".wn-halo")), spot);
+    // Its neighbours leave from their own places. Nothing claims to be the
+    // previous topic, because the map has none.
+    await expect(page.locator('[data-emphasis="Previous"]')).toHaveCount(0);
+    expect(
+      await page
+        .locator(".wn-stage .wn-node")
+        .evaluateAll((nodes) =>
+          nodes.every((node) => node.getAnimations().length === 1),
+        ),
+    ).toBe(true);
+    const exit = page.locator(".map-exit");
+    await expect(exit).toHaveAttribute("aria-hidden", "true");
+    await expect(exit.locator("[data-inspect]")).toHaveCount(0);
+    await settle(page);
+    await expect(exit).toHaveCount(0);
+    const opened = await halo(centre.locator(".wn-halo"));
+    expect(opened.width).toBeGreaterThan(spot.width * 1.8);
+
+    await freezeArrival(page, ".map-flight");
+    await page.goBack();
+    await expect(page).toHaveURL("/?map=all");
+    expectSamePlace(await halo(flight), opened);
+    await flight.evaluate((circle) => {
+      const move = circle.closest("[data-flight]")!.getAnimations()[0]!;
+      move.currentTime =
+        Number(move.effect!.getComputedTiming().duration) - 0.01;
+    });
+    expectSamePlace(await halo(flight), await halo(place));
+    await settle(page);
+    await expect(page.locator(".map-flight, .wn-exit")).toHaveCount(0);
+    await expect(
+      page.locator('.map-node[data-inspect="macrophage"]'),
+    ).toHaveCSS("opacity", "1");
+  });
+
+test("a directory choice glides from its place on the map", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?map=all");
+  const place = page.locator('.map-node[data-inspect="eosinophil"] .map-halo');
+  await expect(place).toBeVisible();
+  await page.locator(".atlas-map").evaluate(async (map) => {
+    await Promise.all(map.getAnimations().map((move) => move.finished));
+  });
+  const spot = await halo(place);
+  await freezeArrival(page, '.wn [data-focus="eosinophil"]');
+  await page
+    .getByRole("complementary", { name: "Network directory" })
+    .getByRole("button", { name: /^Eosinophil/ })
+    .click();
+  const centre = page.locator('.wn [data-focus="eosinophil"]');
+  await expect(centre).toBeVisible();
+  const start = await halo(centre.locator(".wn-halo"));
+  expect(Math.abs(start.x - spot.x)).toBeLessThan(1.5);
+  expect(Math.abs(start.y - spot.y)).toBeLessThan(1.5);
+  // Pausing settles the journey and leaves nothing behind.
+  await page.getByTitle("Pause diagram").click();
+  await expect(page.locator(".map-exit")).toHaveCount(0);
+  expect(await centre.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await page.getByTitle("Full network").click();
+  await expect(page.locator(".atlas-map")).toBeVisible();
+  await expect(page.locator(".map-flight, .wn-exit")).toHaveCount(0);
+});
+
+test("the map opens topics at once with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The map has no centre, so the lesson's own topic opens like any other.
+  await page.goto("/?journey=complement&step=4&map=all");
+  await page.locator('.map-node[data-inspect="c3b"]').click();
+  const centre = page.locator('.wn [data-focus="c3b"]');
+  await expect(centre).toBeVisible();
+  expect(await centre.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await expect(page.locator(".map-exit")).toHaveCount(0);
+});
+
+test("network phrases, names and marks keep clear of each other", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const size of [
+    { width: 375, height: 812 },
+    { width: 320, height: 568 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const route of [
+      "/?journey=defences",
+      "/?journey=complement",
+      "/?journey=complement&step=4",
+      "/?topic=bcell&map=focus",
+    ]) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      const { meets, smallest } = await page
+        .locator(".wn")
+        .evaluate((network) => {
+          const shown = Array.from(
+            network.querySelectorAll<SVGGraphicsElement>(
+              ".wn-phrase, .wn-node text, .wn-node .wn-halo",
+            ),
+          ).filter((item) => item.getClientRects().length > 0);
+          const boxes = shown.map((item) => ({
+            owner: item.closest("[data-inspect], [data-edge]"),
+            name:
+              item.getAttribute("class") +
+              " of " +
+              item
+                .closest("[data-inspect], [data-edge]")!
+                .getAttribute("aria-label"),
+            round: item.matches(".wn-halo"),
+            rect: item.getBoundingClientRect(),
+          }));
+          // A halo is round. Compare the nearest point of the other box.
+          const apart = (
+            a: (typeof boxes)[number],
+            b: (typeof boxes)[number],
+          ) => {
+            const x =
+              Math.max(a.rect.left, b.rect.left) -
+              Math.min(a.rect.right, b.rect.right);
+            const y =
+              Math.max(a.rect.top, b.rect.top) -
+              Math.min(a.rect.bottom, b.rect.bottom);
+            const ring = [a, b].find(({ round }) => round);
+            if (!ring) return x > -2 || y > -4;
+            const { rect } = ring === a ? b : a;
+            const { left, top, width } = ring.rect;
+            const cx = left + width / 2,
+              cy = top + width / 2;
+            return (
+              Math.hypot(
+                cx - Math.max(rect.left, Math.min(cx, rect.right)),
+                cy - Math.max(rect.top, Math.min(cy, rect.bottom)),
+              ) >
+              width / 2 - 2
+            );
+          };
+          return {
+            meets: boxes.flatMap((a, i) =>
+              boxes
+                .slice(i + 1)
+                .filter((b) => a.owner !== b.owner && !apart(a, b))
+                .map((b) => a.name + " meets " + b.name),
+            ),
+            smallest: Math.min(
+              ...Array.from(
+                network.querySelectorAll<SVGTextElement>("text"),
+              ).flatMap((text) =>
+                text.getClientRects().length > 0
+                  ? [
+                      parseFloat(getComputedStyle(text).fontSize) *
+                        text.getScreenCTM()!.a,
+                    ]
+                  : [],
+              ),
+            ),
+          };
+        });
+      expect(meets, `${route} at ${size.width}`).toEqual([]);
+      if (size.width === 375) expect(smallest).toBeGreaterThanOrEqual(11);
+    }
+  }
+});
+
+test("a list beside the diagram lights the matching topic", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const row = page
+    .locator("aside .topics")
+    .getByRole("button", { name: /^Alternative pathway/ });
+  await page.goto("/?journey=complement&step=2&view=mechanism");
+  await row.hover();
+  const lit = page.locator(".diagram [data-lit]");
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toContainText("C3 hydrolysis");
+  await page.locator(".switch").hover();
+  await expect(lit).toHaveCount(0);
+});
+
 test("the full map and searchable directory lead to individual sources", async ({
   page,
 }) => {
@@ -422,13 +670,29 @@ test("switching away from linked recognition keeps a visible antigen", async ({
   await expect(page.locator('[data-focus="antigen"]')).toBeVisible();
 });
 
-test("a study quiz opens without a highlighted answer", async ({ page }) => {
+test("a study quiz gives every topic the same place and waits during a look back", async ({
+  page,
+}) => {
   await page.goto("/?journey=memory&step=5&view=mechanism");
   await expect(page.getByRole("radio")).toHaveCount(3);
-  await expect(page.locator(".atlas-map")).toBeVisible();
+  await expect(page.locator(".quiz-topic")).toHaveCount(4);
+  await expect(page.locator(".atlas-map")).toHaveCount(0);
   await expect(page.locator("[data-focus]")).toHaveCount(0);
-  await page.locator('.map-node[data-inspect="macrophage"]').click();
-  await expect(page.locator('.wn [data-focus="macrophage"]')).toBeVisible();
+  await page.getByRole("radio").nth(1).check();
+  await page.locator('.quiz-topic[data-inspect="memory-t"]').click();
+  await expect(page.locator('.wn [data-focus="memory-t"]')).toBeVisible();
+  await page.getByRole("button", { name: "Resume journey" }).click();
+  await expect(page.getByRole("radio").nth(1)).toBeChecked();
+  // The mechanism arrives with the right answer and never before it.
+  await page.getByRole("button", { name: "Check answer" }).click();
+  await expect(page.getByRole("status")).toContainText("Try again");
+  await expect(page.locator(".mech")).toHaveCount(0);
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Check answer" }).click();
+  await expect(page.locator('.mech [data-focus="memory-b"]')).toBeVisible();
+  await expect(page.locator(".finish-count")).toContainText("1 of 28");
+  await page.getByRole("button", { name: "Next journey" }).click();
+  await expect(page).toHaveURL(/&view=mechanism$/);
 });
 
 test("keyboard focus follows a newly selected actor", async ({ page }) => {

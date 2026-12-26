@@ -1,0 +1,1 @@
+The study guide is now an illustrated course with a clear place to start. Releases, Engineering, Science and the missing page have new drawings, and pages glide into one another where the browser supports it.

@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
 import { data } from "react-router";
 
-import { getAccount } from "../account-request";
-import { BookIcon } from "../AtlasBook";
+import { BookIcon, useCommentary } from "../AtlasBook";
 import { features } from "../features.server";
-import { readGuestCommentary } from "../guest-commentary";
+import { NetworkGlyph } from "../TopicGlyph";
 import type { Route } from "./+types/missing";
 
 export function meta() {
@@ -24,30 +22,33 @@ export function action() {
 }
 
 export default function Missing({ loaderData }: Route.ComponentProps) {
-  const [commentary, setCommentary] = useState(false);
-  useEffect(() => {
-    if (!loaderData.features.commentary) return;
-    const controller = new AbortController();
-    async function loadPreference() {
-      const account = loaderData.accountsEnabled
-        ? await getAccount(controller.signal)
-        : null;
-      if (!controller.signal.aborted)
-        setCommentary(account?.user?.commentary ?? readGuestCommentary());
-    }
-    void loadPreference().catch(() => {
-      // Keep the recovery page plain when the preference is unknown.
-    });
-    return () => controller.abort();
-  }, [loaderData]);
+  const commentary = useCommentary(
+    loaderData.features.commentary,
+    loaderData.accountsEnabled,
+  );
 
   return (
-    <main className="error-view">
-      {commentary && <BookIcon size={72} />}
+    <main className="error-view lost">
       <h1>View not found</h1>
       <p>Check the link or start from the first view.</p>
-      <a href="/">Open Immune Routes</a> ·{" "}
-      <a href="/guide">Find a journey in the study guide</a>
+      <p className="lost-links">
+        <a href="/">Open Immune Routes</a>
+        <a href="/guide">Find a journey in the study guide</a>
+        <a href="/practice">Play a round of Who’s that cell?</a>
+      </p>
+      <div className="lost-scene">
+        {/* Off the edge of the map, looking for the way back. */}
+        <span className="lost-cell" aria-hidden="true">
+          <svg viewBox="-60 -60 120 120">
+            <NetworkGlyph id="macrophage" kind="Cell" />
+          </svg>
+        </span>
+        {commentary && (
+          <span className="lost-book" aria-hidden="true">
+            <BookIcon size={96} />
+          </span>
+        )}
+      </div>
       {commentary && (
         <details>
           <summary>Ask Atlas what happened</summary>
