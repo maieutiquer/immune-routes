@@ -73,6 +73,7 @@ await test("verification and recovery codes are single use, and resetting revoke
     data: object,
     status: number,
     ip = signupIP,
+    clock: "record" | "real" = "record",
   ) {
     const request = new Request(`${baseURL}/api/auth/${path}`, {
       method: "POST",
@@ -83,10 +84,17 @@ await test("verification and recovery codes are single use, and resetting revoke
       },
       body: JSON.stringify({ email, ...data }),
     });
+    // Keep signup and reset replay on the real clock. For repeated flows,
+    // count the requested final wait alongside actual database and mail work.
+    let recorded = 0;
+    async function recordWait(ms: number) {
+      recorded = ms;
+    }
     const start = performance.now();
     const response = await action(
       { request, params: { "*": path } } as Parameters<typeof action>[0],
       () => services,
+      clock === "real" ? undefined : recordWait,
     );
     assert.equal(response.status, status, `Unexpected status for ${path}`);
     if (
@@ -98,7 +106,7 @@ await test("verification and recovery codes are single use, and resetting revoke
       ].includes(path)
     )
       assert.ok(
-        performance.now() - start >= 3950,
+        performance.now() - start + recorded >= 3950,
         "missing mail response floor",
       );
     assert.equal(response.headers.get("cache-control"), "private, no-store");
@@ -142,6 +150,8 @@ await test("verification and recovery codes are single use, and resetting revoke
     "sign-up/email",
     { name: "Atlas Test", password },
     200,
+    signupIP,
+    "real",
   );
   assert.ok(!signup.includes("session_token="));
   // A mailbox code alone cannot activate a password chosen by someone else.
@@ -197,7 +207,7 @@ await test("verification and recovery codes are single use, and resetting revoke
   );
   await post("email-otp/reset-password", reset, 200, recoveryIP);
   const replayStart = performance.now();
-  await post("email-otp/reset-password", reset, 400, recoveryIP);
+  await post("email-otp/reset-password", reset, 400, recoveryIP, "real");
   assert.ok(
     performance.now() - replayStart >= 950,
     "missing reset response floor",

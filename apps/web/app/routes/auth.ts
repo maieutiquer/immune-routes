@@ -74,9 +74,14 @@ const fields = new Map<string, string[]>([
   ["email-otp/reset-password", ["email", "otp", "password"]],
 ]);
 
+function waitForResponse(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
 export async function action(
   { request, params }: Route.ActionArgs,
   services = getServices,
+  wait = waitForResponse,
 ) {
   const path = params["*"];
   if (path?.startsWith("passkey/")) return handlePasskey(request, path);
@@ -218,6 +223,6 @@ export async function action(
     // Release the password slot before waiting. Keep delivery attached to
     // the request so Cloud Run cannot suspend it after responding.
     const delay = respondAfter - performance.now();
-    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    if (delay > 0) await wait(delay);
   }
 }

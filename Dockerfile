@@ -12,7 +12,7 @@ RUN mkdir -p /runtime/usr/bin /runtime/usr/lib /runtime/usr/share/doc/node /runt
  && cp /usr/share/doc/libatomic1/copyright /runtime/usr/share/doc/libatomic1/ \
  && dpkg-query -s libatomic1 > /runtime/var/lib/dpkg/status.d/libatomic1
 
-FROM node-base AS build
+FROM node-base AS dependencies
 COPY --from=pnpm /opt/pnpm/pnpm /usr/local/bin/pnpm
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -23,6 +23,8 @@ COPY packages/typescript-config/package.json packages/typescript-config/
 
 # Reuse downloaded packages while allowing deploy to verify registry metadata.
 RUN pnpm install --frozen-lockfile
+
+FROM dependencies AS build
 COPY packages/ packages/
 COPY apps/web/ apps/web/
 RUN pnpm --filter web run build

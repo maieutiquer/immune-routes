@@ -149,22 +149,50 @@ jobs:
           google-chrome --version
           docker compose version
           skopeo --version
-      - name: Build a single Linux image and load it for testing
+      # Only PRs consume cached layers. Main can seed a missing cache from
+      # its clean build without downloading anything from the cache.
+      - name: Cache the Docker dependency stage
+        id: layers
+        if: github.event_name == 'pull_request' || inputs.release
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/dependencies
+          key: linux-amd64-deps-${{ hashFiles('Dockerfile', '.dockerignore', '.github/compose.yaml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'apps/*/package.json', 'packages/*/package.json') }}
+          lookup-only: ${{ inputs.release }}
+      - name: Build and load the Linux image while installing Firefox and WebKit
         id: build
+        env:
+          RESTORE_LAYERS: ${{ github.event_name == 'pull_request' && steps.layers.outputs.cache-hit == 'true' }}
+          EXPORT_LAYERS: ${{ steps.layers.outcome == 'success' && steps.layers.outputs.cache-hit != 'true' }}
         run: |
           archive="$RUNNER_TEMP/image.tar"
           builder=$(docker compose -f .github/compose.yaml config --images buildkit)
           frontend=$(docker compose -f .github/compose.yaml config --images frontend)
           [[ "$builder" =~ ^moby/buildkit:v[0-9.]+@sha256:[a-f0-9]{64}$ ]]
           [[ "$frontend" =~ ^docker/dockerfile:[0-9.]+@sha256:[a-f0-9]{64}$ ]]
+          pnpm --filter web exec playwright install --with-deps firefox webkit > "$RUNNER_TEMP/browsers.log" 2>&1 &
+          browsers=$!
           docker buildx create --use --driver docker-container --driver-opt "image=$builder"
-          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-            --build-arg "BUILDKIT_SYNTAX=$frontend" --output "type=oci,dest=$archive" .
+          build=(docker buildx build --platform linux/amd64 --provenance=false --sbom=false
+                 --build-arg "BUILDKIT_SYNTAX=$frontend")
+          cache=()
+          if [[ "$RESTORE_LAYERS" == true ]]; then
+            cache=(--cache-from "type=local,src=$RUNNER_TEMP/dependencies")
+          fi
+          "${build[@]}" "${cache[@]}" --output "type=oci,dest=$archive" .
+          if [[ "$EXPORT_LAYERS" == true ]]; then
+            "${build[@]}" --target dependencies --output type=cacheonly \
+              --cache-to "type=local,dest=$RUNNER_TEMP/dependencies,ignore-error=true" .
+          fi
           skopeo inspect --raw "oci-archive:$archive" > "$RUNNER_TEMP/manifest.json"
           config=$(jq -er '.config.digest' "$RUNNER_TEMP/manifest.json")
           digest="sha256:$(sha256sum "$RUNNER_TEMP/manifest.json" | cut -d' ' -f1)"
           skopeo copy "oci-archive:$archive" "docker-daemon:$IMAGE"
           [[ "$(docker image inspect --format '{{.Id}}' "$IMAGE")" == "$config" ]]
+          if ! wait "$browsers"; then
+            cat "$RUNNER_TEMP/browsers.log"
+            exit 1
+          fi
           echo "config=$config" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Image for $GITHUB_SHA · $digest" >> "$GITHUB_STEP_SUMMARY"
@@ -180,8 +208,6 @@ jobs:
             echo "::error::The runtime, CI and pinned Dockerfile version must agree."
             exit 1
           }
-      - name: Install Playwright engines for Firefox and mobile WebKit navigation
-        run: pnpm --filter web exec playwright install --with-deps firefox webkit
       - name: Run smoke checks and Playwright against this image and disposable Postgres
         env:
           SKIP_BUILD: 'true'
