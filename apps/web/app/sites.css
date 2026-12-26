@@ -45,6 +45,23 @@
   .site-cilium {
     animation: site-sweep 1.3s ease-in-out infinite;
   }
+  /* Six successive tufts form one wave. Keep the timing in the stylesheet
+     so it applies to the server-rendered drawing under the production CSP. */
+  .site-cilium[data-wave="0"] {
+    animation-delay: -1.08s;
+  }
+  .site-cilium[data-wave="1"] {
+    animation-delay: -0.87s;
+  }
+  .site-cilium[data-wave="2"] {
+    animation-delay: -0.65s;
+  }
+  .site-cilium[data-wave="3"] {
+    animation-delay: -0.43s;
+  }
+  .site-cilium[data-wave="4"] {
+    animation-delay: -0.22s;
+  }
 }
 @keyframes site-flow {
   to {

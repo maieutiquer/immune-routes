@@ -809,6 +809,14 @@ test("the artwork loops after the entrance and respects pause and reduced motion
     await page.goto(url);
     const artwork = page.locator(selector);
     await expect(artwork.first()).toBeVisible();
+    if (url.includes("site=airway")) {
+      const delays = await page
+        .locator(".site-cilium")
+        .evaluateAll((tufts) =>
+          tufts.map((tuft) => getComputedStyle(tuft).animationDelay),
+        );
+      expect(new Set(delays).size).toBeGreaterThan(1);
+    }
     const moving = await artwork.evaluateAll((items) =>
       items.map((item) =>
         item

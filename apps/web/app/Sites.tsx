@@ -729,7 +729,7 @@ function Lining({
               strokeWidth="2"
               stroke={sea}
               className={kind === "airway" ? "site-cilium" : undefined}
-              style={{ animationDelay: `${(i - 12) * 0.13}s` }}
+              data-wave={kind === "airway" ? i % 6 : undefined}
             />
           )}
         </g>
