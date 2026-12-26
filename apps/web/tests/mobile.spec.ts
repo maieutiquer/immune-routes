@@ -160,7 +160,7 @@ test.describe("touch controls", () => {
         const issues = await canvas.evaluate(async (el) => {
           await document.fonts.ready;
           const buttons = Array.from(el.querySelectorAll("button")).filter(
-            (b) => b.offsetWidth && !b.closest(".study-grid"),
+            (b) => b.offsetWidth && !b.closest(".study-grid, .quiz-cast"),
           );
           return buttons
             .filter((b) => {
@@ -185,6 +185,12 @@ test.describe("touch controls", () => {
             .map((b) => b.getAttribute("aria-label") || b.innerText);
         });
         expect(issues, route + " at " + width).toEqual([]);
+      }
+      if (route === "/?step=5") {
+        // An open question has a stage of its own and no diagram to expand.
+        await expect(canvas.locator(".quiz-topic")).toHaveCount(3);
+        await expect(canvas.getByTitle("Expand canvas")).toHaveCount(0);
+        continue;
       }
       await canvas.getByTitle("Expand canvas").tap();
       await canvas.getByTitle("Zoom in").tap();

@@ -1,7 +1,8 @@
 import { hostedOrigin } from "./origin.server.ts";
+import { readDeck } from "./practice.ts";
 import { setResponseHeaders } from "./response-headers.server.ts";
 
-// Only the atlas and claim links take parameters. Never replay a form submission,
+// Only the atlas, claim and practice deck links take parameters. Never replay a form submission,
 // forward an OAuth callback, or copy arbitrary query parameters to another host.
 const atlasKeys = new Set([
   "journey",
@@ -45,6 +46,9 @@ export function redirectApexDocument(request: Request) {
     const claim = source.searchParams.get("claim");
     if (target.pathname === "/evidence" && claim && /^C-\d{3,}$/.test(claim))
       target.searchParams.set("claim", claim);
+    const deck = readDeck(source.searchParams);
+    if (target.pathname === "/practice" && deck)
+      target.searchParams.set("deck", deck.id);
   }
 
   const headers = new Headers({ Location: target.href });

@@ -479,6 +479,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
   }, [focus, reader, record, showingReading]);
+  // Return to the view the reader left, whichever one the detour ended on.
+  const lessonView =
+    trail
+      .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
+      .reverse()
+      .find(
+        (entry) =>
+          !entry.topic &&
+          entry.journey === state.journey &&
+          entry.step === state.step,
+      )?.view ?? "network";
   const go = (
     n: number,
     route: Study | null | undefined = study,
@@ -505,8 +516,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       step: n,
       scene: defaultScene(n),
       view: route
-        ? route === study && (!topic || explicitStep)
-          ? view
+        ? route === study
+          ? !topic || explicitStep
+            ? view
+            : lessonView
           : // The mechanism explains a new topic best. Links without a view
             // keep their original meaning and open the network.
             "mechanism"
@@ -808,11 +821,13 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           toggle={() => setExpanded(!expanded)}
           sources={() => setSheet("sources")}
           browse={() =>
-            visual.kind === "all" || view === "network"
-              ? all
-                ? go(step)
-                : openMap()
-              : setSheet(view)
+            answerTopic
+              ? setSheet("mechanism")
+              : visual.kind === "all" || view === "network"
+                ? all
+                  ? go(step)
+                  : openMap()
+                : setSheet(view)
           }
           switchView={(mode) => {
             if (visual.kind === "all" && mode !== "network") setSheet(mode);
@@ -834,8 +849,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             {commentary && <AtlasLine>{mapLine}</AtlasLine>}
           </Directory>
         )}
-        {!all && !canvasExpanded && (
+        {/* An expanded picture must not cost the reader a solved quiz. */}
+        {!all && (!canvasExpanded || quizzing) && (
           <Card
+            hidden={canvasExpanded}
             as="aside"
             className="atlas-panel"
             aria-label="Guided journey"

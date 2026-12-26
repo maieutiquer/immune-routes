@@ -12,7 +12,8 @@
 .nav-link:hover {
   color: var(--accent-foreground);
 }
-.step-count {
+.step-count,
+.atlas-panel[hidden] {
   display: none;
 }
 .start-here {
@@ -426,7 +427,7 @@ main[data-quiz="true"] .switch {
 
 /* A phone on its side has room for the picture beside the words. */
 @media (min-width: 560px) and (max-width: 900px) and (max-height: 500px) {
-  main:not(.expanded) {
+  main:has(> .canvas):not(.expanded) {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: start;
@@ -617,4 +618,13 @@ main[data-quiz="true"] .switch {
   font-size: 14px;
   line-height: 1.5;
   color: var(--secondary-foreground);
+}
+
+.predict-source {
+  display: inline-block;
+  margin-right: 10px;
+  padding-block: 4px;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

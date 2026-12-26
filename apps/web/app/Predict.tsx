@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 
 // A guess is a way into the next step. It has no score and either choice leads
 // to the same explanation.
-export function Predict({ prompt, options, answer, reveal }: Prediction) {
+export function Predict({
+  prompt,
+  options,
+  answer,
+  reveal,
+  claims,
+}: Prediction) {
   const [choice, setChoice] = useState<number>();
   const made = choice !== undefined;
   return (
@@ -37,7 +43,19 @@ export function Predict({ prompt, options, answer, reveal }: Prediction) {
                 ? "That’s what happens. "
                 : "Here’s the twist. "}
             </strong>
-            {reveal}
+            {reveal}{" "}
+            {claims.map((id) => (
+              <a
+                key={id}
+                className="predict-source"
+                href={"/evidence?claim=" + id}
+                target="_blank"
+                rel="noopener"
+                aria-label={`Source ${id}, opens in a new tab`}
+              >
+                Source {id}
+              </a>
+            ))}
           </span>
         )}
       </output>

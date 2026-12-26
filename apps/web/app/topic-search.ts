@@ -34,10 +34,9 @@ function rank(
     return 5;
   // A word from the explanation is a useful last resort, but only as a whole
   // word. Otherwise “ros” would find every microscope.
+  const prose = plain(entry.description).replace(/[^\p{L}\p{N}]+/gu, " ");
   return query.length > 2 &&
-    (" " + plain(entry.description).replace(/[^\p{L}\p{N}]+/gu, " ")).includes(
-      " " + query,
-    )
+    [query, query + "s"].some((word) => ` ${prose} `.includes(` ${word} `))
     ? 6
     : null;
 }

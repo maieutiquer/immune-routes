@@ -50,6 +50,7 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
     .getByRole("button", { name: /^Complement / })
     .click();
   await page.getByRole("button", { name: /^Step 4:/ }).click();
+  await button("Network").click();
   await page.getByTitle("Expand canvas").click();
   await page.locator('.wn-stage [data-inspect="phagocytosis"]').press("Enter");
   await expect(page.getByTitle("Show journey")).toBeVisible();

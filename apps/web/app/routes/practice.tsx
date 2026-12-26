@@ -19,6 +19,7 @@ import {
   type Deck,
   deckCards,
   decks,
+  guessesFor,
   guests,
   miss,
   nameCard,
@@ -112,13 +113,8 @@ function Game({
     deal(deckCards(chosen.section, journeys), seed, number),
   );
   const [named, setNamed] = useState(false);
-  const topics = new Set(
-    journeys
-      .filter(({ section }) => !chosen.section || section === chosen.section)
-      .flatMap((journey) => journey.topics),
-  );
   const guesses = shuffle(
-    predictions.filter(({ topic }) => topics.has(topic)),
+    guessesFor(chosen.section, journeys, predictions),
     seed,
   );
   const guess = guesses[number % guesses.length];
@@ -202,7 +198,7 @@ function Game({
   if (guess && round.at === round.turns.length)
     return (
       <div className="recall">
-        <Title>One for the road</Title>
+        <Title key="guess">One for the road</Title>
         <p>No score on this one. What do you think happens?</p>
         <Predict {...guess} />
         <a className="recall-link" href={topicLink(guess.topic)}>
@@ -218,7 +214,7 @@ function Game({
 
   return (
     <div className="recall">
-      <Title>Your collection</Title>
+      <Title key="collection">Your collection</Title>
       <p>
         {round.missed.length
           ? "All lit up. The first ones are worth another look."
