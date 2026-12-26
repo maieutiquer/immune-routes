@@ -44,6 +44,20 @@ await test("the redirect carries no credentials or arbitrary destinations", () =
   assert.equal(response.headers.has("authorization"), false);
 });
 
+await test("a practice link keeps a known deck and nothing else", () => {
+  process.env.APP_ENV = "production";
+  for (const [query, expected] of [
+    ["?deck=innate&code=secret", "?deck=innate"],
+    ["?deck=//evil.example", ""],
+  ])
+    assert.equal(
+      redirectApexDocument(
+        new Request(apex + "/practice" + query),
+      )?.headers.get("location"),
+      canonical + "/practice" + expected,
+    );
+});
+
 await test("public notices use the atlas consent origin and discard all query parameters", () => {
   process.env.APP_ENV = "production";
   for (const method of ["GET", "HEAD"]) {

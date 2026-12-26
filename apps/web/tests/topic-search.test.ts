@@ -26,6 +26,8 @@ void test("a word from an explanation finds topics after their names", () => {
   assert.ok(find("bacteria").length > 3);
   assert.deepEqual(find("zzzz"), []);
   assert.deepEqual(find("6-7"), []);
+  // “car” is not a reason to open every cell that carries something.
+  assert.deepEqual(find("car"), []);
 });
 
 void test("an empty search keeps the catalog order", () => {

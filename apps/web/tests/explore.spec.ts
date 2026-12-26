@@ -691,6 +691,11 @@ test("a study quiz gives every topic the same place and waits during a look back
   await page.getByRole("button", { name: "Check answer" }).click();
   await expect(page.locator('.mech [data-focus="memory-b"]')).toBeVisible();
   await expect(page.locator(".finish-count")).toContainText("1 of 28");
+  // A closer look at the answer keeps it.
+  await page.getByTitle("Expand canvas").click();
+  await expect(page.locator('.mech [data-focus="memory-b"]')).toBeVisible();
+  await page.getByTitle("Show journey").click();
+  await expect(page.getByRole("status")).toContainText("Correct!");
   await page.getByRole("button", { name: "Next journey" }).click();
   await expect(page).toHaveURL(/&view=mechanism$/);
 });

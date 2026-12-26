@@ -173,12 +173,17 @@ export default function Guide({ loaderData }: Route.ComponentProps) {
             <h2 className="mb-4 text-foreground">{section}</h2>
             <ol className="course">
               {items.map(({ number, study }) => {
+                const saved = checkpoint(data, study);
                 if (!study)
                   return (
                     <Stop
                       key="linked"
                       number={number}
-                      href="/"
+                      href={
+                        saved && !saved.finished && saved.step > 1
+                          ? "/?step=" + saved.step
+                          : "/"
+                      }
                       title="Linked recognition"
                       question="How do a B cell and a helper T cell respond to the same protein?"
                       drawing={<Drawing id="bcell" kind="Cell" />}
@@ -186,7 +191,6 @@ export default function Guide({ loaderData }: Route.ComponentProps) {
                       <ReadingStatus data={data} />
                     </Stop>
                   );
-                const saved = checkpoint(data, study);
                 return (
                   <Stop
                     key={study.id}

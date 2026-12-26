@@ -22,6 +22,20 @@ test("a guess reveals the explanation and never holds up the next step", async (
   await expect(guess.getByRole("status")).toBeEmpty();
 });
 
+test("a detour returns to the view the reader left", async ({ page }) => {
+  for (const view of ["", "&view=mechanism"]) {
+    const lesson = "/?journey=complement&step=4" + view;
+    await withAccountRefresh(page, () => page.goto(lesson));
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: /^Phagocytosis/ })
+      .click();
+    await page.getByRole("button", { name: "Anatomy" }).click();
+    await page.getByRole("button", { name: "Resume journey" }).click();
+    await expect(page).toHaveURL(lesson);
+  }
+});
+
 test("search forgives everyday spellings and Enter opens the best match", async ({
   page,
 }) => {

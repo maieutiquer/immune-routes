@@ -330,19 +330,38 @@ export const guests: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-export function deckCards(
-  section: string | null,
-  journeys: readonly Journey[],
-): string[] {
-  if (section === null) return Object.keys(deck);
-  const topics = new Set([
+// A section covers its lessons, the illustrated lesson and any guests.
+function sectionTopics(section: string, journeys: readonly Journey[]) {
+  return new Set([
     ...journeys
       .filter((journey) => journey.section === section)
       .flatMap((journey) => journey.topics),
     ...(section === "Adaptive immunity" ? illustrated : []),
     ...(guests[section] ?? []),
   ]);
+}
+
+export function deckCards(
+  section: string | null,
+  journeys: readonly Journey[],
+): string[] {
+  if (section === null) return Object.keys(deck);
+  const topics = sectionTopics(section, journeys);
   return Object.keys(deck).filter((id) => topics.has(id));
+}
+
+// Every round ends with a guess, so fall back to the whole set.
+export function guessesFor<T extends { topic: string }>(
+  section: string | null,
+  journeys: readonly Journey[],
+  predictions: readonly T[],
+): readonly T[] {
+  if (section === null) return predictions;
+  const topics = sectionTopics(section, journeys);
+  // The illustrated lesson also visits a place, which has no card of its own.
+  if (topics.has("bcell")) topics.add("location");
+  const matching = predictions.filter(({ topic }) => topics.has(topic));
+  return matching.length ? matching : predictions;
 }
 
 export function neighbours(id: string, journeys: readonly Journey[]) {

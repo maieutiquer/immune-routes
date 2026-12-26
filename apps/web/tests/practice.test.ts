@@ -13,6 +13,7 @@ import {
   deck,
   deckCards,
   decks,
+  guessesFor,
   guests,
   introduce,
   maskClue,
@@ -212,4 +213,21 @@ await test("another choice introduces itself in plain words", () => {
     assert.ok(introduce(id, entries[id]!).startsWith(name), id);
   for (const id of cards)
     assert.match(introduce(id, entries[id]!), /: .{15,}[.?]$/s, id);
+});
+
+await test("every deck ends with a guess and every guess can come up", () => {
+  const reachable = new Set<string>();
+  for (const { section } of decks) {
+    const pool = guessesFor(section, studies, predictions);
+    assert.ok(pool.length, section ?? "Everything");
+    if (section) for (const { id } of pool) reachable.add(id);
+  }
+  assert.deepEqual(
+    predictions.filter(({ id }) => !reachable.has(id)).map(({ id }) => id),
+    [],
+  );
+  assert.equal(
+    guessesFor(null, studies, predictions).length,
+    predictions.length,
+  );
 });
