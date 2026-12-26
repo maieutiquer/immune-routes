@@ -37,7 +37,9 @@ test("cast commentary follows the lesson and can be muted without changing the s
   await next.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(cast).toHaveCount(0);
-  const explanation = page.getByText(/The B cell breaks the captured protein/);
+  const explanation = page.getByText(
+    /A cell can break a protein into shorter pieces/,
+  );
   await expect(explanation).toBeVisible();
   await toggle.click();
   await expect(cast).toContainText("Peptide");
@@ -447,12 +449,12 @@ test("join a journey, inspect its evidence and resume from a different subject",
     .getByRole("dialog")
     .getByRole("button", { name: /^Complement / })
     .click();
-  await expect(page).toHaveURL("/?journey=complement");
+  await expect(page).toHaveURL("/?journey=complement&view=mechanism");
   await page
     .getByRole("region", { name: "Journey overview" })
     .getByRole("button", { name: /C3b/ })
     .click();
-  await expect(page).toHaveURL("/?journey=complement&step=4");
+  await expect(page).toHaveURL("/?journey=complement&step=4&view=mechanism");
   await page.getByRole("button", { name: "View evidence" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("link").first()).toHaveAttribute(
@@ -469,12 +471,12 @@ test("join a journey, inspect its evidence and resume from a different subject",
     page.getByRole("heading", { name: "Phagocytosis" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Resume journey" }).click();
-  await expect(page).toHaveURL("/?journey=complement&step=4");
+  await expect(page).toHaveURL("/?journey=complement&step=4&view=mechanism");
   await page.getByRole("button", { name: "All steps" }).click();
   await dialog
     .getByRole("button", { name: /Check your understanding/ })
     .click();
-  await expect(page).toHaveURL("/?journey=complement&step=7");
+  await expect(page).toHaveURL("/?journey=complement&step=7&view=mechanism");
 });
 
 const quizIntros = new Map(quizLines);
@@ -507,7 +509,7 @@ test("the complement quiz distinguishes the two C5 fragments and suggests a rela
   });
   await expect(next).toContainText("How do our cells limit damage");
   await next.click();
-  await expect(page).toHaveURL("/?journey=complement-control");
+  await expect(page).toHaveURL("/?journey=complement-control&view=mechanism");
 });
 
 // Keep each section within the browser test budget as the atlas grows.
@@ -586,7 +588,9 @@ test("a basophil search opens the cell and its mouse study keeps its scope", asy
   await panel
     .getByRole("button", { name: /Join Innate cells in conversation/ })
     .click();
-  await expect(page).toHaveURL("/?journey=innate-signals&step=4");
+  await expect(page).toHaveURL(
+    "/?journey=innate-signals&step=4&view=mechanism",
+  );
   await panel.getByRole("button", { name: "Next step" }).click();
   await expect(panel.locator(".lesson-explanation")).toContainText("mouse");
   await panel.getByRole("button", { name: "View evidence" }).click();

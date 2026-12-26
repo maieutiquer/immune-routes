@@ -71,13 +71,16 @@ export async function testResponses(origin, host, name, analytics) {
   );
   const guide = await (await request("/guide", 200)).text();
   const journeys = Array.from(
-    guide.matchAll(/<a [^>]*href="(\/\?journey=[a-z0-9-]+)"/g),
+    guide.matchAll(
+      /<a [^>]*href="(\/\?journey=[a-z0-9-]+)&amp;view=mechanism"/g,
+    ),
     (match) => site + match[1],
   );
   assert.ok(journeys.includes(site + "/?journey=complement"));
   assert.deepEqual(urls, [
     site + "/",
     site + "/guide",
+    site + "/practice",
     site + "/engineering",
     site + "/releases",
     site + "/science",
@@ -121,6 +124,7 @@ export async function testResponses(origin, host, name, analytics) {
   const resources = new Set();
   for (const path of [
     "/guide",
+    "/practice",
     "/engineering",
     "/releases",
     "/science",
@@ -234,8 +238,26 @@ export async function testResponses(origin, host, name, analytics) {
     bundle.headers.get("cache-control") ?? "",
     /max-age=31536000, immutable/,
   );
-  checkAttribution(await bundle.text());
+  const script = await bundle.text();
+  checkAttribution(script);
   bundles.delete(asset);
+  // Every negotiated copy must decode to the same bytes, and a client that
+  // accepts no encoding must still get the original.
+  for (const encoding of ["br", "gzip", "identity"]) {
+    const copy = await request(asset, 200, { "Accept-Encoding": encoding });
+    assert.equal(
+      copy.headers.get("content-encoding"),
+      encoding === "identity" ? null : encoding,
+    );
+    assert.match(copy.headers.get("vary") ?? "", /Accept-Encoding/i);
+    assert.match(copy.headers.get("content-type") ?? "", /javascript/);
+    assert.equal(await copy.text(), script);
+  }
+  const stale = await request(asset, 412, { "If-Match": '"no-match"' });
+  assert.equal(stale.headers.has("content-encoding"), false);
+  assert.equal(await stale.text(), "");
+  const posted = await request(asset, 404, undefined, "POST");
+  await posted.body?.cancel();
   if (!host && analytics) {
     for (const path of bundles)
       checkAttribution(await (await request(path, 200)).text());

@@ -26,6 +26,8 @@ Write one line for every catalogue entry, including concepts from the illustrate
 
 Each quiz gets a separate aside about Atlas taking exams. Never refer to the answer, guess how the reader did or put the joke in a question or response. The book can dress up for the occasion. On account and evidence screens it makes a silent cameo. A missing page offers an optional punchline below the recovery link. Search easter eggs can play with a phrase like “knock knock” without changing what the library finds.
 
+Atlas also has a word after each finished journey. Write about the subject the reader has just explored. Leave out their result, their speed and the number of tries. In [Who’s that cell?](../apps/web/app/practice.ts) one line introduces the round and the cards stay literal, because a joke in a clue could look like a hint.
+
 ## Let the cast get one back
 
 We gave a protein a speaking part and then wrote five more scripts for it. The cast has every right to question our idea of brevity. In **The short version**, the protein unfolds its one-line brief out of a window. By the last scene, the helper T cell gets two words. Give the characters something specific to tease us about, like the faces we draw or the puns we refuse to cut. Leave the accuracy of the lesson out of the joke.

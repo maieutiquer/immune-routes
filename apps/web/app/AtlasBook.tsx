@@ -1,3 +1,10 @@
+import { useEffect, useState } from "react";
+
+import { getAccount } from "./account-request";
+import { readGuestCommentary } from "./guest-commentary";
+
+import "./public.css";
+
 export function AtlasBook() {
   return (
     <>
@@ -43,5 +50,37 @@ export function BookIcon({ size = 36 }: { size?: number }) {
     >
       <AtlasBook />
     </svg>
+  );
+}
+
+// Pages outside the atlas stay plain until the reader's choice is known.
+export function useCommentary(available: boolean, accountsEnabled: boolean) {
+  const [commentary, setCommentary] = useState(false);
+  useEffect(() => {
+    if (!available) return;
+    const controller = new AbortController();
+    async function loadPreference() {
+      const account = accountsEnabled
+        ? await getAccount(controller.signal)
+        : null;
+      if (!controller.signal.aborted)
+        setCommentary(account?.user?.commentary ?? readGuestCommentary());
+    }
+    void loadPreference().catch(() => {
+      // Keep the page plain when the preference is unknown.
+    });
+    return () => controller.abort();
+  }, [available, accountsEnabled]);
+  return commentary;
+}
+
+export function AtlasLine({ children }: { children: string }) {
+  return (
+    <p className="book-note book-line">
+      <BookIcon />
+      <span>
+        <b>Atlas</b> “{children}”
+      </span>
+    </p>
   );
 }

@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 
 import { pageMeta } from "../discovery";
 import { ProjectPage } from "../ProjectPage";
+import { NetworkGlyph } from "../TopicGlyph";
 
 export function meta() {
   return pageMeta(
@@ -11,9 +12,37 @@ export function meta() {
   );
 }
 
+// The detour described below, there and back.
+function RoundTrip() {
+  return (
+    <figure className="page-figure">
+      <svg viewBox="0 0 400 130" aria-hidden="true">
+        <g fill="none" stroke="#60738a" strokeWidth="3" strokeLinecap="round">
+          <path d="M124 48H272m-9-7 9 7-9 7M276 80H128m9-7-9 7 9 7" />
+        </g>
+        <circle className="trip-out" cx="124" cy="48" r="6" fill="#58e3cf" />
+        <circle className="trip-back" cx="276" cy="80" r="6" fill="#ffce75" />
+        <g transform="translate(66 64) scale(.95)">
+          <g className="page-drift">
+            <NetworkGlyph id="c3b" kind="Molecule" />
+          </g>
+        </g>
+        <g transform="translate(334 64) scale(.95)">
+          <g className="page-drift">
+            <NetworkGlyph id="macrophage" kind="Cell" />
+          </g>
+        </g>
+      </svg>
+      <figcaption>
+        A detour from C3b to phagocytosis, and the way back to the same step.
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function Engineering() {
   return (
-    <ProjectPage title="Engineering case study" illustration="tcell">
+    <ProjectPage title="Engineering case study" figure={<RoundTrip />}>
       <p className="text-xl leading-8 text-foreground">
         A reader pauses a complement lesson at C3b, follows a link to
         phagocytosis and sends the view to a classmate. What should the

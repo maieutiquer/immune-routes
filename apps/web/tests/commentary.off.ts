@@ -22,7 +22,7 @@ test("the release switch hides commentary without touching preferences or lesson
   );
   await withAccountRefresh(page, () => page.goto("/?step=3"));
   await expect(
-    page.getByText(/The B cell breaks the captured protein/),
+    page.getByText(/A cell can break a protein into shorter pieces/),
   ).toBeVisible();
   await expect(extras).toHaveCount(0);
   await page.getByRole("button", { name: "Library", exact: true }).click();

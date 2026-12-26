@@ -1,0 +1,579 @@
+/* Pages around the atlas. The book lives here too, as it visits all of them. */
+.public-header {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
+}
+.public-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 40px;
+  min-height: 56px;
+  font: 800 18px/1 var(--font-title);
+  letter-spacing: -0.4px;
+}
+.public-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.public-link:not(.text-primary, [aria-current]) {
+  color: var(--secondary-foreground);
+}
+.public-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 9px 0;
+  height: 3px;
+  background: var(--primary);
+  border-radius: 3px 3px 0 0;
+  transform: scaleX(0);
+}
+.public-link:is(:hover, :focus-visible, [aria-current])::after {
+  transform: none;
+}
+@media (max-width: 359px) {
+  .public-link {
+    padding: 0 7px;
+  }
+  .public-link::after {
+    inset-inline: 7px;
+  }
+}
+@media (min-width: 480px) {
+  .public-link {
+    padding: 0 14px;
+  }
+  .public-link::after {
+    inset-inline: 14px;
+  }
+}
+
+.book-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.book-line > span {
+  padding: 9px 13px;
+  background: #29364b;
+  border-radius: 4px 16px 16px;
+}
+.book-line b {
+  color: #ffca7b;
+}
+
+/* The course is a path on a phone and a board on a wider screen. */
+.course {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.course::before {
+  content: "";
+  position: absolute;
+  inset: 40px auto 40px 50px;
+  border-left: 3px dotted #3d5b70;
+}
+.course-stop {
+  position: relative;
+}
+.course-stop > a {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+}
+.course-card {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  height: 100%;
+  min-height: 108px;
+  padding: 12px 14px 12px 10px;
+  color: var(--secondary-foreground);
+}
+.course-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.course-text > span {
+  display: block;
+}
+.course-text > strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--primary);
+  text-wrap: balance;
+}
+.course-art {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 80px;
+}
+.course-drawing {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  overflow: visible;
+}
+.course-number {
+  position: absolute;
+  bottom: -5px;
+  left: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 6px;
+  font: 750 13px/1 var(--font-title);
+  color: var(--foreground);
+  background: #17273a;
+  border: 2px solid #3d5b70;
+  border-radius: 14px;
+}
+.course-stop[data-start="true"] .course-card {
+  padding-top: 34px;
+  background: linear-gradient(135deg, #17383f, var(--card) 70%);
+  border-color: var(--primary);
+}
+.course-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-bottom-right-radius: 14px;
+}
+.course-stop[data-start="true"] .course-drawing {
+  width: 58px;
+  height: 58px;
+  margin: 0 -10px;
+}
+.course-stop[data-start="true"] .course-drawing + .course-drawing {
+  margin-top: 26px;
+}
+.course-game {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 8px 16px 8px 10px;
+  margin: 16px 0;
+  color: var(--secondary-foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.course-game .recall-portrait {
+  width: 60px;
+}
+.course-game > span:not(.recall-portrait) {
+  flex: 1;
+}
+.course-game strong {
+  display: block;
+  font-size: 16px;
+  color: var(--foreground);
+}
+.course-game > .lucide {
+  color: var(--primary);
+}
+.course-stop > a:is(:hover, :focus-visible) .course-card,
+.course-game:hover {
+  border-color: var(--primary);
+  box-shadow: 0 8px 26px #58e3cf2b;
+}
+@media (min-width: 640px) {
+  .course {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .course::before {
+    content: none;
+  }
+  .course-stop[data-start="true"] {
+    grid-column: 1 / -1;
+  }
+  .course-stop[data-start="true"] .course-art {
+    width: 150px;
+  }
+  .course-stop[data-start="true"] .course-drawing {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+.page-figure {
+  margin: 18px 0 0;
+}
+.page-figure svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  overflow: visible;
+}
+.page-figure figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+/* The travelling marks add nothing when they can't travel. */
+.trip-out,
+.trip-back {
+  opacity: 0;
+}
+.page-passage {
+  opacity: 0.6;
+}
+
+.timeline {
+  padding: 0;
+  margin: 26px 0 0 7px;
+  list-style: none;
+  border-left: 2px solid #3d5b70;
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 26px 24px;
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.timeline li h2 {
+  margin: 0;
+}
+.timeline li::before,
+.timeline li:first-child::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -8px;
+  width: 14px;
+  height: 14px;
+  background: var(--background);
+  border: 3px solid var(--primary);
+  border-radius: 50%;
+}
+.timeline li:first-child::before {
+  background: var(--primary);
+}
+.timeline li:first-child::after {
+  opacity: 0;
+}
+.timeline-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.timeline-links a {
+  padding: 8px 0;
+}
+
+.evidence-rows {
+  display: grid;
+  gap: 16px;
+}
+
+.lost-links {
+  display: grid;
+  justify-items: start;
+}
+.lost-links a {
+  padding: 9px 0;
+}
+.lost-scene {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 130px;
+  padding: 0 10px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.lost-cell {
+  order: 1;
+  width: 74px;
+}
+.lost-cell svg {
+  display: block;
+  overflow: visible;
+}
+.lost-book {
+  flex: none;
+}
+.error-view summary {
+  padding: 11px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .public-header {
+    view-transition-name: public-header;
+  }
+  ::view-transition-old(root) {
+    animation: page-leave 130ms ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: page-enter 280ms 60ms var(--settle) both;
+  }
+  .notice > article {
+    animation: rise 340ms var(--settle) backwards;
+  }
+
+  .book-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: book-blink 5.4s infinite;
+  }
+  .public-link::after {
+    transition: transform 240ms var(--settle);
+  }
+  .public-link:active,
+  .evidence-link:active,
+  .evidence-claim:active,
+  .notice footer a:active {
+    opacity: 0.65;
+  }
+  .public-brand img {
+    transition: transform 280ms var(--spring);
+  }
+  .public-brand:is(:hover, :focus-visible) img {
+    transform: rotate(60deg);
+  }
+  .book-line {
+    transform-origin: 18px center;
+    animation: pop 420ms var(--spring) backwards;
+  }
+
+  .page-drift {
+    animation: page-drift 8s ease-in-out infinite;
+  }
+  .course-stop:nth-child(3n + 2) .page-drift {
+    animation-delay: -2.5s;
+  }
+  .course-stop:nth-child(3n) .page-drift,
+  svg g + g .page-drift {
+    animation-delay: -5s;
+  }
+  .course-stop {
+    animation: rise 380ms var(--settle) backwards;
+  }
+  .course-stop:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .course-stop:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .course-stop:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .course-stop:nth-child(n + 5) {
+    animation-delay: 240ms;
+  }
+  .course-card,
+  .course-game {
+    transition:
+      transform 220ms var(--settle),
+      border-color 180ms,
+      box-shadow 220ms;
+  }
+  .course-drawing {
+    transition: transform 320ms var(--spring);
+  }
+  @media (hover: hover) {
+    .course-stop > a:hover .course-card,
+    .course-game:hover {
+      transform: translateY(-3px);
+    }
+    .course-stop > a:hover .course-drawing {
+      transform: scale(1.09) rotate(4deg);
+    }
+  }
+  .course-stop > a:active .course-card,
+  .course-game:active {
+    transform: scale(0.98);
+    transition-duration: 70ms;
+  }
+
+  .trip-out {
+    animation: trip-out 6s ease-in-out infinite;
+  }
+  .trip-back {
+    animation: trip-back 6s ease-in-out infinite;
+  }
+  .page-passage {
+    animation: page-passage 6s ease-in-out infinite;
+  }
+  .timeline li {
+    animation: rise 380ms var(--settle) backwards;
+  }
+  .timeline li:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .timeline li:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .timeline li:first-child::after {
+    animation: timeline-ping 2.8s ease-out infinite;
+  }
+
+  .evidence-rows {
+    animation: rise 300ms var(--settle) backwards;
+  }
+  .evidence-card {
+    transition:
+      border-color 180ms,
+      box-shadow 220ms;
+  }
+  .evidence-card:is(:hover, :focus-within) {
+    border-color: var(--input);
+    box-shadow: 0 6px 22px #58e3cf1c;
+  }
+  .evidence-link .lucide {
+    transition: transform 240ms var(--spring);
+  }
+  .evidence-link:is(:hover, :focus-visible) .lucide {
+    transform: translateX(3px);
+  }
+
+  .lost-cell {
+    animation: lost-wander 11s ease-in-out infinite;
+  }
+  .lost-book {
+    transform-origin: 50% 0;
+    animation: lost-sway 4.6s ease-in-out infinite;
+  }
+  .error-view .book-icon {
+    transition: transform 760ms var(--spring);
+  }
+  .error-view details p {
+    animation: rise 320ms 260ms var(--settle) backwards;
+  }
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes book-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes page-drift {
+  50% {
+    transform: translateY(-4px) rotate(5deg);
+  }
+}
+@keyframes trip-out {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  38% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: translateX(148px);
+  }
+}
+@keyframes trip-back {
+  0%,
+  50% {
+    opacity: 0;
+    transform: none;
+  }
+  56%,
+  88% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateX(-148px);
+  }
+}
+@keyframes page-passage {
+  0%,
+  36%,
+  100% {
+    opacity: 0.35;
+  }
+  48%,
+  76% {
+    opacity: 0.95;
+  }
+}
+@keyframes timeline-ping {
+  from {
+    opacity: 0.8;
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes lost-wander {
+  25% {
+    transform: translate(46px, -16px) rotate(18deg);
+  }
+  50% {
+    transform: translate(92px, 6px) rotate(-8deg);
+  }
+  75% {
+    transform: translate(30px, 18px) rotate(-22deg);
+  }
+}
+@keyframes lost-sway {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .public-link[aria-current] {
+    text-decoration: underline;
+  }
+  .public-link::after,
+  .timeline li:first-child::before {
+    background: CanvasText;
+  }
+}

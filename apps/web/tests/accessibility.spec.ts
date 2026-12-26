@@ -151,6 +151,7 @@ test("public notices are readable from the atlas without an account", async ({
   for (const [label, path, heading] of [
     ["Engineering case study", "/engineering", "Engineering case study"],
     ["Study guide", "/guide", "Immunology study guide"],
+    ["Practice", "/practice", "Who’s that cell?"],
     ["Privacy", "/privacy", "Privacy Policy"],
     ["Cookie settings", "/privacy#storage", "Cookies and browser storage"],
     ["Terms", "/terms", "Terms of Service"],
@@ -371,7 +372,7 @@ test("study guide links open the corresponding atlas journeys", async ({
   await withAccountRefresh(page, () =>
     page.getByRole("link", { name: /^Complement →/ }).click(),
   );
-  await expect(page).toHaveURL("/?journey=complement");
+  await expect(page).toHaveURL("/?journey=complement&view=mechanism");
   await expect(page.locator("h1")).toHaveText("Complement");
   const metadata = page.locator('head script[type="application/ld+json"]');
   await expect(metadata).toHaveCount(1);

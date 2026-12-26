@@ -39,7 +39,7 @@ export function meta() {
 
 export default function Releases() {
   return (
-    <ProjectPage title="Release history" illustration="antigen">
+    <ProjectPage title="Release history">
       <p>
         Selected changes available to readers. Each time marks the public
         browser check that confirmed a production release. The{" "}
@@ -48,23 +48,26 @@ export default function Releases() {
         </a>{" "}
         also includes staging runs and cancelled attempts.
       </p>
-      {deployments.map(([time, title, summary, run, path, label]) => (
-        <section key={run}>
-          <h2>{title}</h2>
-          <time
-            className="text-sm text-muted-foreground"
-            dateTime={"2026-12-26T" + time + "Z"}
-          >
-            26 December 2026 · {time} UTC
-          </time>
-          <p>
-            {summary} <a href={path}>{label}</a> ·{" "}
-            <a rel="nofollow noreferrer" href={"/repository/" + run}>
-              View release checks<span className="sr-only"> for {title}</span>
-            </a>
-          </p>
-        </section>
-      ))}
+      <ol className="timeline">
+        {deployments.map(([time, title, summary, run, path, label]) => (
+          <li key={run}>
+            <h2>{title}</h2>
+            <time
+              className="text-sm text-muted-foreground"
+              dateTime={"2026-12-26T" + time + "Z"}
+            >
+              26 December 2026 · {time} UTC
+            </time>
+            <p>{summary}</p>
+            <p className="timeline-links">
+              <a href={path}>{label}</a>
+              <a rel="nofollow noreferrer" href={"/repository/" + run}>
+                View release checks<span className="sr-only"> for {title}</span>
+              </a>
+            </p>
+          </li>
+        ))}
+      </ol>
     </ProjectPage>
   );
 }

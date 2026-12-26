@@ -83,7 +83,7 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
   await button("Check answer").click();
   await button("Finish journey").click();
   await expect(button("Journey finished")).toBeVisible();
-  await page.locator('.map-node[data-inspect="bcell"]').click();
+  await page.locator('.mech [role="button"]').first().click();
   await button("Resume journey").click();
   await expect(page.getByRole("status")).toContainText("Correct!");
   await page.reload();

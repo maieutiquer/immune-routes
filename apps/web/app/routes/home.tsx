@@ -1,5 +1,5 @@
-import { entries, type Entry, studies } from "@repo/knowledge-base";
-import { normalizeLabel } from "@repo/knowledge-base/model";
+import { entries, studies } from "@repo/knowledge-base";
+import { mechanismFor } from "@repo/knowledge-base/mechanisms";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,31 +8,21 @@ import {
   CircleHelp,
   Compass,
   CornerUpLeft,
+  Dices,
   Info,
   Library,
   List,
   MapPin,
   Menu,
   Microscope,
-  RotateCcw,
   Route as RouteIcon,
   Search,
   Share2,
+  Sparkles,
   Trophy,
 } from "lucide-react";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import {
-  useFetcher,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,11 +31,12 @@ import { Input } from "@/components/ui/input";
 
 import { useAccount } from "../Account";
 import { isRecord } from "../account-data.ts";
-import { BookIcon } from "../AtlasBook";
+import { AtlasLine, BookIcon } from "../AtlasBook";
 import { Directory } from "../AtlasMap";
 import { Canvas } from "../Canvas";
 import { AtlasAside, Cast } from "../Cast";
 import { relatedTopics, requiredItem } from "../catalog";
+import { allClaims } from "../claims";
 import { Dialog, SearchStatus, Share, SkipLink, Topics } from "../Controls";
 import { DiagramDialog, type Sheet, Sources } from "../DiagramDialog";
 import {
@@ -54,29 +45,39 @@ import {
   pageMeta,
   publicOrigin,
 } from "../discovery";
-import { allClaims } from "../evidence.server";
 import { isLinked, visualFor } from "../explore";
 import { features } from "../features.server";
 import { layout } from "../graph-layout.server";
 import {
-  answers,
   type AtlasState,
   defaultScene,
   journeyStep,
-  linkedPrompt,
   linkState,
+  predictions,
   readState,
   steps,
   type Study,
 } from "../journey";
 import { checkpoint, discovery, revisions } from "../learning";
 import { ContinueReading } from "../LearningStatus";
-import { panelLines, searchAside } from "../margins";
+import { finishLines, mapLine, panelLines, searchAside } from "../margins";
 import { NoticeLinks } from "../Notices";
 import { hostedOrigin } from "../origin.server";
+import { Predict } from "../Predict";
+import { type Outcome, Quiz, quizForm } from "../Quiz";
 import { gradeQuiz, readQuizAnswer } from "../quiz.server";
-import { Example, Review, StudyList, StudyMap } from "../Studies";
+import { QuizStage } from "../QuizStage";
+import { Recall } from "../Recall";
+import { Example, StudyList, StudyMap } from "../Studies";
+import {
+  findTopics,
+  inGroup,
+  type TopicGroup,
+  topicGroups,
+} from "../topic-search";
 import { useUsage } from "../Usage";
+import { useClaims } from "../use-claims";
+import { useStepSwipe } from "../use-step-swipe";
 import type { Route } from "./+types/home";
 
 export function meta({ loaderData, location }: Route.MetaArgs) {
@@ -113,7 +114,11 @@ export function loader({ request }: Route.LoaderArgs) {
       process.env.APP_ENV === "production" &&
       new URL(request.url).host === new URL(publicOrigin).host,
     entries,
-    claims: allClaims,
+    // Send the sources only with a link that opens them.
+    claims:
+      new URL(request.url).searchParams.get("evidence") === "1"
+        ? allClaims
+        : null,
     layout,
     studies: studies.map(({ quiz, ...study }) => ({
       ...study,
@@ -160,6 +165,79 @@ export async function clientAction({
   }
 }
 
+// Return to an earlier topic about halfway, once there is something to recall.
+function recallStep(study: Study) {
+  return Math.max(3, Math.ceil(study.topics.length / 2) + 1);
+}
+
+function Finish({
+  line,
+  solved,
+  total,
+  settings,
+  children,
+}: {
+  line: string | undefined;
+  solved: number;
+  total: number;
+  settings: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="finish">
+      <p className="finish-count">
+        <Trophy aria-hidden="true" />
+        <span>
+          <strong>
+            {solved} of {total}
+          </strong>{" "}
+          journeys solved this visit
+        </span>
+      </p>
+      {line && (
+        <p className="finish-line">
+          <BookIcon /> <span>“{line}”</span>
+        </p>
+      )}
+      {children}
+      {settings}
+    </div>
+  );
+}
+
+const tips = [
+  [
+    RouteIcon,
+    "Follow a journey",
+    "Each one asks a question, answers it in a few steps and ends with a quiz. Wander off to any topic. Resume journey brings you back.",
+  ],
+  [
+    Compass,
+    "Switch the view",
+    "Mechanism shows how something works. Anatomy shows an example place. Network shows what it connects to.",
+  ],
+  [
+    Search,
+    "Move the picture",
+    "Pinch, use Ctrl with the mouse wheel or choose Zoom in. Then drag, or use Pan controls and the arrow keys. Fit view starts over.",
+  ],
+  [
+    BookOpen,
+    "Check the source",
+    "View evidence opens the passage behind a topic. Select a labelled link on the network to see its own source.",
+  ],
+  [
+    Info,
+    "Read it as a sketch",
+    "Colours, sizes, counts and timing are illustrative. Distance on the network means nothing. Loops show one example at a time.",
+  ],
+  [
+    CircleHelp,
+    "Use the keyboard",
+    "Press Tab at the top of the page to jump to the step or the diagram. Pause or slow any loop. Reduced motion starts them all paused.",
+  ],
+] as const;
+
 type Destination = "reading" | "atlas";
 
 type Panel =
@@ -188,180 +266,8 @@ const related: Record<string, string[]> = {
   peptide: ["processing", "mhc"],
   tcr: ["tcell", "recognition"],
 };
-function Quiz({
-  catalog,
-  visit,
-  restart,
-  study,
-  startNext,
-  finish,
-}: {
-  catalog: Record<string, Entry>;
-  visit: ReturnType<typeof useUsage>["visit"];
-  restart: () => void;
-  startNext: (id: string) => void;
-  finish?: ReactNode;
-  study: Study | undefined;
-}) {
-  const fetcher = useFetcher<typeof clientAction>();
-  const [answer, setAnswer] = useState("");
-  const [submitted, setSubmitted] = useState<{
-    answer: string;
-    previous: typeof fetcher.data;
-    keyboard: boolean;
-  } | null>(null);
-  const feedback = useRef<HTMLOutputElement>(null);
-  const keyboardSubmitter = useRef<Element | null>(null);
-  const pendingVisit = useRef<typeof visit>(null);
-  // Register before the disabled submit button paints. Keyboard users can
-  // move focus immediately, before a passive effect has a chance to run.
-  useLayoutEffect(() => {
-    if (fetcher.state === "idle" || !submitted?.keyboard) return;
-    // If the reader moves on, switch to a polite status before the reply
-    // arrives. Never pull focus back from another control.
-    function moved(event: FocusEvent) {
-      if (event.target === keyboardSubmitter.current) return;
-      keyboardSubmitter.current = null;
-      setSubmitted((current) => current && { ...current, keyboard: false });
-    }
-    document.addEventListener("focusin", moved);
-    return () => document.removeEventListener("focusin", moved);
-  }, [fetcher.state, submitted?.keyboard]);
-  useEffect(() => {
-    if (fetcher.state !== "idle") return;
-    if (
-      visit &&
-      pendingVisit.current === visit &&
-      fetcher.data?.correct != null
-    )
-      visit("quiz_submitted");
-    // A fast response may keep the button focused. Disabling it while
-    // waiting can also move focus to the body. Respect a move elsewhere.
-    const submitter = keyboardSubmitter.current;
-    if (
-      submitter &&
-      (document.activeElement === document.body ||
-        document.activeElement === submitter)
-    )
-      feedback.current?.focus();
-    keyboardSubmitter.current = null;
-    pendingVisit.current = null;
-  }, [fetcher.data, fetcher.state, visit]);
-  // The fetcher retains its last response until the next request finishes.
-  // Never announce it as feedback for a newly submitted answer.
-  const result =
-    submitted?.answer === answer &&
-    submitted.previous !== fetcher.data &&
-    fetcher.state === "idle" &&
-    fetcher.data;
-  return (
-    <>
-      <fetcher.Form
-        method="post"
-        onSubmit={(event) => {
-          keyboardSubmitter.current =
-            event.currentTarget.querySelector(":focus-visible");
-          pendingVisit.current = visit;
-          setSubmitted({
-            answer,
-            previous: fetcher.data,
-            keyboard: !!keyboardSubmitter.current,
-          });
-        }}
-      >
-        <fieldset disabled={fetcher.state !== "idle"}>
-          <legend>{study?.quiz.prompt ?? linkedPrompt}</legend>
-          {(study?.quiz.options ?? answers).map((option, i) => (
-            <label
-              className="option clear-both mb-2 flex cursor-pointer gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-selected"
-              key={option}
-            >
-              <input
-                type="radio"
-                className="mx-0 my-1 self-start accent-primary"
-                name="answer"
-                value={study ? study.id + "/" + i : i}
-                checked={answer === String(i)}
-                onChange={() => {
-                  setSubmitted(null);
-                  setAnswer(String(i));
-                }}
-              />
-              {option}
-            </label>
-          ))}
-        </fieldset>
-        <output
-          ref={feedback}
-          aria-live={submitted?.keyboard ? "off" : "polite"}
-          tabIndex={-1}
-          className={
-            result
-              ? "result my-3.5 block text-sm [&>strong]:text-primary"
-              : "sr-only"
-          }
-        >
-          {result && (
-            <>
-              {result.correct && (
-                <span className="award" aria-hidden="true">
-                  <Trophy />
-                </span>
-              )}
-              {result.correct !== null && (
-                <strong>{result.correct ? "Correct! " : "Try again "}</strong>
-              )}
-              {result.text}
-            </>
-          )}
-        </output>
-        {(!result || !result.correct) && (
-          <Button disabled={!answer || fetcher.state !== "idle"}>
-            {result && result.correct === null ? "Retry" : "Check answer"}
-            <ArrowRight />
-          </Button>
-        )}
-      </fetcher.Form>
-      {result && result.correct && (
-        <>
-          <div className="mb-3 text-sm text-secondary-foreground">
-            <h3 className="mb-1 text-primary">Takeaway</h3>
-            {result.summary}
-          </div>
-          {finish}
-          <Button
-            variant="row"
-            className="mt-3"
-            onClick={() => startNext(result.next.id)}
-          >
-            <span>
-              <strong className="block text-primary">
-                Next · {result.next.title}
-              </strong>
-              {result.next.question}
-            </span>
-            <ArrowRight data-icon="inline-end" />
-          </Button>
-          <div className="flex flex-wrap gap-x-4">
-            <Review
-              study={study}
-              catalog={catalog}
-              answer={result.review}
-              quiz
-            />
-            <Button type="button" variant="action" onClick={restart}>
-              <RotateCcw />
-              Restart journey
-            </Button>
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
 export default function Atlas({ loaderData }: Route.ComponentProps) {
-  const { entries: catalog, claims: evidence, studies: routes } = loaderData;
+  const { entries: catalog, studies: routes } = loaderData;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -389,11 +295,20 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   const [scope, setScope] = useState<"All" | "Unvisited" | "New & updated">(
     "All",
   );
+  const [group, setGroup] = useState<TopicGroup>("All");
   const [filter, setFilter] = useState("");
+  const [outcome, setOutcome] = useState<Outcome>({});
+  // A short memory for this visit. Saved progress stays opt-in.
+  const [solvedHere, setSolvedHere] = useState<readonly string[]>([]);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [scriptIndex, setScriptIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [highlight, hover] = useState("");
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const evidence = useClaims(
+    loaderData.claims,
+    state.evidence || sheet !== null,
+  );
   const all = state.map === "all";
   const canvasExpanded = expanded;
   const body = useRef<HTMLDivElement>(null);
@@ -418,6 +333,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   );
   const show = (next: Panel) => {
     setScope("All");
+    setGroup("All");
     setFilter("");
     setPanel(next);
   };
@@ -520,6 +436,21 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   const { data: learning, record, reader } = progress;
   const journeyId = study?.id ?? "linked";
   const focus = topic || studyTopic;
+  const sceneTopic = focus || "";
+  const quizzing = last && !topic && !all;
+  const solved = quizzing && outcome.solved;
+  const answerTopic = solved ? solved.topic : undefined;
+  const solvedId = solved ? solved.journey : undefined;
+  if (solvedId && !solvedHere.includes(solvedId))
+    setSolvedHere([...solvedHere, solvedId]);
+  // The answer arrives as a drawing as well as a sentence.
+  const visual = answerTopic
+    ? ({
+        kind: "mechanism",
+        mechanism: mechanismFor(answerTopic),
+        focus: answerTopic,
+      } as const)
+    : visualFor(state, sceneTopic);
   // A shared page can mark a topic read but must never replace a checkpoint.
   // A cookie refresh, opt-in or another tab changing accounts must not
   // replay an already displayed topic into a different reader's history.
@@ -555,6 +486,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   ) => {
     visit?.("journey_started");
     setExpanded(false);
+    setDirection(route === study && n < step ? "back" : "forward");
     const next = route?.topics[n - 1];
     if (explicitStep || n !== step || route !== study || (!topic && !all)) {
       record({
@@ -575,7 +507,9 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       view: route
         ? route === study && (!topic || explicitStep)
           ? view
-          : "network"
+          : // The mechanism explains a new topic best. Links without a view
+            // keep their original meaning and open the network.
+            "mechanism"
         : journeyStep(n).view,
       map: undefined,
       site: keepSite ? visual.place.id : undefined,
@@ -583,10 +517,13 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     });
   };
   const selectStep = (n: number) => go(n, study, true);
+  // Swiping reads the lesson. It never skips into the quiz or out of a detour.
+  const swipe = useStepSwipe((turn) => {
+    const next = step + turn;
+    if (!topic && !last && next >= 1 && next < titles.length) go(next);
+  });
   const resumeStudy = (id: string, n: number) =>
     go(n, routes.find((route) => route.id === id) ?? null, true);
-  const sceneTopic = focus || "";
-  const visual = visualFor(state, sceneTopic);
   const openMap = () => {
     setExpanded(false);
     change({ view: "network", map: "all", site: undefined, topic: "" });
@@ -597,8 +534,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     const neighbour =
       fromCanvas &&
       sheet === null &&
-      visual.kind === "network" &&
-      id !== sceneTopic;
+      (visual.kind === "all" ||
+        (visual.kind === "network" && id !== sceneTopic));
     if (!neighbour) setExpanded(false);
     const keepSite =
       fromCanvas && visual.kind === "site" && visual.place.topics.includes(id);
@@ -696,20 +633,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   ];
 
   const lesson = focus || `${study?.id ?? contextTopic}-${step}`;
-  const query = normalizeLabel(filter);
-  const matching = Object.entries(catalog)
+  const matching = findTopics(catalog, routes, filter)
     .filter(
-      ([id, entry]) =>
-        [entry.title, entry.kind, ...entry.aliases].some((s) =>
-          normalizeLabel(s).includes(query),
-        ) ||
-        routes.some(
-          (route) =>
-            route.topics.includes(id) &&
-            normalizeLabel(route.title).includes(query),
-        ),
+      (id) => panel !== "library" || inGroup(requiredItem(catalog, id), group),
     )
-    .map(([id]) => id)
     .filter((id) => {
       if (!learning || panel !== "library" || scope === "All") return true;
       const status = discovery(id, learning);
@@ -771,6 +698,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         <Library />
         Library
       </Button>
+      <a className="nav-link" href="/practice">
+        <Dices aria-hidden="true" />
+        Practice
+      </a>
     </>
   );
   return (
@@ -836,27 +767,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           </Button>
         </div>
       </header>
-      <main className={canvasExpanded ? "expanded" : ""}>
+      <main className={canvasExpanded ? "expanded" : ""} data-quiz={quizzing}>
         {!all && !expanded && (
           <div className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block">
-            <div className="mb-1 flex items-center justify-between gap-2 text-caption text-primary">
-              <span className="font-semibold">
-                {topic ? "Exploring from " : ""}
-                {study?.title ?? "Linked recognition"} · {step} of{" "}
-                {titles.length}
-              </span>
-              <Button
-                className="shrink-0 text-caption"
-                variant="link"
-                onClick={() => document.getElementById("reading")?.focus()}
-              >
-                {last && !topic ? "Take quiz" : "Read step"} ↓
-              </Button>
+            <div className="mb-0.5 text-caption font-semibold text-primary">
+              {topic ? "Exploring from " : ""}
+              {study?.title ?? "Linked recognition"}
             </div>
             {topic
               ? detail?.title
               : last
-                ? (study?.quiz.prompt ?? linkedPrompt)
+                ? "Time to see what stuck."
                 : (study?.question ??
                   (step === 1
                     ? "What do a B cell and a helper T cell each recognise?"
@@ -867,12 +788,22 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           {...mapProps}
           previousTopic={previousTopic}
           lessonTopics={study?.topics}
-          quiz={last && !topic}
+          quiz={quizzing && !solved}
+          quizStage={
+            quizzing && !solved ? (
+              <QuizStage
+                topics={study?.topics ?? journeyStep(1).items}
+                catalog={catalog}
+                again={!!outcome.again}
+                inspect={inspect}
+              />
+            ) : undefined
+          }
           visual={visual}
           layout={loaderData.layout}
-          focus={sceneTopic}
+          focus={answerTopic ?? sceneTopic}
           mascot={commentary}
-          state={state}
+          state={answerTopic ? { ...state, view: "mechanism" } : state}
           expanded={expanded}
           toggle={() => setExpanded(!expanded)}
           sources={() => setSheet("sources")}
@@ -899,10 +830,18 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           )}
         </Canvas>
         {all && !canvasExpanded && (
-          <Directory {...mapProps} resume={() => go(step)} />
+          <Directory {...mapProps} resume={() => go(step)}>
+            {commentary && <AtlasLine>{mapLine}</AtlasLine>}
+          </Directory>
         )}
         {!all && !canvasExpanded && (
-          <Card as="aside" className="atlas-panel" aria-label="Guided journey">
+          <Card
+            as="aside"
+            className="atlas-panel"
+            aria-label="Guided journey"
+            data-direction={direction}
+            {...swipe}
+          >
             <div className="journey-head">
               <div className="flex items-center justify-between gap-2">
                 <Button
@@ -924,7 +863,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 </Button>
               </div>
               <h1>{study?.title ?? "Linked recognition"}</h1>
-              <div className="progress flex items-center gap-1.25">
+              <div
+                className="progress flex items-center gap-1.25"
+                data-solved={!!solved}
+              >
                 {titles.map((title, i) => (
                   <Button
                     variant="ghost"
@@ -1035,21 +977,29 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     catalog={catalog}
                     visit={visit}
                     restart={() => go(1)}
+                    report={setOutcome}
                     finish={
-                      learning && (
-                        <Button
-                          type="button"
-                          className="mt-3"
-                          disabled={learning.journeys[journeyId]?.finished}
-                          onClick={() =>
-                            record({ journey: journeyId, step, finish: true })
-                          }
-                        >
-                          {learning.journeys[journeyId]?.finished
-                            ? "Journey finished"
-                            : "Finish journey"}
-                        </Button>
-                      )
+                      <Finish
+                        line={commentary ? finishLines[journeyId] : undefined}
+                        solved={solvedHere.length}
+                        total={routes.length + 1}
+                        settings={!learning && progress.settings}
+                      >
+                        {learning && (
+                          <Button
+                            type="button"
+                            className="mt-3"
+                            disabled={learning.journeys[journeyId]?.finished}
+                            onClick={() =>
+                              record({ journey: journeyId, step, finish: true })
+                            }
+                          >
+                            {learning.journeys[journeyId]?.finished
+                              ? "Journey finished"
+                              : "Finish journey"}
+                          </Button>
+                        )}
+                      </Finish>
                     }
                     startNext={(id) =>
                       go(
@@ -1077,18 +1027,31 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         studies={routes}
                         resume={resumeStudy}
                       />
-                      <Button
-                        variant="link"
-                        className="mt-2 text-left text-caption"
-                        onClick={() =>
-                          go(
-                            1,
-                            routes.find((r) => r.id === "defences"),
-                          )
-                        }
-                      >
-                        New to immunology? Start with Two arms of immunity
-                      </Button>
+                      {!learning?.latest && (
+                        <div className="welcome">
+                          <p>
+                            See how your immune system spots, remembers and
+                            sometimes misreads the world. {routes.length + 1}{" "}
+                            short illustrated journeys, each with its sources.
+                          </p>
+                          <Button
+                            variant="row"
+                            onClick={() =>
+                              go(
+                                1,
+                                routes.find((r) => r.id === "defences"),
+                              )
+                            }
+                          >
+                            <Sparkles data-icon="inline-start" />
+                            <span>
+                              <b>New to immunology?</b>
+                              <small>Start with Two arms of immunity</small>
+                            </span>
+                            <ArrowRight data-icon="inline-end" />
+                          </Button>
+                        </div>
+                      )}
                     </>
                   )}
                   {overview && focus && (
@@ -1099,6 +1062,20 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         inspecting={!!topic}
                       />
                     </div>
+                  )}
+                  {!study &&
+                    !selected &&
+                    !alternateView &&
+                    predictions[step] && (
+                      <Predict key={step} {...predictions[step]} />
+                    )}
+                  {study && !selected && step === recallStep(study) && (
+                    <Recall
+                      key={study.id}
+                      seed={study.id}
+                      topics={study.topics.slice(0, step - 1)}
+                      catalog={catalog}
+                    />
                   )}
                   {selected && overview && overview !== study && (
                     <Button
@@ -1155,7 +1132,12 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     </h3>
                     {viewEvidence}
                   </div>
-                  <Topics ids={ids} catalog={catalog} select={inspect} />
+                  <Topics
+                    ids={ids}
+                    catalog={catalog}
+                    select={inspect}
+                    hover={hover}
+                  />
                 </>
               )}
             </div>
@@ -1174,10 +1156,41 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                       onClick={() => go(step - 1)}
                     >
                       <ArrowLeft />
-                      {last ? "Previous step" : ""}
                     </Button>
                   )}
-                  {!last && (
+                  <Button
+                    variant="ghost"
+                    className="step-count"
+                    aria-label={`Step ${step} of ${titles.length}, show the list`}
+                    onClick={() => show("steps")}
+                  >
+                    {step} of {titles.length}
+                  </Button>
+                  {solved ? (
+                    <Button
+                      key="next-journey"
+                      className="next-journey"
+                      onClick={() =>
+                        go(
+                          1,
+                          routes.find((route) => route.id === solved.next.id),
+                        )
+                      }
+                    >
+                      Next journey
+                      <ArrowRight />
+                    </Button>
+                  ) : last ? (
+                    <Button
+                      key="check"
+                      type="submit"
+                      form={quizForm}
+                      disabled={!outcome.ready}
+                    >
+                      {outcome.retry ? "Retry" : "Check answer"}
+                      <ArrowRight />
+                    </Button>
+                  ) : (
                     <Button onClick={() => go(step + 1)}>
                       Next step
                       <ArrowRight />
@@ -1264,14 +1277,37 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           )}
           {(panel === "search" || panel === "library") && (
             <>
-              <Input
-                type="search"
-                aria-label="Search terms"
-                aria-controls="atlas-results"
-                placeholder="Search cells, molecules, interactions..."
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (filter.trim() && matching[0]) selectTopic(matching[0]);
+                }}
+              >
+                <Input
+                  type="search"
+                  enterKeyHint="go"
+                  aria-label="Search terms"
+                  aria-controls="atlas-results"
+                  placeholder="Search cells, molecules, interactions..."
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+              </form>
+              {panel === "library" && (
+                <fieldset className="chips">
+                  <legend className="sr-only">Kind of topic</legend>
+                  {topicGroups.map((item) => (
+                    <Button
+                      key={item}
+                      variant="tab"
+                      aria-pressed={group === item}
+                      onClick={() => setGroup(item)}
+                    >
+                      {item === "All" ? "Everything" : item}
+                    </Button>
+                  ))}
+                </fieldset>
+              )}
               {learning && panel === "library" && (
                 <div className="my-2 flex flex-wrap gap-1">
                   {(["All", "Unvisited", "New & updated"] as const).map(
@@ -1293,7 +1329,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 id="atlas-results"
                 count={matching.length}
                 empty={
-                  scope === "All"
+                  scope === "All" && group === "All"
                     ? "No results. Try “B cell” or “MHC”."
                     : "No topics match this filter."
                 }
@@ -1345,6 +1381,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
               {progress.settings}
               <StudyList
                 data={learning}
+                catalog={catalog}
+                solved={solvedHere}
                 studies={routes}
                 current={study}
                 start={(route) => {
@@ -1365,41 +1403,18 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 Educational prototype
               </div>
               <p>
-                Explore immune organs, innate defence, adaptive immunity and
-                immune disorders. Journeys group related topics in reading
-                order. Independent scientific review is pending.
+                {routes.length + 1} illustrated journeys through the immune
+                system. Independent scientific review is pending.
               </p>
-              <p>
-                Choose Explore for the whole network. Select a cell or a topic
-                to zoom into its neighbourhood. Switch views to see an example
-                location or mechanism. The menu beside the views lets you browse
-                other scenes.
-              </p>
-              <p>
-                Pinch on the diagram, use Ctrl and the mouse wheel, or choose
-                Zoom in. Once zoomed in, drag the diagram or select Pan controls
-                to reveal direction buttons. Select Pan controls again to return
-                to zoom. You can also use the arrow keys while a zoom control
-                has focus. Fit view resets the diagram.
-              </p>
-              <p>
-                Lines on the map link related topics. Select a labelled
-                connection in the close-up to read the evidence. Positions in
-                Network have no anatomical meaning. Colours, sizes, timing and
-                counts are illustrative. Press Tab at the top of the page to
-                jump to the current step, network directory or interactive
-                atlas. Use Enter to select a control. In the directory, use
-                Topics to find a concept or Links to read a connection and its
-                evidence. On a detour, Back retraces a topic and Resume journey
-                returns to the lesson. A location count tells you how many
-                topics you can explore at that marker.
-              </p>
-              <p>
-                The loops show one example at a time. Playback speed sets the
-                reading pace. Select a segment to hold that frame, or use Pause,
-                Replay and the speed control. Reduced motion starts each
-                sequence paused. Topic tours follow reading order.
-              </p>
+              <dl className="tips">
+                {tips.map(([Icon, term, text]) => (
+                  <div key={term}>
+                    <Icon aria-hidden="true" />
+                    <dt>{term}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
               <NoticeLinks />
               {setting}
               <Button className="mt-2.5" onClick={() => show("library")}>
