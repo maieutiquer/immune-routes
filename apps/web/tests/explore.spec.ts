@@ -586,6 +586,11 @@ test("a list beside the diagram lights the matching topic", async ({
     .locator("aside .topics")
     .getByRole("button", { name: /^Alternative pathway/ });
   await page.goto("/?journey=complement&step=2&view=mechanism");
+  // The saved commentary setting inserts a panel above the rows. Wait
+  // for it before positioning a stationary pointer over Alternative.
+  await expect(
+    page.getByRole("button", { name: "Cast commentary" }),
+  ).toBeVisible();
   await row.hover();
   const lit = page.locator(".diagram [data-lit]");
   await expect(lit).toHaveCount(1);
