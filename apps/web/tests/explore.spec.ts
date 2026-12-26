@@ -418,6 +418,14 @@ for (const size of [
     const exit = page.locator(".map-exit");
     await expect(exit).toHaveAttribute("aria-hidden", "true");
     await expect(exit.locator("[data-inspect]")).toHaveCount(0);
+    await expect(exit.locator(".map-glyph").first()).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
+    await expect(centre.locator(".wn-glyph")).toHaveCSS(
+      "animation-play-state",
+      "running",
+    );
     await settle(page);
     await expect(exit).toHaveCount(0);
     const opened = await halo(centre.locator(".wn-halo"));

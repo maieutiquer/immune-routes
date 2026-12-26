@@ -84,7 +84,9 @@ const MapNode = memo(function MapNode({
       data-dimmed={dimmed || undefined}
       aria-hidden="true"
       className="map-node"
-      onMouseEnter={() => hover(id)}
+      onMouseEnter={(event) => {
+        if (!event.buttons) hover(id);
+      }}
       onMouseLeave={() => hover("")}
     >
       {/* The ring follows the legend. The drawing inside has its own colours. */}
