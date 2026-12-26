@@ -201,6 +201,19 @@ test("topics pass each other without touching at maximum zoom", async ({
   expect(Math.min(...samples.map((frame) => frame.gap))).toBeGreaterThan(0);
 });
 
+test("choosing a topic in the picture leaves a scrolled page where it is", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?topic=inflammation");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
+  await page.locator('.wn [data-inspect="acute-phase"]').click();
+  await expect(page.locator('.wn [data-focus="acute-phase"]')).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
 test("both network topics move from their zoomed positions without fading", async ({
   page,
 }) => {
