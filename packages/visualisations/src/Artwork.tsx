@@ -34,6 +34,18 @@ export function hasArtwork(id: string): id is ArtworkName {
   return Object.hasOwn(drawings, id);
 }
 
+// Rim, body and shadow. Stylised visual keys that carry no measurement.
+export const palettes = {
+  lagoon: ["#65f7de", "#179b9d", "#083c60"],
+  violet: ["#d9b2ff", "#945ad8", "#382268"],
+  iris: ["#9dcfff", "#4b96e3", "#253665"],
+  honey: ["#ffe5a0", "#e79641", "#733446"],
+  rose: ["#ffb4bc", "#df677d", "#632557"],
+  green: ["#c5f8a5", "#5bc5a0", "#105263"],
+  nucleus: ["#ac79ce", "#61418c", "#261e52"],
+} as const;
+export type PaletteName = keyof typeof palettes;
+
 const Namespace = createContext<string | null>(null);
 
 // Include the geometry once per atlas. A single cell can appear simultaneously
@@ -50,6 +62,19 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
         className="ir-definitions"
       >
         <defs>
+          {Object.entries(palettes).map(([name, [rim, body, shadow]]) => (
+            <radialGradient
+              key={name}
+              id={prefix + "-paint-" + name}
+              cx=".36"
+              cy=".29"
+              r=".74"
+            >
+              <stop stopColor={rim} />
+              <stop offset=".6" stopColor={body} />
+              <stop offset="1" stopColor={shadow} />
+            </radialGradient>
+          ))}
           {Object.entries(drawings).map(([name, { bounds, Shape }]) => (
             <symbol
               key={name}
@@ -80,6 +105,13 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
       {children}
     </Namespace.Provider>
   );
+}
+
+// Every glyph shares these gradients, so a copied or moved node keeps its fill.
+export function usePaint() {
+  const prefix = useContext(Namespace);
+  if (!prefix) throw new Error("Glyphs must be inside an ArtworkProvider");
+  return (name: PaletteName) => `url(#${prefix}-paint-${name})`;
 }
 
 type ArtworkProps = Pick<

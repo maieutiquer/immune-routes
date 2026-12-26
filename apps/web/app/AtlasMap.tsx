@@ -1,8 +1,7 @@
 import { type Entry, normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
-import { Artwork, hasArtwork, KindIcon } from "@repo/visualisations/Artwork";
 import { ArrowRight, CornerUpLeft, Search } from "lucide-react";
-import { useState } from "react";
+import { memo, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { requiredItem } from "./catalog";
 import { SearchStatus, SkipLink } from "./Controls";
 import type { Layout } from "./graph-layout.server";
-import { NetworkGlyph } from "./WebNetwork";
+import { NetworkGlyph, TopicGlyph } from "./TopicGlyph";
 
 type MapProps = {
   catalog: Record<string, Entry>;
@@ -19,6 +18,11 @@ type MapProps = {
   highlight: string;
   hover: (id: string) => void;
 };
+
+const degrees = new Map<string, number>();
+for (const { from, to } of edges)
+  for (const id of [from, to]) degrees.set(id, (degrees.get(id) ?? 0) + 1);
+const degree = (id: string) => degrees.get(id) ?? 0;
 
 function tint(kind: string) {
   if (kind === "Cell") return "#58e3cf";
@@ -28,34 +32,128 @@ function tint(kind: string) {
   return "#80bcff";
 }
 
+// The nearest topic to a pointer. Small nodes sit close together, so a finger
+// rarely lands exactly on the one it aims at.
+export function topicAt(map: Element, x: number, y: number, reach: number) {
+  let best: string | undefined;
+  let shortest = reach;
+  for (const node of map.querySelectorAll<SVGGElement>(".map-node")) {
+    const box = node.querySelector(".map-halo")!.getBoundingClientRect();
+    const distance =
+      Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) -
+      box.width / 2;
+    if (distance <= shortest) {
+      shortest = distance;
+      best = node.dataset.inspect;
+    }
+  }
+  return best;
+}
+
+type Place = Layout[string];
+
+const MapNode = memo(function MapNode({
+  id,
+  kind,
+  place: { x, y, r },
+  active,
+  dimmed,
+  hover,
+}: {
+  id: string;
+  kind: string;
+  place: Place;
+  active: boolean;
+  dimmed: boolean;
+  hover: (id: string) => void;
+}) {
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      data-inspect={id}
+      data-active={active || undefined}
+      data-dimmed={dimmed || undefined}
+      aria-hidden="true"
+      className="map-node"
+      onMouseEnter={() => hover(id)}
+      onMouseLeave={() => hover("")}
+    >
+      {/* The ring follows the legend. The drawing inside has its own colours. */}
+      <circle className="map-halo" r={r + 5} stroke={tint(kind)} />
+      <g transform={`scale(${(r + 1) / 50})`}>
+        <NetworkGlyph id={id} kind={kind} small />
+      </g>
+    </g>
+  );
+});
+
+// One path. No single link on the full map can be chosen.
+const MapLinks = memo(function MapLinks({ layout }: { layout: Layout }) {
+  const d = edges.map(({ from, to }) => {
+    const a = requiredItem(layout, from),
+      b = requiredItem(layout, to);
+    return `M${a.x} ${a.y}L${b.x} ${b.y}`;
+  });
+  return <path className="map-links" d={d.join("")} aria-hidden="true" />;
+});
+
+// Light the links of one topic, outwards from it in both directions. The
+// arrowheads and phrases wait in its own network.
+function LitLinks({ layout, id }: { layout: Layout; id: string }) {
+  const { x, y } = requiredItem(layout, id);
+  return (
+    <g className="map-lit" transform={`translate(${x} ${y})`}>
+      {edges.map(({ from, to }, i) => {
+        if (from !== id && to !== id) return null;
+        const other = requiredItem(layout, from === id ? to : from);
+        return <line key={i} x2={other.x - x} y2={other.y - y} />;
+      })}
+    </g>
+  );
+}
+
+const MapNames = memo(function MapNames({ layout }: { layout: Layout }) {
+  return Object.entries(layout).map(([id, { x, y, r, name }]) => {
+    if (!name) return null;
+    const { lines, side, level } = name;
+    const reach = r + 6;
+    const beside = side === "right" ? 1 : side === "left" ? -1 : 0;
+    const rows = lines.length - 1;
+    // Offsets in em keep the text at its node when its size changes.
+    const first =
+      side === "below"
+        ? 0.85
+        : side === "above"
+          ? -rows - 0.15
+          : 0.35 - rows / 2;
+    return (
+      <text
+        key={id}
+        data-level={level}
+        data-side={side}
+        transform={`translate(${x + beside * reach} ${y + (side === "below" ? reach : side === "above" ? -reach : 0)})`}
+      >
+        {lines.map((line, n) => (
+          <tspan key={n} x="0" dy={(n ? 1 : first) + "em"}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+    );
+  });
+});
+
 export function AtlasMap({
   catalog,
   layout,
-  inspect,
   highlight,
   hover,
-}: MapProps & { layout: Layout }) {
+}: Omit<MapProps, "inspect"> & { layout: Layout }) {
   const adjacent = new Set<string>();
-  const lines = edges.map(({ from, to }, i) => {
-    const a = requiredItem(layout, from),
-      b = requiredItem(layout, to);
-    const hot = highlight === from || highlight === to;
-    if (hot) {
-      adjacent.add(from);
-      adjacent.add(to);
-    }
-    return (
-      <line
-        key={i}
-        x1={a.x}
-        y1={a.y}
-        x2={b.x}
-        y2={b.y}
-        className={hot ? "emphasis" : undefined}
-      />
-    );
-  });
-  const ids = Object.keys(catalog);
+  if (highlight)
+    for (const { from, to } of edges)
+      if (from === highlight || to === highlight) adjacent.add(from).add(to);
+  const lit = Object.hasOwn(layout, highlight);
   return (
     <svg
       className="atlas-map"
@@ -64,59 +162,38 @@ export function AtlasMap({
       viewBox="0 0 840 560"
       width="100%"
       height="100%"
+      data-tracing={lit || undefined}
     >
       <desc>
         Each line connects two related topics. Choose a topic to see named
         relationships and sources. Positions are schematic. Use the directory
         for keyboard access to every topic.
       </desc>
-      <g className={highlight ? "tracing" : undefined} aria-hidden="true">
-        {lines}
+      <MapLinks layout={layout} />
+      {/* A quiet shimmer behind the named hubs. It says nothing about them. */}
+      <g className="map-twinkles" aria-hidden="true">
+        {Object.entries(layout).map(
+          ([id, { x, y, r, name }]) =>
+            name?.level === 1 && (
+              <circle key={id} cx={x} cy={y} r={r + 11} fill="#58e3cf" />
+            ),
+        )}
       </g>
-      {ids.map((id) => {
-        const { x, y, r } = requiredItem(layout, id);
-        const entry = requiredItem(catalog, id);
-        const active = highlight === id;
-        const colour = tint(entry.kind);
-        return (
-          <g
-            key={id}
-            transform={`translate(${x} ${y})`}
-            data-inspect={id}
-            aria-hidden="true"
-            className="map-node"
-            color={colour}
-            opacity={highlight && !adjacent.has(id) ? 0.35 : 1}
-            onMouseEnter={() => hover(id)}
-            onMouseLeave={() => hover("")}
-            onClick={() => inspect(id)}
-          >
-            <circle
-              r={r + 5}
-              fill="#0b1626"
-              stroke={colour}
-              strokeOpacity={active ? 1 : 0.65}
-              strokeWidth={active ? 3 : 1}
-            />
-            {entry.kind === "Cell" ? (
-              <g transform="scale(.39)">
-                <NetworkGlyph id={id} kind={entry.kind} />
-              </g>
-            ) : (
-              <g pointerEvents="none">
-                <circle r={r + 4} fill="currentColor" fillOpacity=".12" />
-                <g transform="translate(-10 -10) scale(.5)">
-                  {hasArtwork(id) ? (
-                    <Artwork name={id} size={40} />
-                  ) : (
-                    <KindIcon kind={entry.kind} />
-                  )}
-                </g>
-              </g>
-            )}
-          </g>
-        );
-      })}
+      {lit && <LitLinks key={highlight} layout={layout} id={highlight} />}
+      {Object.entries(catalog).map(([id, { kind }]) => (
+        <MapNode
+          key={id}
+          id={id}
+          kind={kind}
+          place={requiredItem(layout, id)}
+          active={highlight === id}
+          dimmed={lit && !adjacent.has(id) && highlight !== id}
+          hover={hover}
+        />
+      ))}
+      <g className="map-names" aria-hidden="true">
+        <MapNames layout={layout} />
+      </g>
     </svg>
   );
 }
@@ -128,7 +205,12 @@ export function Directory({
   hover,
   showEdge,
   resume,
-}: MapProps & { showEdge: (index: number) => void; resume: () => void }) {
+  children,
+}: MapProps & {
+  showEdge: (index: number) => void;
+  resume: () => void;
+  children?: ReactNode;
+}) {
   const [filter, setFilter] = useState("");
   const [tab, setTab] = useState("Cells");
   const query = normalizeLabel(filter);
@@ -161,6 +243,7 @@ export function Directory({
         <h1 id="reading" tabIndex={-1}>
           Immune network
         </h1>
+        {children}
         <div className="mb-3 flex gap-2">
           {(
             [
@@ -239,23 +322,12 @@ export function Directory({
                   onMouseEnter={() => hover(id)}
                   data-lit={id === highlight}
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="-58 -58 116 116"
-                    width="42"
-                    height="42"
-                  >
-                    <NetworkGlyph id={id} kind={e.kind} />
-                  </svg>
+                  <TopicGlyph id={id} kind={e.kind} size={42} />
                   <span>
                     {e.title}
                     <small>
-                      {
-                        edges.filter(
-                          (edge) => edge.from === id || edge.to === id,
-                        ).length
-                      }{" "}
-                      connections
+                      {degree(id)}{" "}
+                      {degree(id) === 1 ? "connection" : "connections"}
                     </small>
                   </span>
                   <ArrowRight data-icon="inline-end" />

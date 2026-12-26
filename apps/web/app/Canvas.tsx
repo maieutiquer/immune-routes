@@ -10,6 +10,7 @@ import {
   BookOpen,
   ChevronDown,
   Dna,
+  Frame,
   MapPin,
   Maximize,
   Minimize,
@@ -19,13 +20,13 @@ import {
   Play,
   Plus,
   RotateCcw,
-  Scan,
   Waypoints,
 } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -35,13 +36,14 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { BookIcon } from "./AtlasBook";
-import { AtlasMap } from "./AtlasMap";
+import { AtlasMap, topicAt } from "./AtlasMap";
 import { Connections } from "./Connections";
 import type { Visual } from "./explore";
 import type { Layout } from "./graph-layout.server";
 import type { AtlasState, View } from "./journey";
 import { Mechanisms } from "./Mechanisms";
 import type { Neighbours } from "./neighbourhood";
+import { NetworkTransition } from "./NetworkTransition";
 import {
   applyRate,
   diagramFrames,
@@ -51,8 +53,9 @@ import {
   usePlaybackRate,
 } from "./Playback";
 import { Sites } from "./Sites";
+import { TopicGlyph } from "./TopicGlyph";
 import { useDiagramZoom } from "./use-diagram-zoom";
-import { NetworkGlyph, NetworkTransition, WebNetwork } from "./WebNetwork";
+import { WebNetwork } from "./WebNetwork";
 
 const modes = [
   ["network", "Network", Waypoints],
@@ -65,6 +68,8 @@ type CanvasProps = {
   lessonTopics?: readonly string[] | undefined;
   mascot: boolean;
   quiz: boolean;
+  // Takes the place of the diagram and its tools while a question is open.
+  quizStage?: ReactNode;
   state: AtlasState;
   visual: Visual;
   catalog: Record<string, Entry>;
@@ -94,6 +99,7 @@ export function Canvas(props: CanvasProps) {
     browse,
     children,
     catalog,
+    quizStage,
   } = props;
   const root = useRef<HTMLElement>(null);
   const moveFocus = useRef(false);
@@ -118,6 +124,7 @@ export function Canvas(props: CanvasProps) {
     );
     (marker ?? root.current)?.focus({ preventScroll: true });
   }, [focus]);
+  useOffscreen(root);
   const [play, setPlay] = useState(0);
   const { scene } = state;
   const view = visual.kind === "all" ? "network" : state.view;
@@ -140,7 +147,8 @@ export function Canvas(props: CanvasProps) {
   // Selecting another point in the same scene keeps its camera, SVG and clock.
   const key = lesson
     ? view + scene
-    : visual.kind + (site?.id ?? mechanism?.id ?? focus);
+    : visual.kind +
+      (visual.kind === "all" ? "" : (site?.id ?? mechanism?.id ?? focus));
   const preview = !children && !expanded && visual.kind === "linked" && !focus;
   const stage = (links: Neighbours = []) => (
     <Stage
@@ -176,19 +184,11 @@ export function Canvas(props: CanvasProps) {
             </Button>
           ))}
         </div>
-        {preview ? (
+        {quizStage ? null : preview ? (
           <Button variant="ghost" className="atlas-preview" onClick={browse}>
             <span className="specimens">
               {["macrophage", "neutrophil", "nk", "dendritic"].map((id) => (
-                <svg
-                  key={id}
-                  aria-hidden="true"
-                  width="38"
-                  height="38"
-                  viewBox="-58 -58 116 116"
-                >
-                  <NetworkGlyph id={id} kind="Cell" />
-                </svg>
+                <TopicGlyph key={id} id={id} kind="Cell" size={38} />
               ))}
             </span>
             <span>
@@ -205,18 +205,25 @@ export function Canvas(props: CanvasProps) {
             title={title}
             onClick={browse}
           >
+            {/* The scene pickers open a list. The two maps swap places. */}
             {view === "anatomy" ? (
               <MapPin />
-            ) : view === "network" ? (
-              <Waypoints />
-            ) : (
+            ) : view === "mechanism" ? (
               <Dna />
+            ) : visual.kind === "all" ? (
+              <ArrowLeft />
+            ) : (
+              <Waypoints />
             )}
-            <span>{title}</span> <ChevronDown />
+            <span>{title}</span> {view !== "network" && <ChevronDown />}
           </Button>
         )}
       </div>
-      {lesson ? (
+      {quizStage ? (
+        <div className="viewport" data-view="quiz">
+          {quizStage}
+        </div>
+      ) : lesson ? (
         <Playback
           key={key}
           frames={diagramFrames(view, scene)}
@@ -226,10 +233,12 @@ export function Canvas(props: CanvasProps) {
         >
           {stage()}
         </Playback>
-      ) : visual.kind === "network" ? (
+      ) : visual.kind === "network" || visual.kind === "all" ? (
+        // One boundary around both, so a topic can travel between them. The
+        // full map has no centre, even when a lesson topic is waiting.
         <NetworkTransition
           root={root}
-          focus={focus}
+          focus={visual.kind === "all" ? "" : focus}
           paused={paused}
           previousTopic={props.previousTopic}
           lessonTopics={props.lessonTopics}
@@ -237,29 +246,32 @@ export function Canvas(props: CanvasProps) {
           {(links) => (
             <>
               {stage(links)}
-              <Connections
-                key={focus}
-                links={links}
-                focus={focus}
-                catalog={catalog}
-                inspect={inspect}
-                highlight={highlightLesson}
-                toggle={() => setHighlightLesson(!highlightLesson)}
-              />
+              {visual.kind === "network" && (
+                <Connections
+                  key={focus}
+                  links={links}
+                  focus={focus}
+                  catalog={catalog}
+                  inspect={inspect}
+                  highlight={highlightLesson}
+                  toggle={() => setHighlightLesson(!highlightLesson)}
+                />
+              )}
             </>
           )}
         </NetworkTransition>
       ) : (
         stage()
       )}
-      {visual.kind === "all" && (
+      {visual.kind === "all" && !quizStage && (
         <div className="map-key">
+          <span>Cells</span>
           <span>Locations</span>
           <span>Molecules &amp; structures</span>
           <span>Other topics</span>
         </div>
       )}
-      {!lesson && !props.quiz && (
+      {!lesson && !props.quiz && !quizStage && (
         <div className="playback box flex items-center">
           <Button
             variant="control"
@@ -273,6 +285,7 @@ export function Canvas(props: CanvasProps) {
           <Button
             variant="control"
             className="size-8.5 text-secondary-foreground mobile:min-w-0"
+            data-replay=""
             title="Replay diagram"
             aria-label="Replay diagram"
             onClick={() => {
@@ -285,7 +298,7 @@ export function Canvas(props: CanvasProps) {
           <SpeedButton label="Diagram" />
         </div>
       )}
-      {visual.kind !== "all" && (
+      {visual.kind !== "all" && !quizStage && (
         <Button
           variant="ghost"
           className="diagram-sources"
@@ -296,19 +309,61 @@ export function Canvas(props: CanvasProps) {
           <span>Diagram sources</span>
         </Button>
       )}
-      <Button
-        variant="icon"
-        className="box expand border bg-card"
-        title={expanded ? "Show journey" : "Expand canvas"}
-        aria-label={expanded ? "Show journey" : "Expand canvas"}
-        onClick={toggle}
-      >
-        {expanded && mascot && <BookIcon size={28} />}
-        {expanded ? <Minimize /> : <Maximize />}
-      </Button>
+      {!quizStage && (
+        <Button
+          variant="icon"
+          className="box expand border bg-card"
+          title={expanded ? "Show journey" : "Expand canvas"}
+          aria-label={expanded ? "Show journey" : "Expand canvas"}
+          onClick={toggle}
+        >
+          {expanded && mascot && <BookIcon size={28} />}
+          {expanded ? <Minimize /> : <Maximize />}
+        </Button>
+      )}
       {children}
     </section>
   );
+}
+
+// Decorative loops cost battery on a phone while the reader is further down
+// the page, or while the reading sheet covers a pinned diagram. Captions keep
+// their own time.
+function useOffscreen(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const canvas = root.current!;
+    let frame = 0;
+    function check() {
+      frame = 0;
+      const box = canvas.querySelector(".viewport")?.getBoundingClientRect();
+      if (!box) return;
+      const top = Math.max(0, box.top);
+      const bottom = Math.min(innerHeight, box.bottom);
+      const over =
+        bottom - top > 24 &&
+        document.elementFromPoint(
+          box.left + box.width / 2,
+          top + Math.min(24, (bottom - top) / 2),
+        );
+      const covered =
+        !over || (!canvas.contains(over) && !over.closest("dialog"));
+      canvas.toggleAttribute("data-offscreen", covered);
+    }
+    function schedule() {
+      frame ||= requestAnimationFrame(check);
+    }
+    const observer = new IntersectionObserver(schedule, {
+      threshold: [0, 0.1],
+    });
+    observer.observe(canvas);
+    document.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener("scroll", schedule);
+      canvas.removeAttribute("data-offscreen");
+    };
+  }, [root]);
 }
 
 type DrawingProps = CanvasProps & {
@@ -332,7 +387,7 @@ function Illustration({
 }: DrawingProps) {
   switch (visual.kind) {
     case "all":
-      return <AtlasMap {...{ catalog, layout, highlight, hover, inspect }} />;
+      return <AtlasMap {...{ catalog, layout, highlight, hover }} />;
     case "network":
       return (
         <WebNetwork
@@ -387,6 +442,7 @@ function Stage(props: DrawingProps & { play: number }) {
       highlight={highlight}
       label={catalog[highlight]?.title}
       inspect={props.inspect}
+      hover={props.hover}
     >
       <Illustration key={play} {...props} />
     </Viewport>
@@ -400,6 +456,24 @@ const directions = [
   ["right", ArrowRight, -1, 0],
 ] as const;
 
+// Find the drawing of a topic in any view. Scenes name their parts in data,
+// in the order in which they are drawn.
+function drawnTopic(art: Element, visual: Visual, id: string) {
+  const [selector, index] =
+    visual.kind === "mechanism"
+      ? [
+          ".mech-target",
+          visual.mechanism.actors.findIndex(([topic]) => topic === id),
+        ]
+      : visual.kind === "site"
+        ? [
+            ".site-key",
+            visual.place.points.findIndex(([, , , ids]) => ids.includes(id)),
+          ]
+        : [`:is([data-inspect="${id}"], [data-concept="${id}"])`, 0];
+  return art.querySelectorAll(selector)[index];
+}
+
 function Viewport({
   visual,
   focus,
@@ -407,6 +481,7 @@ function Viewport({
   highlight,
   label,
   inspect,
+  hover,
   children,
 }: {
   visual: Visual;
@@ -415,6 +490,7 @@ function Viewport({
   highlight: string;
   label: string | undefined;
   inspect: CanvasProps["inspect"];
+  hover: CanvasProps["hover"];
   children: ReactNode;
 }) {
   const rate = usePlaybackRate();
@@ -489,6 +565,13 @@ function Viewport({
       box.removeEventListener("transitionend", place);
     };
   }, [overview, highlight, camera, viewport, diagram, play]);
+  // Pointing at a topic in the list beside a diagram lights it here, too.
+  useLayoutEffect(() => {
+    if (overview || !highlight || !diagram.current) return;
+    const mark = drawnTopic(diagram.current, visual, highlight);
+    mark?.setAttribute("data-lit", "true");
+    return () => mark?.removeAttribute("data-lit");
+  }, [overview, highlight, visual, diagram, play]);
   const [ping, setPing] = useState<{
     x: number;
     y: number;
@@ -496,6 +579,19 @@ function Viewport({
   } | null>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const moved = useRef(false);
+  useEffect(() => {
+    if (!overview) return;
+    const box = viewport.current!;
+    function choose(event: MouseEvent) {
+      const touch =
+        event instanceof globalThis.PointerEvent &&
+        event.pointerType === "touch";
+      const id = topicAt(box, event.clientX, event.clientY, touch ? 22 : 6);
+      if (id) inspect(id);
+    }
+    box.addEventListener("click", choose);
+    return () => box.removeEventListener("click", choose);
+  }, [overview, viewport, inspect]);
   useLayoutEffect(() => {
     if (!overview || !zoomed) return;
     const box = viewport.current!;
@@ -505,17 +601,10 @@ function Viewport({
       if (!event.cancelable || event.touches.length || moved.current) return;
       const touch = event.changedTouches[0];
       if (!touch || event.changedTouches.length !== 1) return;
-      const node = document
-        .elementFromPoint(touch.clientX, touch.clientY)
-        ?.closest<SVGGElement>(".map-node");
-      const id = node?.dataset.inspect;
-      if (
-        !id ||
-        !node ||
-        !box.contains(node) ||
-        !node.contains(touch.target as Node)
-      )
-        return;
+      const id =
+        box.contains(touch.target as Node) &&
+        topicAt(box, touch.clientX, touch.clientY, 22);
+      if (!id) return;
       event.preventDefault();
       inspect(id);
     }
@@ -538,6 +627,10 @@ function Viewport({
   }
   function stop(e: PointerEvent<HTMLDivElement>) {
     if (drag.current?.pointerId === e.pointerId) drag.current = null;
+  }
+  function lift(e: PointerEvent<HTMLDivElement>) {
+    stop(e);
+    if (overview && e.pointerType === "touch") hover("");
   }
   return (
     <>
@@ -582,6 +675,13 @@ function Viewport({
           }));
         }}
         onPointerDown={(e) => {
+          // Show what a finger is about to open.
+          if (overview && e.pointerType === "touch")
+            hover(
+              (e.isPrimary &&
+                topicAt(e.currentTarget, e.clientX, e.clientY, 22)) ||
+                "",
+            );
           // Delay capture until a real drag. A tap still reaches the drawing.
           moved.current = !e.isPrimary;
           if (!e.isPrimary) {
@@ -596,8 +696,8 @@ function Viewport({
           };
         }}
         onPointerMove={move}
-        onPointerUp={stop}
-        onPointerCancel={stop}
+        onPointerUp={lift}
+        onPointerCancel={lift}
         onLostPointerCapture={(e) => {
           if (e.target === e.currentTarget) stop(e);
         }}
@@ -611,6 +711,16 @@ function Viewport({
           data-topic={focus || undefined}
           data-closeup={automatic && !camera}
           data-gesture={camera?.gesture}
+          data-zoom={
+            // Larger steps show more names. See the map rules in explore.css.
+            overview && zoom >= 200
+              ? zoom >= 450
+                ? 4
+                : zoom >= 350
+                  ? 3
+                  : 2
+              : undefined
+          }
           style={
             !camera || camera.zoom === 100
               ? undefined
@@ -645,79 +755,80 @@ function Viewport({
         aria-label="Diagram zoom and pan"
         className="zoom box flex items-center rounded-lg border border-solid border-border bg-card p-1"
       >
+        {/* On a phone these appear over the drawing once it is magnified. */}
+        <div className="zoom-more" data-zoomed={zoomed}>
+          <Button
+            variant="control"
+            onKeyDown={panWithKeys}
+            className="aria-pressed:bg-selected aria-pressed:text-primary"
+            aria-label="Pan controls"
+            aria-pressed={panMode}
+            title={panMode ? "Show zoom controls" : "Pan controls"}
+            disabled={!zoomed}
+            onClick={() => setPanning(!panMode)}
+          >
+            <Move />
+          </Button>
+          {panMode ? (
+            directions.map(([name, Icon, x, y]) => (
+              <Button
+                key={name}
+                variant="control"
+                onKeyDown={panWithKeys}
+                title={"Pan " + name}
+                aria-label={"Pan " + name}
+                onClick={() => step(x, y)}
+              >
+                <Icon />
+              </Button>
+            ))
+          ) : (
+            <>
+              <Button
+                variant="control"
+                onKeyDown={panWithKeys}
+                aria-label="Fit view"
+                title="Fit view"
+                onClick={() => scale(100)}
+              >
+                <Frame />
+              </Button>
+              <Button
+                variant="control"
+                onKeyDown={panWithKeys}
+                title="Zoom out"
+                aria-label="Zoom out"
+                disabled={zoom <= 75}
+                onClick={() =>
+                  scale(Math.max(75, Math.ceil(zoom / 25) * 25 - 25))
+                }
+              >
+                <Minus />
+              </Button>
+              <Button
+                variant="control"
+                onKeyDown={panWithKeys}
+                className="zoom-level w-11 text-caption font-[550]"
+                aria-label={`Reset zoom, ${zoom}%`}
+                title="Reset zoom"
+                onClick={() => scale(100)}
+              >
+                {zoom}%
+              </Button>
+            </>
+          )}
+        </div>
         <Button
           variant="control"
           onKeyDown={panWithKeys}
-          className="aria-pressed:bg-selected aria-pressed:text-primary"
-          aria-label="Pan controls"
-          aria-pressed={panMode}
-          title={panMode ? "Show zoom controls" : "Pan controls"}
-          disabled={!zoomed}
-          onClick={() => setPanning(!panMode)}
+          className="zoom-in"
+          aria-label="Zoom in"
+          title="Zoom in"
+          disabled={zoom >= max}
+          onClick={() => scale(Math.min(max, Math.floor(zoom / 25) * 25 + 25))}
         >
-          <Move />
+          <Plus />
         </Button>
-        {panMode ? (
-          directions.map(([name, Icon, x, y]) => (
-            <Button
-              key={name}
-              variant="control"
-              onKeyDown={panWithKeys}
-              title={"Pan " + name}
-              aria-label={"Pan " + name}
-              onClick={() => step(x, y)}
-            >
-              <Icon />
-            </Button>
-          ))
-        ) : (
-          <>
-            <Button
-              variant="control"
-              onKeyDown={panWithKeys}
-              title="Zoom out"
-              aria-label="Zoom out"
-              disabled={zoom <= 75}
-              onClick={() =>
-                scale(Math.max(75, Math.ceil(zoom / 25) * 25 - 25))
-              }
-            >
-              <Minus />
-            </Button>
-            <Button
-              variant="control"
-              onKeyDown={panWithKeys}
-              className="zoom-level w-11 text-caption font-[550]"
-              aria-label={`Reset zoom, ${zoom}%`}
-              title="Reset zoom"
-              onClick={() => scale(100)}
-            >
-              {zoom}%
-            </Button>
-            <Button
-              variant="control"
-              onKeyDown={panWithKeys}
-              aria-label="Zoom in"
-              title="Zoom in"
-              disabled={zoom >= max}
-              onClick={() =>
-                scale(Math.min(max, Math.floor(zoom / 25) * 25 + 25))
-              }
-            >
-              <Plus />
-            </Button>
-            <Button
-              variant="control"
-              onKeyDown={panWithKeys}
-              className="rounded-l-none border-l"
-              aria-label="Fit view"
-              title="Fit view"
-              onClick={() => scale(100)}
-            >
-              <Scan />
-            </Button>
-          </>
-        )}
       </fieldset>
     </>
   );

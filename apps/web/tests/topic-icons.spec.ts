@@ -5,24 +5,18 @@ import { withAccountRefresh } from "./account-refresh";
 
 test.use({ reducedMotion: "no-preference" });
 
-test("the library has a working symbol for every topic type", async ({
-  page,
-}) => {
+test("the library draws every topic", async ({ page }) => {
   await withAccountRefresh(page, () => page.goto("/"));
   await page.getByRole("button", { name: "Library" }).click();
-  const icons = page.getByRole("dialog").locator(".kind-icon");
+  const icons = page.getByRole("dialog").locator(".topic-glyph");
   await expect(icons.first()).toBeVisible();
   const rendered = await icons.evaluateAll((nodes) =>
     nodes.flatMap((node) => {
-      const shape = node.querySelector("use");
-      if (!shape) return [];
-      const { width, height } = shape.getBBox();
-      return width > 0 && height > 0 ? [node.getAttribute("data-artwork")] : [];
+      const { width, height } = (node as SVGSVGElement).getBBox();
+      return width > 0 && height > 0 ? [node.getAttribute("data-glyph")] : [];
     }),
   );
-  expect(new Set(rendered)).toEqual(
-    new Set(Object.values(entries).map((entry) => entry.kind)),
-  );
+  expect(new Set(rendered)).toEqual(new Set(Object.keys(entries)));
 });
 
 test("topic icons follow keyboard selection while commentary stays optional", async ({
@@ -33,16 +27,17 @@ test("topic icons follow keyboard selection while commentary stays optional", as
   );
   const grid = page.getByRole("region", { name: "Journey overview" });
   const selected = grid.locator("[aria-current] .kind-icon");
-  await expect(selected).toHaveAttribute("data-artwork", "Structure");
+  const glyph = selected.locator(".topic-glyph");
+  await expect(glyph).toHaveAttribute("data-glyph", "fab-fc");
   const button = grid.getByRole("button", { name: /Fc receptor/ });
   await button.press("Enter");
-  await expect(selected).toHaveAttribute("data-artwork", "Receptor");
+  await expect(glyph).toHaveAttribute("data-glyph", "fc-receptor");
   await expect(selected).not.toHaveCSS("animation-name", "none");
   await expect(button).toBeFocused();
   await expect(page.getByRole("figure")).toContainText("other end");
   await page.getByRole("button", { name: "Cast commentary" }).click();
   await page.getByRole("button", { name: "Next step" }).click();
-  await expect(selected).toHaveAttribute("data-artwork", "Interaction");
+  await expect(glyph).toHaveAttribute("data-glyph", "adcp");
   await expect(page.getByRole("figure")).toHaveCount(0);
   await expect(page.getByText(entries.adcp!.description)).toBeVisible();
 });

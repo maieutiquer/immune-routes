@@ -1,31 +1,111 @@
+.topic-glyph {
+  flex: none;
+  overflow: visible;
+}
 .wn {
   /* The viewport clips the path from a zoomed node outside the reset SVG. */
   overflow: visible;
   font-family: var(--font-title);
 }
-.wn-exit {
+.wn-exit,
+.map-exit,
+.map-flight {
   pointer-events: none;
+}
+.map-flight :is(text, .wn-badge) {
+  display: none;
 }
 .wn [role="button"] {
   cursor: pointer;
   outline: none;
 }
-.wn-node[aria-current] .wn-halo {
-  filter: drop-shadow(0 0 14px currentColor);
+.wn-compact {
+  display: none;
 }
-.wn-node:is(:hover, :focus-visible) .wn-halo,
-.wn .wn-link:is(:hover, :focus-visible) rect {
+.wn-node:is(:hover, :focus-visible, [data-lit]) .wn-halo,
+.wn-link:is(:hover, :focus-visible) .wn-phrase {
   fill: #233e51;
   fill-opacity: 1;
   stroke: white;
   stroke-width: 3;
   stroke-opacity: 1;
 }
-.wn-link:is(:hover, :focus-visible) path:not(:first-of-type) {
-  filter: drop-shadow(0 0 4px currentColor);
+.wn-link:is(:hover, :focus-visible) .wn-line {
+  stroke-opacity: 1;
+  stroke-width: 4;
+}
+.wn-node[data-lit] .wn-track {
+  opacity: 1;
+  stroke-width: 5;
 }
 .wn-signal {
   opacity: 0;
+}
+/* Point at a link, or at a topic in the list beside the diagram, and the rest
+   steps back. A tap keeps its hover on touch screens, so use the press there. */
+.wn-stage:has(.wn-link:is(:active, :focus-visible))
+  .wn-connections
+  > g:not(:has(.wn-link:is(:active, :focus-visible))),
+.wn-stage:has(
+    .wn-connections > g:not(:first-child) > .wn-link:is(:active, :focus-visible)
+  )
+  > .wn-node[data-emphasis="Previous"],
+.wn-stage:has([data-lit]) .wn-node:not([data-lit], [aria-current]) {
+  opacity: 0.35;
+}
+@media (hover: hover) {
+  .wn-stage:has(.wn-link:hover) .wn-connections > g:not(:has(.wn-link:hover)),
+  .wn-stage:has(.wn-connections > g:not(:first-child) > .wn-link:hover)
+    > .wn-node[data-emphasis="Previous"] {
+    opacity: 0.35;
+  }
+}
+/* The viewport is the container. A phone, or half of one in landscape, gets
+   larger text and a layout that keeps it clear of the links. */
+@container (max-width: 520px) {
+  .diagram:has(> .wn[role="group"]) {
+    aspect-ratio: 1.3;
+    width: min(100cqw, 130cqh);
+  }
+  .diagram[data-closeup="true"]:has(> .wn[role="group"]) {
+    scale: 1.06;
+  }
+  .wn-wide {
+    display: none;
+  }
+  .wn-compact {
+    display: inline;
+  }
+  .wn-body {
+    transform: scale(0.62);
+  }
+  .wn-node[aria-current] .wn-body {
+    transform: scale(0.58);
+  }
+  .wn-node[aria-current] text.wn-compact {
+    text-anchor: start;
+  }
+  .wn-node[data-at="centre"] {
+    transform: translate(420px, 280px);
+  }
+  .wn-node[data-at="tl"] {
+    transform: translate(201px, 108px);
+  }
+  .wn-node[data-at="tc"] {
+    transform: translate(420px, 108px);
+  }
+  .wn-node[data-at="tr"] {
+    transform: translate(639px, 108px);
+  }
+  .wn-node[data-at="bl"] {
+    transform: translate(201px, 452px);
+  }
+  .wn-node[data-at="bc"] {
+    transform: translate(420px, 452px);
+  }
+  .wn-node[data-at="br"] {
+    transform: translate(639px, 452px);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .wn-stage {
@@ -34,11 +114,22 @@
   .wn-glyph {
     transition: transform 0.26s var(--spring);
   }
-  .wn-node:is(:hover, :focus-visible) .wn-glyph {
+  .wn-node:is(:hover, :focus-visible, [data-lit]) .wn-glyph {
     transform: scale(1.055);
+  }
+  .wn-node:active .wn-glyph {
+    transform: scale(0.95);
+    transition-duration: 70ms;
+  }
+  .wn-connections > g,
+  .wn-stage > .wn-node {
+    transition: opacity 0.16s;
   }
   .wn-node[aria-current] .wn-track {
     animation: wn-orbit 24s linear infinite;
+  }
+  .wn-node[aria-current] .wn-glow {
+    animation: wn-breathe 4.5s ease-in-out infinite;
   }
   .wn-node[aria-current] .wn-glyph {
     animation: wn-beat 2.1s 2 ease-in-out;
@@ -58,6 +149,11 @@
 @keyframes wn-orbit {
   from {
     transform: rotate(-360deg);
+  }
+}
+@keyframes wn-breathe {
+  50% {
+    opacity: 0.22;
   }
 }
 @keyframes wn-beat {
