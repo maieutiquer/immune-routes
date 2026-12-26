@@ -598,7 +598,12 @@ function Viewport({
     y: number;
     sequence: number;
   } | null>(null);
-  const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const press = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    origin: typeof camera;
+  } | null>(null);
   const moved = useRef(false);
   const preview = useRef(0);
   useEffect(() => () => clearTimeout(preview.current), []);
@@ -637,30 +642,32 @@ function Viewport({
     return () => box.removeEventListener("touchend", release);
   }, [overview, zoomed, viewport, inspect]);
   function move(e: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.pointerId !== e.pointerId) return;
+    const start = press.current;
+    if (start?.pointerId !== e.pointerId) return;
     if (!(e.buttons & 1)) return stop(e);
-    const x = e.clientX - drag.current.x;
-    const y = e.clientY - drag.current.y;
-    if (
-      !moved.current &&
-      Math.hypot(x - (camera?.x ?? 0), y - (camera?.y ?? 0)) < 5
-    )
-      return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
     if (!moved.current) {
+      if (Math.hypot(dx, dy) < 5) return;
       clearTimeout(preview.current);
       if (overview && highlight) hover("");
+      // A swipe at fit cancels the preview but stays native.
+      if (!start.origin) {
+        press.current = null;
+        return;
+      }
       moved.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    pan(x, y, true);
+    if (start.origin) pan(start.origin.x + dx, start.origin.y + dy, true);
   }
   function stop(e: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.pointerId !== e.pointerId) return;
-    drag.current = null;
+    if (press.current?.pointerId !== e.pointerId) return;
+    clearTimeout(preview.current);
+    press.current = null;
     finish();
   }
   function lift(e: PointerEvent<HTMLDivElement>) {
-    clearTimeout(preview.current);
     stop(e);
     if (overview && e.pointerType === "touch") hover("");
   }
@@ -718,19 +725,23 @@ function Viewport({
               }, 180);
             } else hover("");
           }
-          // Delay capture until a real drag. A tap still reaches the drawing.
           moved.current = !e.isPrimary;
           if (!e.isPrimary) {
-            if (drag.current) finish();
-            drag.current = null;
+            if (press.current) finish();
+            press.current = null;
             return;
           }
-          if (!camera || camera.zoom <= 100 || e.button !== 0) return;
-          drag.current = {
-            pointerId: e.pointerId,
-            x: e.clientX - camera.x,
-            y: e.clientY - camera.y,
-          };
+          if (e.button !== 0) return;
+          // A wheel gesture can still be waiting for its last frame.
+          const latest = finish();
+          const origin = latest && latest.zoom > 100 ? latest : undefined;
+          if (origin || (overview && e.pointerType === "touch"))
+            press.current = {
+              pointerId: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              origin,
+            };
         }}
         onPointerMove={move}
         onPointerUp={lift}

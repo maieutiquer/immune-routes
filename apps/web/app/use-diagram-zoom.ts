@@ -30,7 +30,7 @@ export function useDiagramZoom(initial: number, max: number) {
   const finish = useCallback(() => {
     clearTimeout(wheelEnd.current);
     const art = diagram.current!;
-    if (!live.current || !art.hasAttribute("data-moving")) return;
+    if (!live.current || !art.hasAttribute("data-moving")) return live.current;
     if (frame.current) {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
@@ -38,6 +38,7 @@ export function useDiagramZoom(initial: number, max: number) {
     }
     art.removeAttribute("data-moving");
     setCamera(live.current);
+    return live.current;
   }, []);
 
   const update = useCallback(
@@ -84,6 +85,13 @@ export function useDiagramZoom(initial: number, max: number) {
     );
   }
 
+  // Selecting a topic in the same lesson can change the default zoom
+  // without replacing the viewport. Keep any gesture in progress.
+  const origin = useRef({ x: 0, y: 0, zoom: initial });
+  useLayoutEffect(() => {
+    origin.current.zoom = initial;
+  }, [initial]);
+
   useLayoutEffect(() => {
     const box = viewport.current!;
     const art = diagram.current!;
@@ -102,12 +110,11 @@ export function useDiagramZoom(initial: number, max: number) {
         update(last, art.hasAttribute("data-moving") ? "move" : "step");
     });
     observer.observe(art);
-    const origin = { x: 0, y: 0, zoom: initial };
     function transform(from: Point, to: Point, factor: number) {
       const { width, height, left, top } = box.getBoundingClientRect();
       const cx = left + width / 2,
         cy = top + height / 2;
-      const old = live.current ?? origin;
+      const old = live.current ?? origin.current;
       const zoom = Math.max(75, Math.min(max, old.zoom * factor));
       const ratio = zoom / old.zoom;
       update(
@@ -149,40 +156,34 @@ export function useDiagramZoom(initial: number, max: number) {
       };
     }
     let pinch: ReturnType<typeof touches>;
-    function reset(event: TouchEvent) {
+    function touch(event: TouchEvent) {
       const next = touches(event.touches);
       if (pinch && !next) finish();
-      pinch = next;
-      if (pinch) {
+      if (next) {
         clearTimeout(wheelEnd.current);
         if (event.cancelable) event.preventDefault();
-      }
-    }
-    function move(event: TouchEvent) {
-      const next = touches(event.touches);
-      if (pinch && next) {
-        if (event.cancelable) event.preventDefault();
-        transform(pinch, next, next.distance / pinch.distance);
+        if (pinch && event.type === "touchmove")
+          transform(pinch, next, next.distance / pinch.distance);
       }
       pinch = next;
     }
     box.addEventListener("wheel", wheel, { passive: false });
-    box.addEventListener("touchstart", reset, { passive: false });
-    box.addEventListener("touchmove", move, { passive: false });
-    box.addEventListener("touchend", reset);
-    box.addEventListener("touchcancel", reset);
+    box.addEventListener("touchstart", touch, { passive: false });
+    box.addEventListener("touchmove", touch, { passive: false });
+    box.addEventListener("touchend", touch);
+    box.addEventListener("touchcancel", touch);
     return () => {
       clearTimeout(wheelEnd.current);
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       observer.disconnect();
       box.removeEventListener("wheel", wheel);
-      box.removeEventListener("touchstart", reset);
-      box.removeEventListener("touchmove", move);
-      box.removeEventListener("touchend", reset);
-      box.removeEventListener("touchcancel", reset);
+      box.removeEventListener("touchstart", touch);
+      box.removeEventListener("touchmove", touch);
+      box.removeEventListener("touchend", touch);
+      box.removeEventListener("touchcancel", touch);
     };
-  }, [initial, max, finish, update]);
+  }, [max, finish, update]);
   return {
     viewport,
     diagram,
