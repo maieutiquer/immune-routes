@@ -41,6 +41,7 @@
       "cache": false,
       "passThroughEnv": [
         "CI",
+        "GITHUB_EVENT_NAME",
         "PLAYWRIGHT_BROWSERS_PATH",
         "CONTAINER_PORT",
         "DATABASE_URL",

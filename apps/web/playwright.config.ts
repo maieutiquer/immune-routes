@@ -14,6 +14,10 @@ const port =
 const baseURL = "http://localhost:" + port;
 
 const commentaryOff = process.env.COMMENTARY_ENABLED === "false";
+const parallelCI = !!process.env.CI && !commentaryOff;
+const chrome = { channel: "chrome", viewport: { width: 1280, height: 720 } };
+const accounts = ["**/account.spec.ts", "**/passkey.spec.ts"];
+const retries = process.env.GITHUB_EVENT_NAME === "pull_request" ? 1 : 2;
 
 export default defineConfig({
   testDir: "./tests",
@@ -21,19 +25,31 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   failOnFlakyTests: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : 2,
+  retries: process.env.CI ? retries : 0,
+  workers: parallelCI ? 3 : process.env.CI ? 1 : 2,
   reporter: "list",
   use: {
     baseURL,
     trace: "retain-on-failure",
   },
   projects: [
+    // Account creation and passkeys share the local network's auth quotas.
+    ...(parallelCI
+      ? [
+          {
+            name: "chrome-accounts",
+            testMatch: accounts,
+            workers: 1,
+            use: chrome,
+          },
+        ]
+      : []),
     {
       name: "chrome",
-      use: { channel: "chrome", viewport: { width: 1280, height: 720 } },
+      testIgnore: parallelCI ? accounts : [],
+      use: chrome,
     },
-    ...(process.env.CI && !commentaryOff
+    ...(parallelCI
       ? [
           {
             name: "firefox",
