@@ -30,7 +30,13 @@ export function inCatalog(change: ProgressChange) {
   );
 }
 
-export async function accountProgress(request: Request, id: string) {
+export async function accountProgress(
+  request: Request,
+  {
+    id,
+    studyProgress,
+  }: { id: string; studyProgress?: string | null | undefined },
+) {
   const { db } = getServices();
   const body =
     request.method === "POST" ? await readAuthBody(request, 1024) : null;
@@ -47,15 +53,20 @@ export async function accountProgress(request: Request, id: string) {
   )
     return reply(null, 400);
 
-  // Compare and retry the small account snapshot if another tab or device
-  // recorded a visit between reading and writing. Never replace a new opt-in.
+  // The session lookup for this request already read the account snapshot.
+  // Compare and retry with a new read if another tab or device recorded a visit
+  // before this one is written. Never replace a new opt-in.
+  let raw = studyProgress ?? null;
   for (let n = 0; n < 3; n++) {
-    const [row] = await db
-      .select({ raw: user.studyProgress })
-      .from(user)
-      .where(eq(user.id, id));
-    if (!row) return reply(null, 401);
-    const current: unknown = row.raw === null ? null : JSON.parse(row.raw);
+    if (n) {
+      const [row] = await db
+        .select({ raw: user.studyProgress })
+        .from(user)
+        .where(eq(user.id, id));
+      if (!row) return reply(null, 401);
+      raw = row.raw;
+    }
+    const current: unknown = raw === null ? null : JSON.parse(raw);
     if (current !== null && !isSavedProgress(current))
       throw new Error("Invalid saved progress");
     if (!body) return reply(current);
@@ -72,7 +83,7 @@ export async function accountProgress(request: Request, id: string) {
       .where(
         and(
           eq(user.id, id),
-          sql`${user.studyProgress} IS NOT DISTINCT FROM ${row.raw}`,
+          sql`${user.studyProgress} IS NOT DISTINCT FROM ${raw}`,
         ),
       )
       .returning({ id: user.id });

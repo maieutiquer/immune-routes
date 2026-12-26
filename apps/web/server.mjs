@@ -1,4 +1,4 @@
-import { writeSync } from "node:fs";
+import { readdirSync, writeSync } from "node:fs";
 import { createServer } from "node:http";
 
 import { createRequestHandler } from "@react-router/express";
@@ -78,6 +78,23 @@ app.use(
     },
   }),
 );
+// The build stores Brotli and gzip copies beside scripts and stylesheets.
+// Anything without a copy continues to the original file.
+const assets = new Set(readdirSync("build/client/assets"));
+app.use("/assets", (req, res, next) => {
+  const name = req.path.slice(1);
+  const reading = req.method === "GET" || req.method === "HEAD";
+  if (reading && /\.(js|css)$/.test(name) && assets.has(name + ".br")) {
+    res.vary("Accept-Encoding");
+    const encoding = req.acceptsEncodings("br") || req.acceptsEncodings("gzip");
+    if (encoding) {
+      res.type(name.endsWith(".js") ? "js" : "css");
+      res.set("Content-Encoding", encoding);
+      req.url = "/" + name + (encoding === "br" ? ".br" : ".gz");
+    }
+  }
+  next();
+});
 app.use(
   "/assets",
   express.static("build/client/assets", {
@@ -86,7 +103,8 @@ app.use(
     redirect: false,
   }),
 );
-app.use(express.static("build/client", { redirect: false }));
+// Icons and notices keep their names between releases.
+app.use(express.static("build/client", { maxAge: "1h", redirect: false }));
 // Once it finds a file, serve-static forwards failed preconditions and
 // unsatisfiable ranges as errors. Preserve the status and Content-Range.
 /** @type {import("express").ErrorRequestHandler} */
@@ -95,6 +113,7 @@ const staticError = (error, _req, res, next) => {
     !res.headersSent &&
     (error.statusCode === 412 || error.statusCode === 416)
   ) {
+    res.removeHeader("Content-Encoding");
     res.set("Cache-Control", "no-store").status(error.statusCode).end();
     return;
   }

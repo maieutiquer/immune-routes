@@ -21,7 +21,7 @@ async function account(request: Request, save: boolean) {
         ? reply(null, 401)
         : reply({ user: null, place: null, ...methods });
     const { id, name, email, savedPlace, commentary } = session.user;
-    if (progress) return await accountProgress(request, id);
+    if (progress) return await accountProgress(request, session.user);
     const data = {
       user: { name, email, commentary: commentary ?? true },
       sessionTag: session.sessionTag,
