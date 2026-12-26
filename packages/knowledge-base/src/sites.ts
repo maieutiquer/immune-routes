@@ -113,7 +113,7 @@ export const sites = [
   place(
     "thymus",
     "Thymus",
-    "One thymic lobule in section. A densely populated outer cortex surrounds the medulla.",
+    "One thymic lobule in section. A densely populated outer cortex surrounds the medulla. Thymocytes that react strongly to self can be deleted in either region.",
     ["C-016", "C-440", "C-442", "C-444"],
     [
       ["Thymus", 316, 160, ["thymus"]],
@@ -240,8 +240,8 @@ export const sites = [
   place(
     "airway",
     "Airway",
-    "Cilia at the surface of an airway move mucus. Epithelial cells also respond to damage and viral infection.",
-    ["C-101", "C-123", "C-124", "C-405", "C-406"],
+    "Cilia at the surface of an airway move mucus. Epithelial cells also respond to damage and viral infection. Cytotoxic T cells can kill infected cells here.",
+    ["C-101", "C-123", "C-124", "C-204", "C-405", "C-406", "C-717"],
     [
       ["Mucus", 302, 173, ["mucus"]],
       ["Cilia", 508, 200, ["epithelium"]],
@@ -251,6 +251,7 @@ export const sites = [
         314,
         ["antiviral-state", "interferons", "il-33"],
       ],
+      ["T cell", 562, 337, ["cd8", "cell-mediated"]],
       ["Local defences", 503, 369, ["ilc2"]],
     ],
   ),
@@ -491,6 +492,15 @@ export const siteClaims: Record<string, Claim> = {
     text: "Inflamed islets in type 1 diabetes can contain T cells, B cells and macrophages. Cytotoxic T cells can kill insulin-producing beta cells.",
     limit:
       "The cells are an illustrative sample. Infiltration varies between islets and the picture does not represent every autoimmune condition.",
+  },
+  "C-717": {
+    source: "Hufford et al. · Journal of Experimental Medicine (2011)",
+    url: "https://rupress.org/jem/article/208/1/167/40771/Antiviral-CD8-T-cell-effector-activities-in-situ",
+    locator:
+      "Abstract, findings on influenza-infected respiratory epithelial cells",
+    text: "In mice with influenza, infected respiratory epithelial cells triggered killing by cytotoxic CD8 T cells.",
+    limit:
+      "This is a mouse study of one infection. The marker indicates tissue beside the airway lining, not an observed cell contact.",
   },
   "C-715": {
     source:

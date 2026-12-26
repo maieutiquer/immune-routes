@@ -1,19 +1,14 @@
-import { claims, entries, studies } from "@repo/knowledge-base";
-import { mechanismClaims, mechanisms } from "@repo/knowledge-base/mechanisms";
-import { edges, networkClaims } from "@repo/knowledge-base/network";
-import { siteClaims, sites } from "@repo/knowledge-base/sites";
+import { entries, studies } from "@repo/knowledge-base";
+import { mechanisms } from "@repo/knowledge-base/mechanisms";
+import { edges } from "@repo/knowledge-base/network";
+import { predictions } from "@repo/knowledge-base/predictions";
+import { sites } from "@repo/knowledge-base/sites";
 
 import { requiredItem } from "./catalog.ts";
+import { allClaims } from "./claims.ts";
 import { diagramClaims, visualFor } from "./explore.ts";
 import { readState, steps } from "./journey.ts";
 import { linkedQuiz } from "./quiz.server.ts";
-
-export const allClaims = {
-  ...claims,
-  ...networkClaims,
-  ...siteClaims,
-  ...mechanismClaims,
-};
 
 const topic = (id: string) => requiredItem(entries, id);
 
@@ -62,6 +57,15 @@ export function evidenceIndex() {
       category: "Topics" as const,
       id,
       ...entry,
+      // A guess belongs to its topic and brings its own source.
+      claims: [
+        ...new Set([
+          ...entry.claims,
+          ...predictions.flatMap((item) =>
+            item.topic === id ? item.claims : [],
+          ),
+        ]),
+      ],
       href: "/?map=focus&topic=" + id,
     })),
     ...quizzes.map(({ id, title, quiz, href }) => ({

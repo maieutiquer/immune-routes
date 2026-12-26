@@ -18,6 +18,8 @@ Each module contains the topics, questions and evidence for its journeys. Open *
 | [Antibody partners and complement control](./src/effectors.ts) | Fc receptors on phagocytes and NK cells, C3 convertases and host protection | [IgG structure](https://www.ncbi.nlm.nih.gov/sites/books/NBK27144/), [Fc receptors](https://www.ncbi.nlm.nih.gov/sites/books/NBK27171/), [CD59 structures](https://pmc.ncbi.nlm.nih.gov/articles/PMC9935631/) |
 | [Regulation and disease](./src/regulation.ts) | Tolerance, autoimmunity, resolution, hypersensitivity, immunodeficiency, transplantation and tumour immunity | [Regulatory T cells](https://www.immunology.org/public-information/bitesized-immunology/cells/regulatory-t-cells-tregs), [transplant immunology](https://www.immunology.org/policy-and-public-affairs/briefings-and-position-statements/transplant-immunology), [NCI on tumour immunity](https://www.cancer.gov/about-cancer/treatment/types/immunotherapy) |
 
+[Predictions](./src/predictions.ts) hold short guesses with their own sources. Each reveal states the species when a result comes from mice.
+
 The atlas introduces selected mechanisms in human and mammalian immunology. It omits many subtypes, signalling pathways and clinical variants. Related topics suggest further reading. The steps group concepts for learning and can describe alternatives or parallel processes. For example, the three complement pathways are different ways to initiate a response.
 
 ## Reading the diagrams

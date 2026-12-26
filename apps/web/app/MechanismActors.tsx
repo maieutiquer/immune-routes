@@ -1207,7 +1207,7 @@ export function MechanismActor({ topic }: { topic: string }) {
     case "tfh":
       return <Signal message="IL-21" />;
     case "cd40":
-      return <Contact label="CD40L + CD40" />;
+      return <Contact left={lilac} right={mint} label="CD40L + CD40" />;
     case "germinal-centre":
       return (
         <>

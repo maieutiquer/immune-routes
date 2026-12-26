@@ -11,9 +11,9 @@ import {
   steps,
   type View,
 } from "../app/journey.ts";
-import { marginLines, quizLines } from "../app/margins.ts";
+import { finishLines, marginLines, quizLines } from "../app/margins.ts";
 
-await test("each topic and quiz has exactly one non-empty Atlas line", () => {
+await test("each topic, quiz and finished journey has exactly one non-empty Atlas line", () => {
   function checkLines(lines: [string, string][], ids: string[]) {
     const missing = new Set(ids);
     for (const [id, line] of lines) {
@@ -26,7 +26,9 @@ await test("each topic and quiz has exactly one non-empty Atlas line", () => {
     assert.deepEqual([...missing], [], "Missing Atlas lines");
   }
   checkLines(marginLines, Object.keys(entries));
-  checkLines(quizLines, ["linked", ...studies.map((study) => study.id)]);
+  const journeys = ["linked", ...studies.map((study) => study.id)];
+  checkLines(quizLines, journeys);
+  checkLines(Object.entries(finishLines), journeys);
   for (const step of steps.slice(0, -1)) assert.ok(step.speaker);
 });
 

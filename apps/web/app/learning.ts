@@ -8,9 +8,28 @@ export type ReadingList = {
 };
 type Revision = { introduced: number; revised: number; note: string };
 
+function revised(note: string): Revision {
+  return { introduced: 1, revised: 2, note };
+}
+
 // Version one is the existing catalog. Only editorial changes increment the
 // catalog version. Keep older introduction numbers when revising an item.
-export const revisions: Readonly<Record<string, Revision>> = {};
+export const revisions: Readonly<Record<string, Revision>> = {
+  bcell: revised("Covers B cells beyond a single lesson"),
+  tcell: revised("Covers partners other than B cells"),
+  antigen: revised("Explains the word antigen"),
+  bcr: revised("Describes the receptor as a surface antibody"),
+  peptide: revised("Covers peptides on MHC I and MHC II"),
+  mhc: revised("Names other cells that display MHC II"),
+  tcr: revised("Includes targets that aren’t peptides"),
+  capture: revised("Includes protein held on another cell"),
+  processing: revised("Covers cells other than B cells"),
+  recognition: revised("Covers T cells in general"),
+  priming: revised("Describes priming in general"),
+  ilc1: revised("Corrects the name and the signals involved"),
+  neutrophil: revised("Adds the link with pus"),
+  "acute-phase": revised("Adds the link with fever"),
+};
 
 export function discovery(
   id: string,

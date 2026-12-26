@@ -42,9 +42,9 @@ export const innateRoutes: StudyRoute[] = [
     quiz: {
       prompt: "How can the liver respond to cytokines from an inflamed tissue?",
       options: [
-        "Release more C-reactive protein into the blood",
-        "Sweep out bacteria with cilia",
-        "Roll along a blood vessel wall",
+        "Release more C-reactive protein",
+        "Sweep out bacteria with beating cilia",
+        "Roll along the wall of a blood vessel",
       ],
       answer: 0,
       topic: "acute-phase",
@@ -74,9 +74,9 @@ export const innateRoutes: StudyRoute[] = [
     quiz: {
       prompt: "What guides a neutrophil through tissue towards an infection?",
       options: [
-        "A pore in a bacterial membrane",
-        "Enzymes inside a phagosome",
-        "A rising concentration of a chemokine it can detect",
+        "A pore in the membrane of a bacterium",
+        "Digestive enzymes inside a phagosome",
+        "A rising concentration of a chemokine",
       ],
       answer: 2,
       topic: "chemokines",
@@ -124,7 +124,7 @@ export const innateRoutes: StudyRoute[] = [
       prompt:
         "A target cell stops displaying the form of MHC I that an inhibitory NK receptor recognises. What changes?",
       options: [
-        "The NK cell loses the inhibitory signal from that interaction.",
+        "The NK cell loses one inhibitory signal.",
         "The NK cell must kill the cell immediately.",
         "The NK cell loses all its activating signals.",
       ],
@@ -158,7 +158,13 @@ export const innateEntries: Record<string, Entry> = {
     description:
       "In the airways, mucus traps inhaled particles and microbes. Tiny beating projections called cilia sweep this layer towards the throat.",
     claims: ["C-101"],
-    aliases: ["Mucociliary clearance", "Airway", "Respiratory tract"],
+    aliases: [
+      "Mucociliary clearance",
+      "Airway",
+      "Respiratory tract",
+      "Phlegm",
+      "Snot",
+    ],
   },
   defensins: {
     title: "Defensins",
@@ -177,6 +183,8 @@ export const innateEntries: Record<string, Entry> = {
     aliases: [
       "Commensals",
       "Gut flora",
+      "Gut bacteria",
+      "Friendly bacteria",
       "Microbiome",
       "Colonisation resistance",
       "Colonization resistance",
@@ -198,6 +206,7 @@ export const innateEntries: Record<string, Entry> = {
     claims: ["C-105"],
     aliases: [
       "Pattern recognition receptor",
+      "Bacterial molecules",
       "PRR",
       "PAMP",
       "Toll-like receptor",
@@ -233,15 +242,17 @@ export const innateEntries: Record<string, Entry> = {
       "Vasodilation",
       "Vascular permeability",
       "Oedema",
+      "Swelling",
+      "Redness",
     ],
   },
   "acute-phase": {
     title: "Acute-phase response",
     kind: "Process",
     description:
-      "Signals from inflamed tissue can reach distant organs. In response to cytokines such as IL-6, the liver can release more C-reactive protein (CRP) into the blood. CRP bound to some bacteria can activate complement.",
-    claims: ["C-109"],
-    aliases: ["Liver", "IL-6", "C-reactive protein", "CRP"],
+      "Signals from inflamed tissue can reach distant organs. Cytokines such as IL-6 can help bring on a fever and prompt the liver to release more C-reactive protein (CRP) into the blood. CRP bound to some bacteria can activate complement.",
+    claims: ["C-109", "C-128"],
+    aliases: ["Liver", "IL-6", "C-reactive protein", "CRP", "Fever"],
   },
   chemokines: {
     title: "Chemokines",
@@ -270,16 +281,16 @@ export const innateEntries: Record<string, Entry> = {
     title: "Neutrophil",
     kind: "Cell",
     description:
-      "Neutrophils are often among the first white blood cells to arrive from the blood at a bacterial infection. They can engulf bacteria and use reactive oxygen compounds to help kill them.",
-    claims: ["C-112"],
-    aliases: ["PMN", "Neutrophil granulocyte", "Respiratory burst"],
+      "Neutrophils are often among the first white blood cells to arrive from the blood at a bacterial infection. They can engulf bacteria and use reactive oxygen compounds to help kill them. Pus is made up largely of neutrophils.",
+    claims: ["C-112", "C-129"],
+    aliases: ["PMN", "Neutrophil granulocyte", "Respiratory burst", "Pus"],
   },
   monocyte: {
     title: "Monocyte",
     kind: "Cell",
     description:
       "Monocytes circulate in blood and can enter inflamed tissues. Some develop into macrophages. Other macrophages descend from cells that settled in tissues before birth and can renew themselves locally.",
-    claims: ["C-113"],
+    claims: ["C-113", "C-127"],
     aliases: ["Monocyte-derived macrophage"],
   },
   phagocytosis: {
@@ -351,6 +362,7 @@ export const innateEntries: Record<string, Entry> = {
       "IFN-β",
       "IFNAR",
       "Type 1 interferon",
+      "Viral infection",
     ],
   },
   "antiviral-state": {
@@ -361,6 +373,7 @@ export const innateEntries: Record<string, Entry> = {
     claims: ["C-124"],
     aliases: [
       "Interferon-stimulated genes",
+      "Virus defence",
       "ISGs",
       "Type III interferons",
       "IFN-lambda",
@@ -519,13 +532,38 @@ export const innateClaims: Record<string, Claim> = {
       "The mix of arriving cells varies. Neutrophils also have defences that do not depend on these compounds.",
   },
   "C-113": {
-    source: "Medrano-Bosch et al. · Frontiers in Immunology (2023)",
-    url: "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2023.1196033/full",
+    source: "Italiani and Boraschi · Frontiers in Immunology (2014)",
+    url: "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00514/full",
     locator:
-      "§1, opening discussion of monocyte recruitment and macrophage origins",
-    text: "Recruited blood monocytes can give rise to macrophages. Some resident macrophage populations originate before birth and maintain themselves by local division.",
+      "Macrophages, sections on embryonic origin versus monocyte derivation and on self-renewal of tissue-resident macrophages",
+    text: "Some resident macrophage populations settle in tissues before birth and maintain themselves by local division. Recruited blood monocytes can also become macrophages, especially during inflammation.",
     limit:
-      "The review discusses mice and humans. The relative contribution of each source varies with tissue and inflammatory state.",
+      "The review draws mainly on mouse studies. The relative contribution of each source varies with tissue and inflammatory state.",
+  },
+  "C-127": {
+    source: "Coillard and Segura · Frontiers in Immunology (2019)",
+    url: "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2019.01907/full",
+    locator:
+      "Conclusion on differentiation in vivo, and the discussion of transplant studies and self-maintaining resident macrophages",
+    text: "Human monocytes can enter tissues and develop into macrophages or dendritic cells.",
+    limit:
+      "Much of the human evidence is indirect. It includes the origin of cells found in tissues after transplantation.",
+  },
+  "C-128": {
+    source: "Evans, Repasky and Fisher · Nature Reviews Immunology (2015)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/25976513/",
+    locator: "Abstract, sentences on fever and the pyrogenic cytokine IL-6",
+    text: "Fever is a common response to infection. The cytokine IL-6 takes part in bringing it on.",
+    limit:
+      "Only the abstract was used. IL-6 is one of several signals, and fever can have causes other than infection.",
+  },
+  "C-129": {
+    source: "Eberl and Davey · British Society for Immunology, Neutrophils",
+    url: "https://www.immunology.org/public-information/bitesized-immunology/cells/neutrophils",
+    locator: "Opening paragraph, on neutrophils at sites of acute inflammation",
+    text: "Neutrophils are the major constituent of pus.",
+    limit:
+      "Pus also contains fluid, tissue debris and often microbes. Its presence alone does not identify a cause.",
   },
   "C-114": {
     source: janeway,

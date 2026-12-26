@@ -1,0 +1,1 @@
+B cells, helper T cells, MHC II, T-cell receptors and related topics now explain their general role before the lesson example. Type 1 innate lymphoid cells, lymph valves and the CD40 drawing are corrected.

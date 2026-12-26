@@ -16,7 +16,7 @@ export const linkedQuiz = {
   summary:
     "The protein links the two cells’ responses. They can recognise different parts of it and still cooperate.",
   feedbackClaims: ["C-004"],
-  next: "follicle-selection",
+  next: "presentation",
 } as const;
 
 export function gradeQuiz(answer: string | null) {

@@ -18,8 +18,8 @@ export const adaptiveRoutes: StudyRoute[] = [
         "What makes a dendritic cell’s presentation of a peptide on MHC I an example of cross-presentation?",
       options: [
         "The peptide comes from a protein made by the dendritic cell.",
-        "The dendritic cell is in a lymph node.",
-        "The peptide comes from material the cell took up from outside.",
+        "The dendritic cell shows the peptide in a lymph node.",
+        "The peptide comes from material taken up from outside.",
       ],
       answer: 2,
       topic: "cross-presentation",
@@ -72,7 +72,7 @@ export const adaptiveRoutes: StudyRoute[] = [
         "What explains a rise in average binding strength in a germinal centre?",
       options: [
         "Every mutation makes binding tighter.",
-        "B cells with tighter binding can gain a survival advantage.",
+        "B cells with tighter binding can survive better.",
         "Switching antibody class always increases binding strength.",
       ],
       answer: 1,
@@ -281,6 +281,7 @@ export const adaptiveEntries: Record<string, Entry> = {
       "Neutralisation",
       "Neutralization",
       "Antibody classes",
+      "Antibodies",
       "Isotypes",
     ],
   },
@@ -346,7 +347,16 @@ export const adaptiveEntries: Record<string, Entry> = {
     description:
       "Some vaccines supply an antigen directly. Others supply genetic instructions so cells can make it. Both approaches can build immune memory and prepare the body to respond faster on later exposure.",
     claims: ["C-223"],
-    aliases: ["Vaccine", "Immunisation", "Immunization", "Active immunity"],
+    aliases: [
+      "Vaccine",
+      "Immunisation",
+      "Immunization",
+      "Active immunity",
+      "Jab",
+      "Flu jab",
+      "Flu shot",
+      "Flu vaccine",
+    ],
   },
   booster: {
     title: "Booster dose",

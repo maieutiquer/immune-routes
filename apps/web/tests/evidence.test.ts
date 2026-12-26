@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { claims, entries, studies } from "@repo/knowledge-base";
-import { mechanismClaims, mechanisms } from "@repo/knowledge-base/mechanisms";
-import { edges, networkClaims } from "@repo/knowledge-base/network";
-import { siteClaims, sites } from "@repo/knowledge-base/sites";
+import { mechanisms } from "@repo/knowledge-base/mechanisms";
+import { edges } from "@repo/knowledge-base/network";
+import { predictions } from "@repo/knowledge-base/predictions";
+import { sites } from "@repo/knowledge-base/sites";
 
+import { allClaims } from "../app/claims.ts";
 import { search, searchable } from "../app/evidence-search.ts";
 import { evidenceIndex } from "../app/evidence.server.ts";
 import { diagramClaims, visualFor } from "../app/explore.ts";
@@ -16,21 +18,15 @@ const items = evidenceIndex();
 const index = searchable(items);
 
 await test("the public index covers every source and citation in the current release", () => {
-  const expected = {
-    ...claims,
-    ...networkClaims,
-    ...siteClaims,
-    ...mechanismClaims,
-  };
   const records = items.filter((item) => item.category === "Claims");
   assert.deepEqual(
     Object.fromEntries(records.map((item) => [item.id, item.claim])),
-    expected,
+    allClaims,
   );
   const cited = new Set(
     items.flatMap((item) => ("claims" in item ? item.claims : [])),
   );
-  assert.deepEqual(cited, new Set(Object.keys(expected)));
+  assert.deepEqual(cited, new Set(Object.keys(allClaims)));
   const ids = (category: string) =>
     items.filter((item) => item.category === category).map((item) => item.id);
   assert.deepEqual(ids("Topics"), Object.keys(entries));
@@ -96,7 +92,13 @@ await test("index links resolve to the intended topic, diagram or graded quiz", 
     const visual = visualFor(state, state.topic);
     if (item.category === "Topics") {
       assert.equal(state.topic, item.id);
-      assert.deepEqual(item.claims, entries[item.id]!.claims);
+      const guesses = predictions.filter(({ topic }) => topic === item.id);
+      assert.deepEqual(
+        new Set(item.claims),
+        new Set(
+          [entries[item.id]!, ...guesses].flatMap(({ claims: refs }) => refs),
+        ),
+      );
     } else if (item.category === "Anatomy") {
       assert.equal(visual.kind, "site");
       assert.equal(visual.place.id, item.id);

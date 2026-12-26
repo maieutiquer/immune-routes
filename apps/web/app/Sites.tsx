@@ -519,7 +519,7 @@ function Lymph({ fill }: SceneProps) {
         width={55}
       />
       <path
-        d="M291 144Q290 162 300 177M336 178Q315 173 311 190M492 136Q496 159 482 173M514 188Q492 185 492 168"
+        d="M295 139Q312 156 319 178M279 189Q295 185 313 184M520 178Q506 178 488 181M489 136Q481 155 481 176"
         fill="none"
         stroke="#acecda"
         strokeWidth="5"
@@ -803,6 +803,7 @@ function Lining({
             fill="none"
           />
           <Cell x={503} y={369} r={22} colour={sea} />
+          <Cell x={562} y={337} r={18} colour={violet} />
           {repeat(7, (i) => (
             <circle
               cx={430 + i * 10}

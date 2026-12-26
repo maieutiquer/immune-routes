@@ -8,6 +8,7 @@ import {
   mechanisms,
 } from "../src/mechanisms.ts";
 import { edges, networkClaims } from "../src/network.ts";
+import { predictionClaims, predictions } from "../src/predictions.ts";
 import { siteClaims, siteFor, sites } from "../src/sites.ts";
 import { validateContent } from "../src/validate.ts";
 
@@ -70,18 +71,60 @@ await test("each connection and scene cites registered evidence and every claim 
     ...networkClaims,
     ...siteClaims,
     ...mechanismClaims,
+    ...predictionClaims,
   };
   assert.equal(
     Object.keys(all).length,
-    [claims, networkClaims, siteClaims, mechanismClaims].reduce(
-      (n, c) => n + Object.keys(c).length,
-      0,
-    ),
+    [
+      claims,
+      networkClaims,
+      siteClaims,
+      mechanismClaims,
+      predictionClaims,
+    ].reduce((n, c) => n + Object.keys(c).length, 0),
   );
   assert.deepEqual(
-    validateContent(entries, all, [...edges, ...sites, ...mechanisms]),
+    validateContent(entries, all, [
+      ...edges,
+      ...sites,
+      ...mechanisms,
+      ...predictions,
+    ]),
     [],
   );
+});
+
+await test("killing infected cells opens beside the airway and stays available in autoimmunity", () => {
+  for (const id of ["cd8", "cell-mediated"]) {
+    assert.equal(siteFor(id).id, "airway");
+    const islet = sites.find((site) => site.id === "islet")!;
+    assert.ok(islet.topics.includes(id), id);
+  }
+});
+
+await test("each prediction offers three comparable choices about a known topic", () => {
+  assert.equal(
+    new Set(predictions.map(({ id }) => id)).size,
+    predictions.length,
+  );
+  let longest = 0;
+  for (const { id, topic, prompt, options, answer, reveal } of predictions) {
+    assert.match(id, /^[a-z][a-z0-9-]*$/);
+    assert.ok(Object.hasOwn(entries, topic), id);
+    assert.ok(prompt.trim() && reveal.trim(), id);
+    assert.equal(options.length, 3, id);
+    assert.equal(new Set(options).size, 3, id);
+    assert.ok(
+      options.every((option) => option.trim()),
+      id,
+    );
+    assert.ok(Number.isInteger(answer) && options[answer], id);
+    const lengths = options.map((option) => option.length);
+    assert.ok(Math.max(...lengths) - Math.min(...lengths) <= 12, id);
+    if (options.every((o, i) => i === answer || o.length < lengths[answer]!))
+      longest++;
+  }
+  assert.ok(longest <= predictions.length / 3);
 });
 
 await test("landmarks separate source, transport and target cells", () => {

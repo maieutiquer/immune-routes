@@ -12,7 +12,8 @@
     "./model": "./src/model.ts",
     "./network": "./src/network.ts",
     "./sites": "./src/sites.ts",
-    "./mechanisms": "./src/mechanisms.ts"
+    "./mechanisms": "./src/mechanisms.ts",
+    "./predictions": "./src/predictions.ts"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
