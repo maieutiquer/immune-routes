@@ -11,6 +11,20 @@ On 26 December 2026 the public homepage served [2e76bbb](https://github.com/maie
 
 These samples describe one machine and one interaction. They cannot establish the experience of typical visitors. For comparisons, repeat the same interaction on the same machine and record the serving revision, device settings and median of at least five runs. Track the 75th percentile from field reports separately when available.
 
+## Delivery and startup
+
+Measured on 26 December 2026 with the production server on one Apple silicon Mac, before and after bundling server packages and precompressing assets. Startup and response times are medians. They do not predict Cloud Run timings, where the processor and file system are slower.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Process start to listening | 506 ms | 235 ms |
+| Files loaded at startup | 1,198 | 209 |
+| Homepage scripts and styles, Brotli | 249 kB | 214 kB |
+| Largest script, server time | 3.0 ms | 0.3 ms |
+| Queries to read saved progress | 2 | 1 |
+
+[Vite](../apps/web/vite.config.ts) bundles the authentication, database and icon packages into the server build. A [build hook](../apps/web/react-router.config.ts) writes Brotli and gzip copies of hashed assets. The [container test](../scripts/test-response.mjs) compares each copy with the original. HTML stays `no-store` and is compressed per request because every response has its own nonce.
+
 ## Release and monthly checks
 
 1. After production promotion, check the serving revision at [health](https://www.immuneroutes.org/health), the sitemap line in [robots.txt](https://www.immuneroutes.org/robots.txt) and the response type of the [XML sitemap](https://www.immuneroutes.org/sitemap.xml). Submit that URL in the verified Google and Bing properties. Keep the public Bing ownership tag on the production homepage.

@@ -8,6 +8,14 @@ export default defineConfig(({ command }) => ({
   resolve: { tsconfigPaths: true },
   plugins: [tailwindcss(), reactRouter()],
   build: { license: { fileName: "third-party-notices.json" } },
+  // Bundle these packages so a cold instance opens about 200 files, not 1,200.
+  // The development server keeps loading them from node_modules.
+  ssr: {
+    noExternal:
+      command === "build"
+        ? ["lucide-react", "drizzle-orm", "better-auth", /^@better-auth\//]
+        : [],
+  },
   // Match the exact development origin used by cookies and Google OAuth.
   server: {
     port:

@@ -292,6 +292,8 @@ export function createServices(testMail?: Mail) {
     // The cookie remains the only credential. Bind dialog actions to the
     // session that opened it, even if another tab has since changed the cookie.
     accountSession: async (request: Request, checkTag = true) => {
+      // Without a cookie there is no session to look up.
+      if (!request.headers.has("Cookie")) return null;
       const active = await auth.api.getSession({ headers: request.headers });
       if (!active) return null;
       const sessionTag = createHmac("sha256", secret)
