@@ -1,1 +1,1 @@
-Cells, tissues and molecules now keep moving as you explore the atlas. Watch cilia sweep in waves or a neutrophil follow a signal. Atlas and the cast act out their jokes, too. Turn on reduced motion on your device for still illustrations.
+Cells, tissues and molecules now keep moving as you explore the atlas. Watch cilia sweep in waves or a neutrophil follow a signal. Atlas and the cast act out their jokes, too. You can pause Atlas in the guide and practice, or turn on reduced motion on your device for still illustrations.
