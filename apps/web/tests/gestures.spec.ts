@@ -28,6 +28,44 @@ test("trackpad zoom anchors the topic and leaves its label at reading size", asy
   expect(await node.evaluate((el) => el.matches(":hover"))).toBe(true);
 });
 
+test("a drag starts from the last wheel sample before the readout settles", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/?map=all"));
+  const box = page.locator(".viewport");
+  // Deliver an off-centre zoom immediately before the drag in the same task.
+  await box.evaluate((el) => {
+    el.addEventListener(
+      "pointerdown",
+      () => {
+        const rect = el.getBoundingClientRect();
+        el.dispatchEvent(
+          new WheelEvent("wheel", {
+            ctrlKey: true,
+            cancelable: true,
+            deltaY: -100 * Math.log(2),
+            clientX: rect.left + rect.width / 2 + 40,
+            clientY: rect.top + rect.height / 2,
+          }),
+        );
+      },
+      { once: true, capture: true },
+    );
+  });
+  const diagram = page.locator(".diagram");
+  const rect = (await box.boundingBox())!;
+  const x = rect.x + rect.width / 2,
+    y = rect.y + rect.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y);
+  await page.mouse.up();
+  await expect(page.getByTitle("Reset zoom")).toHaveText("200%");
+  const end = (await diagram.boundingBox())!;
+  expect(Math.abs(end.x + end.width / 2 - x - 20)).toBeLessThan(1.5);
+  await expect(page).toHaveURL("/?map=all");
+});
+
 test("keyboard panning and tabbing follow the magnified drawing", async ({
   page,
 }) => {
@@ -103,6 +141,34 @@ test.describe("touch map", () => {
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(0);
     await expect(page.getByTitle("Reset zoom")).toHaveText("100%");
+  });
+
+  test("a horizontal swipe at fit cancels the pending preview", async ({
+    page,
+  }) => {
+    await withAccountRefresh(page, () => page.goto("/?map=all"));
+    const session = await page.context().newCDPSession(page);
+    const ring = (await page
+      .locator('.map-node[data-inspect="bcell"] .map-halo')
+      .boundingBox())!;
+    const x = ring.x + ring.width / 2,
+      y = ring.y + ring.height / 2;
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y, id: 1 }],
+    });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x + 50, y, id: 1 }],
+    });
+    // Keep the finger down beyond the hold threshold.
+    await page.waitForTimeout(300);
+    await expect(page.locator(".map-label")).toHaveCount(0);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect(page).toHaveURL("/?map=all");
   });
 
   test("a hold previews the topic and a drag suspends only the artwork", async ({
