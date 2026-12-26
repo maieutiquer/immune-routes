@@ -57,7 +57,14 @@ export function evidenceIndex() {
       category: "Topics" as const,
       id,
       ...entry,
-      // A guess belongs to its topic and brings its own source.
+      // A guess belongs to its topic. Show the statement its source supports.
+      guesses: predictions
+        .filter((item) => item.topic === id)
+        .map(({ prompt, reveal, claims: refs }) => ({
+          prompt,
+          reveal,
+          claims: refs,
+        })),
       claims: [
         ...new Set([
           ...entry.claims,

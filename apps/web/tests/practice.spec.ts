@@ -77,7 +77,7 @@ test("a reader plays a round on a phone and gets missed cards back", async ({
   ).toBeFocused();
   const collected = page.locator(".recall-collection a");
   await expect(collected).toHaveCount(6);
-  await expect(page.getByText("Another look")).toHaveCount(cards - 6);
+  await expect(collected.getByText("Another look")).toHaveCount(cards - 6);
   if (cards > 6) await expect(collected.first()).toContainText("Another look");
   await audit(page, "collection");
   await page.getByRole("button", { name: "Play again with new cards" }).click();

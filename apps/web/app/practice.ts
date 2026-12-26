@@ -253,6 +253,15 @@ export function shuffle<T>(items: readonly T[], seed: string): T[] {
   return result;
 }
 
+// Plain words with a space at each end, to compare without a pattern per name.
+function words(text: string) {
+  return ` ${text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .join(" ")} `;
+}
+
 // Prefer neighbours from the same journey and other T cells for a T cell. A
 // reader learns more from comparing relatives than from ruling out a stranger.
 export function optionsFor(
@@ -262,13 +271,14 @@ export function optionsFor(
   seed: string,
 ): string[] {
   const { kind } = catalog[id]!;
-  const visible = clueFor(id, catalog[id]!).join(" ");
+  const visible = words(clueFor(id, catalog[id]!).join(" "));
   const cost = (other: string) =>
     (near.includes(other) || (tcells.has(id) && tcells.has(other)) ? 0 : 1) +
     // A topic named in the clue is no choice at all.
-    ([catalog[other]!.title, ...catalog[other]!.aliases].some((label) =>
-      pattern(label).test(visible),
-    )
+    ([catalog[other]!.title, ...catalog[other]!.aliases].some((label) => {
+      const name = words(label).trimEnd();
+      return ["", "s", "es"].some((end) => visible.includes(name + end + " "));
+    })
       ? 2
       : 0);
   const others = Object.keys(catalog).filter(
@@ -278,8 +288,10 @@ export function optionsFor(
       !confusable.has(id + " " + other),
   );
   const chosen = shuffle(others, seed + id)
-    .sort((a, b) => cost(a) - cost(b))
-    .slice(0, 2);
+    .map((other) => ({ other, cost: cost(other) }))
+    .sort((a, b) => a.cost - b.cost)
+    .slice(0, 2)
+    .map(({ other }) => other);
   return shuffle([id, ...chosen], seed + id + "order");
 }
 

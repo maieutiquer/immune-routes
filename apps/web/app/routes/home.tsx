@@ -391,7 +391,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             path ??
             (next.step || next.map === "all"
               ? []
-              : next.topic && next.topic !== focus && focus && !all
+              : next.topic && next.topic !== focus && !all
                 ? [
                     ...trail.slice(-29),
                     linkState({ ...state, evidence: false }).toString(),
@@ -439,6 +439,9 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   const sceneTopic = focus || "";
   const quizzing = last && !topic && !all;
   const solved = quizzing && outcome.solved;
+  // An open question has no picture to expand. Browser Back can arrive here
+  // from an expanded detour.
+  if (quizzing && !solved && expanded) setExpanded(false);
   const answerTopic = solved ? solved.topic : undefined;
   const solvedId = solved ? solved.journey : undefined;
   if (solvedId && !solvedHere.includes(solvedId))
@@ -479,17 +482,16 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
   }, [focus, reader, record, showingReading]);
-  // Return to the view the reader left, whichever one the detour ended on.
-  const lessonView =
-    trail
-      .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
-      .reverse()
-      .find(
-        (entry) =>
-          !entry.topic &&
-          entry.journey === state.journey &&
-          entry.step === state.step,
-      )?.view ?? "network";
+  // Return to the picture the reader left, wherever the detour ended.
+  const departure = trail
+    .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
+    .reverse()
+    .find(
+      (entry) =>
+        !entry.topic &&
+        entry.journey === state.journey &&
+        entry.step === state.step,
+    );
   const go = (
     n: number,
     route: Study | null | undefined = study,
@@ -519,13 +521,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         ? route === study
           ? !topic || explicitStep
             ? view
-            : lessonView
+            : (departure?.view ?? "network")
           : // The mechanism explains a new topic best. Links without a view
             // keep their original meaning and open the network.
             "mechanism"
         : journeyStep(n).view,
       map: undefined,
-      site: keepSite ? visual.place.id : undefined,
+      site: keepSite
+        ? visual.place.id
+        : route && route === study && topic && !explicitStep
+          ? departure?.site
+          : undefined,
       topic: "",
     });
   };
@@ -849,8 +855,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             {commentary && <AtlasLine>{mapLine}</AtlasLine>}
           </Directory>
         )}
-        {/* An expanded picture must not cost the reader a solved quiz. */}
-        {!all && (!canvasExpanded || quizzing) && (
+        {/* An expanded picture must not cost the reader their attempt. */}
+        {!all && (!canvasExpanded || last) && (
           <Card
             hidden={canvasExpanded}
             as="aside"

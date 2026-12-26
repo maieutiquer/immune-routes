@@ -14,7 +14,12 @@ function words(item: RecordItem) {
         item.claim.url,
       ];
     case "Topics":
-      return [item.description, item.kind, ...item.aliases];
+      return [
+        item.description,
+        item.kind,
+        ...item.aliases,
+        ...item.guesses.flatMap((guess) => [guess.prompt, guess.reveal]),
+      ];
     case "Quizzes":
       return [
         item.prompt,

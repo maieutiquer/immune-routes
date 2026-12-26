@@ -120,7 +120,8 @@ function Game({
   const guess = guesses[number % guesses.length];
   const turn = round.turns[round.at];
   useEffect(() => {
-    if (named) next.current?.focus({ preventScroll: true });
+    // The bar is fixed on a phone. Elsewhere, bring the button into view.
+    if (named) next.current?.focus();
   }, [named]);
   // Each screen starts at the top on a phone.
   useEffect(() => {

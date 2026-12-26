@@ -122,6 +122,15 @@ function Reading({
           Search terms · {item.aliases.join(", ")}
         </div>
       )}
+      {item.category === "Topics" &&
+        item.guesses.map(({ prompt, reveal, claims }) => (
+          <p key={prompt} className="border-l-2 pl-3 text-sm">
+            <a className="text-primary underline" href="/practice">
+              In practice
+            </a>{" "}
+            · {prompt} {reveal} ({claims.join(", ")})
+          </p>
+        ))}
       {item.category === "Quizzes" && (
         <>
           <p>{item.prompt}</p>
