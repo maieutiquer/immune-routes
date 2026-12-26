@@ -39,10 +39,10 @@ test("every map topic is drawn, and opens as the same drawing", async ({
     "bcell",
     "antibody",
     "tcr",
-    "mac",
+    "igm",
     "spleen",
-    "epithelium",
-    "microbiota",
+    "thymus",
+    "marrow",
     "classical",
     "lectin",
     "acute-phase",
@@ -169,4 +169,14 @@ test.describe("touch", () => {
     await page.touchscreen.tap(target!.x, target!.y);
     await expect(page.locator(`[data-focus="${target!.id}"]`)).toBeVisible();
   });
+});
+
+test("a name on the map opens the topic it names", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await withAccountRefresh(page, () => page.goto("/?map=all"));
+  const name = page.locator('.map-names [data-name="bcell"]');
+  const box = (await name.boundingBox())!;
+  // The far end of this name covers the B-cell receptor.
+  await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+  await expect(page.locator('.wn [data-focus="bcell"]')).toBeVisible();
 });

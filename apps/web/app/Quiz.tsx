@@ -105,7 +105,8 @@ export function Quiz({
     fetcher.data;
   const idle = fetcher.state === "idle";
   const journey = study?.id ?? "linked";
-  useEffect(() => {
+  // Before the next paint, so that a quick Enter finds the button ready.
+  useLayoutEffect(() => {
     report(
       result && result.correct
         ? { solved: { journey, next: result.next, topic: result.review } }
@@ -116,7 +117,7 @@ export function Quiz({
           },
     );
   }, [answer, idle, journey, report, result]);
-  useEffect(() => () => report({}), [report]);
+  useLayoutEffect(() => () => report({}), [report]);
   return (
     <>
       <fetcher.Form

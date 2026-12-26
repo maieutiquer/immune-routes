@@ -169,9 +169,17 @@
 main[data-quiz="true"] .switch {
   display: none;
 }
+/* No tools or step strip around a question. Scroll on a short screen. */
+.canvas .viewport[data-view="quiz"] {
+  display: block;
+  inset: var(--inset) 0;
+  overflow: auto;
+}
+.canvas:has(.quiz-stage) .study-rail {
+  display: none;
+}
 .quiz-stage {
-  position: absolute;
-  inset: 0;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -371,10 +379,6 @@ main[data-quiz="true"] .switch {
     height: auto;
     margin: 0;
     container-type: normal;
-  }
-  /* The stage already lists the topics. */
-  main[data-quiz="true"] .canvas:has(.quiz-stage) .study-rail {
-    display: none;
   }
   .quiz-stage {
     position: static;

@@ -36,6 +36,25 @@ test("a detour returns to the view the reader left", async ({ page }) => {
   }
 });
 
+test("a detour keeps the lesson's place and the open question", async ({
+  page,
+}) => {
+  const lesson = "/?journey=barriers&view=anatomy&site=airway";
+  await withAccountRefresh(page, () => page.goto(lesson));
+  await page.locator(".atlas-panel .topics button").first().click();
+  await page.getByRole("button", { name: "Resume journey" }).click();
+  await expect(page).toHaveURL(lesson);
+
+  const quiz = "/?journey=memory&step=5&view=mechanism";
+  await withAccountRefresh(page, () => page.goto(quiz));
+  await page.getByRole("radio").nth(1).check();
+  await page.locator('.quiz-topic[data-inspect="memory-t"]').click();
+  await page.getByTitle("Expand canvas").click();
+  await page.goBack();
+  await expect(page).toHaveURL(quiz);
+  await expect(page.getByRole("radio").nth(1)).toBeChecked();
+});
+
 test("search forgives everyday spellings and Enter opens the best match", async ({
   page,
 }) => {

@@ -35,6 +35,12 @@ function tint(kind: string) {
 // The nearest topic to a pointer. Small nodes sit close together, so a finger
 // rarely lands exactly on the one it aims at.
 export function topicAt(map: Element, x: number, y: number, reach: number) {
+  // A name can lie across a small neighbour. It belongs to its own topic.
+  for (const name of map.querySelectorAll<SVGTextElement>("[data-name]")) {
+    const box = name.getBoundingClientRect();
+    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
+      return name.dataset.name;
+  }
   let best: string | undefined;
   let shortest = reach;
   for (const node of map.querySelectorAll<SVGGElement>(".map-node")) {
@@ -129,6 +135,7 @@ const MapNames = memo(function MapNames({ layout }: { layout: Layout }) {
     return (
       <text
         key={id}
+        data-name={id}
         data-level={level}
         data-side={side}
         transform={`translate(${x + beside * reach} ${y + (side === "below" ? reach : side === "above" ? -reach : 0)})`}

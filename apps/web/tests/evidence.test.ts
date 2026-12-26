@@ -94,6 +94,10 @@ await test("index links resolve to the intended topic, diagram or graded quiz", 
       assert.equal(state.topic, item.id);
       const guesses = predictions.filter(({ topic }) => topic === item.id);
       assert.deepEqual(
+        item.guesses.map(({ reveal }) => reveal),
+        guesses.map(({ reveal }) => reveal),
+      );
+      assert.deepEqual(
         new Set(item.claims),
         new Set(
           [entries[item.id]!, ...guesses].flatMap(({ claims: refs }) => refs),
