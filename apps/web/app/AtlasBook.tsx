@@ -1,4 +1,7 @@
+import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
 
 import { getAccount } from "./account-request";
 import { readGuestCommentary } from "./guest-commentary";
@@ -86,12 +89,24 @@ export function useCommentary(available: boolean, accountsEnabled: boolean) {
 }
 
 export function AtlasLine({ children }: { children: string }) {
+  const [paused, setPaused] = useState(false);
+  const label = paused ? "Resume Atlas animation" : "Pause Atlas animation";
   return (
-    <p className="book-note book-line">
+    <p className="book-note book-line" data-paused={paused}>
       <BookIcon />
       <span>
         <b>Atlas</b> “{children}”
       </span>
+      <Button
+        type="button"
+        variant="control"
+        className="shrink-0 text-muted-foreground motion-reduce:hidden"
+        aria-label={label}
+        title={label}
+        onClick={() => setPaused(!paused)}
+      >
+        {paused ? <Play /> : <Pause />}
+      </Button>
     </p>
   );
 }

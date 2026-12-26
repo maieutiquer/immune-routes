@@ -372,6 +372,8 @@
     transform-origin: 7px 9px;
     animation: twinkle 5.4s ease-out infinite;
   }
+  .book-line[data-paused="true"] .book-icon,
+  .book-line[data-paused="true"] .book-icon *,
   body:has(dialog[open]) :is(.cast, .book-line):not(dialog *) * {
     animation-play-state: paused;
   }

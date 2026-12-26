@@ -281,3 +281,31 @@ test("Atlas acts out the aside and settles for reduced motion", async ({
   await expect(portrait).toHaveCSS("animation-name", "none");
   await expect(portrait.locator(".book-spark")).toHaveCSS("opacity", "0");
 });
+
+test("readers can pause Atlas without leaving the guide or practice", async ({
+  page,
+}) => {
+  for (const path of ["/guide", "/practice"]) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(path);
+    const line = page.locator(".book-line");
+    const pause = line.getByRole("button", { name: "Pause Atlas animation" });
+    await pause.press("Enter");
+    await expect(line.locator(".book-icon")).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
+    await expect(line.locator(".book-ribbon")).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
+    await page.keyboard.press("Space");
+    await expect(pause).toBeFocused();
+    await expect(line.locator(".book-ribbon")).toHaveCSS(
+      "animation-play-state",
+      "running",
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(pause).toBeHidden();
+  }
+});
