@@ -824,6 +824,20 @@ test("every direct connection can be explored on the diagram", async ({
   await expect(previous).toHaveAttribute("data-inspect", "eosinophil");
 });
 
+test("lesson highlighting is available only on pages with lesson links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/?journey=defences&step=1");
+  const lesson = page.getByRole("button", { name: "Lesson links" });
+  await expect(lesson).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Next connections" }).click();
+  await expect(lesson).toBeDisabled();
+  await expect(lesson).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Previous connections" }).click();
+  await expect(lesson).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the complete neighbourhood is searchable on a phone", async ({
   page,
 }) => {
