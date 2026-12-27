@@ -50,7 +50,7 @@ await test("the review document quotes each claim with its current source and li
   assert.ok(questions);
   assert.ok(items.length >= 10 && items.length <= 15);
   expect(`There are ${items.length} items`);
-  for (const id of claimIds(page)) expect(record(id));
+  for (const id of claimIds(page)) expect(record(id) + "\n");
 });
 
 await test("each review item opens the step it names and a view that cites its claims", () => {
@@ -63,33 +63,43 @@ await test("each review item opens the step it names and a view that cites its c
     // An unknown step, view or topic would silently open something else.
     assert.equal(linkState(state).toString(), url.searchParams.toString());
     assert.match(label, new RegExp(`\\bstep ${state.step}\\b`));
-    const topics = state.topic
-      ? [state.topic]
-      : journeyStep(state.step).concepts;
-    const shown =
-      state.step === steps.length
-        ? quizClaims
-        : [
-            ...diagramClaims(visualFor(state, state.topic)),
-            ...topics.flatMap((id) => entries[id]?.claims ?? []),
-          ];
-    for (const id of claimIds(item))
-      assert.ok(shown.includes(id), `${link} ${id}`);
+    const cited = claimIds(item);
+    const drawn = diagramClaims(visualFor(state, state.topic));
+    let shown = quizClaims;
+    if (state.step === steps.length) {
+      // A selected topic hides the quiz.
+      assert.equal(state.topic, "");
+    } else {
+      const topics = state.topic
+        ? [state.topic]
+        : journeyStep(state.step).concepts;
+      shown = [...drawn, ...topics.flatMap((id) => entries[id]?.claims ?? [])];
+      assert.ok(
+        state.topic || cited.some((id) => drawn.includes(id)),
+        `${link} shows another drawing`,
+      );
+    }
+    for (const id of cited) assert.ok(shown.includes(id), `${link} ${id}`);
   }
 });
 
 await test("the review document marks the current answers and pairs each hint with its option", () => {
-  for (const guess of Object.values(predictions))
+  for (const [step, guess] of Object.entries(predictions))
     expect(
-      `asks “${guess?.prompt}” The answer marked correct is “${guess?.options[guess.answer]}”\n`,
+      `step ${step} asks “${guess?.prompt}” The answer marked correct is “${guess?.options[guess.answer]}”\n`,
     );
   expect(`The quiz asks “${linkedQuiz.prompt}”`);
-  linkedQuiz.options.forEach((option, i) => {
-    const hint = linkedQuiz.hints[i];
+  expect(
+    linkedQuiz.options
+      .map(
+        (option, i) =>
+          `- “${option}”${i === linkedQuiz.answer ? " This one is marked correct." : ""}\n`,
+      )
+      .join(""),
+  );
+  linkedQuiz.hints.forEach((hint, i) => {
     const order = ["first", "second", "third"][i];
-    expect(`- “${option}”${hint ? "" : " This one is marked correct."}\n`);
     if (hint) expect(`- For the ${order} answer: “${hint}”\n`);
-    assert.equal(i === linkedQuiz.answer, !hint);
   });
   const evidence = items.find((item) => item.includes(linkedQuiz.prompt)) ?? "";
   assert.deepEqual(claimIds(evidence), [...new Set(quizClaims)].sort());
