@@ -11,8 +11,12 @@ import { claimReport } from "../app/claim-report.server.ts";
 import { allClaims } from "../app/claims.ts";
 import { search, searchable } from "../app/evidence-search.ts";
 import { evidenceIndex } from "../app/evidence.server.ts";
-import { diagramClaims, visualFor } from "../app/explore.ts";
-import { readState, steps } from "../app/journey.ts";
+import { diagramClaims, siteLinks, visualFor } from "../app/explore.ts";
+import {
+  predictions as lessonGuesses,
+  readState,
+  steps,
+} from "../app/journey.ts";
 import { linkedQuiz } from "../app/quiz.server.ts";
 
 const items = evidenceIndex();
@@ -93,7 +97,10 @@ await test("index links resolve to the intended topic, diagram or graded quiz", 
     const visual = visualFor(state, state.topic);
     if (item.category === "Topics") {
       assert.equal(state.topic, item.id);
-      const guesses = predictions.filter(({ topic }) => topic === item.id);
+      const guesses = [
+        ...predictions,
+        ...Object.values(lessonGuesses).map((guess) => guess!),
+      ].filter(({ topic }) => topic === item.id);
       assert.deepEqual(
         item.guesses.map(({ reveal }) => reveal),
         guesses.map(({ reveal }) => reveal),
@@ -107,14 +114,23 @@ await test("index links resolve to the intended topic, diagram or graded quiz", 
     } else if (item.category === "Anatomy") {
       assert.equal(visual.kind, "site");
       assert.equal(visual.place.id, item.id);
-      assert.deepEqual(item.claims, visual.place.claims);
+      // Each phrase in the drawing brings the evidence for its connection.
+      assert.deepEqual(
+        new Set(item.claims),
+        new Set(
+          [visual.place, ...siteLinks(visual.place, entries)].flatMap(
+            ({ claims: refs }) => refs,
+          ),
+        ),
+      );
+      assert.deepEqual(item.claims, diagramClaims(visual, entries));
       assert.deepEqual(
         item.regions.flatMap((r) => r.topics.map((t) => t.title)),
         visual.place.topics.map((id) => entries[id]!.title),
       );
     } else if (item.category === "Illustrations") {
       assert.ok(visual.kind === "linked" || visual.kind === "detail");
-      assert.deepEqual(item.claims, diagramClaims(visual));
+      assert.deepEqual(item.claims, diagramClaims(visual, entries));
       assert.ok(item.claims.length);
     } else {
       assert.equal(visual.kind, "mechanism");

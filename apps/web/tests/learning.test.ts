@@ -4,6 +4,9 @@ import { test } from "node:test";
 
 import { entries, studies } from "@repo/knowledge-base";
 
+import { allClaims } from "../app/claims.ts";
+import { evidenceIndex } from "../app/evidence.server.ts";
+import { predictions } from "../app/journey.ts";
 import {
   checkpoint,
   continueReading,
@@ -273,4 +276,28 @@ await test("Linked recognition follows the explanations embedded in its steps", 
   });
   assert.notEqual(after["journey-linked"], before["journey-linked"]);
   assert.equal(after["journey-complement"], before["journey-complement"]);
+});
+
+await test("a corrected claim marks every diagram that cites it as updated", () => {
+  const readings = new Map<string, Set<string>>();
+  function cite(reading: string, claims: string[]) {
+    for (const id of claims)
+      readings.set(id, (readings.get(id) ?? new Set()).add(reading));
+  }
+  for (const item of evidenceIndex()) {
+    if (item.category === "Anatomy") cite("site-" + item.id, item.claims);
+    if (item.category === "Mechanisms")
+      cite("mechanism-" + item.id, item.claims);
+    if (item.category === "Illustrations") cite("journey-linked", item.claims);
+  }
+  for (const guess of Object.values(predictions))
+    cite("journey-linked", guess!.claims);
+  const before = fingerprints();
+  for (const [id, cited] of readings) {
+    const claim = { ...allClaims[id]!, text: "Corrected wording" };
+    const after = fingerprints(entries, { ...allClaims, [id]: claim });
+    for (const reading of cited)
+      assert.notEqual(after[reading], before[reading], id + " " + reading);
+  }
+  assert.ok(readings.get("C-309")?.has("site-skin"));
 });

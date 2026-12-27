@@ -7,7 +7,10 @@ import { edges } from "@repo/knowledge-base/network";
 import { sites } from "@repo/knowledge-base/sites";
 
 import { catalogVersion, editions } from "../app/catalog-version.ts";
+import { requiredItem } from "../app/catalog.ts";
 import { allClaims } from "../app/claims.ts";
+import { evidenceIndex } from "../app/evidence.server.ts";
+import { diagramClaims, siteLinks } from "../app/explore.ts";
 import { linkedIntro, predictions, steps } from "../app/journey.ts";
 import { linkedQuiz } from "../app/quiz.server.ts";
 
@@ -19,12 +22,12 @@ type History = {
 
 // Only this development script sees the fingerprints and the quiz keys.
 // Compare evaluated content so source formatting and builds do not count.
-export function fingerprints(catalog = entries) {
+export function fingerprints(catalog = entries, records = allClaims) {
   const result: Record<string, string> = {};
   function add(id: string, content: unknown, claims: readonly string[] = []) {
     if (Object.hasOwn(result, id))
       throw new Error("Duplicate reading ID " + id);
-    const evidence = claims.map((key) => allClaims[key]);
+    const evidence = claims.map((key) => records[key]);
     result[id] = createHash("sha256")
       .update(JSON.stringify([content, evidence]))
       .digest("hex")
@@ -39,9 +42,22 @@ export function fingerprints(catalog = entries) {
       [...topic.claims, ...links.flatMap((link) => link.claims)],
     );
   }
-  for (const site of sites) add("site-" + site.id, site, site.claims);
-  for (const scene of mechanisms)
-    add("mechanism-" + scene.id, scene, scene.claims);
+  for (const place of sites) {
+    // Include the phrases only where a drawing has them, so that the other
+    // fingerprints stay the same.
+    const links = siteLinks(place, catalog);
+    add(
+      "site-" + place.id,
+      links.length ? [place, links] : place,
+      diagramClaims({ kind: "site", place }, catalog),
+    );
+  }
+  for (const mechanism of mechanisms)
+    add(
+      "mechanism-" + mechanism.id,
+      mechanism,
+      diagramClaims({ kind: "mechanism", mechanism }, catalog),
+    );
   for (const { quiz, ...journey } of studies) {
     add("journey-" + journey.id, journey);
     add(
@@ -50,17 +66,27 @@ export function fingerprints(catalog = entries) {
       quiz.feedbackClaims,
     );
   }
-  // Linked recognition embeds explanations directly, including alternate
-  // views, without opening the corresponding topic.
-  const concepts = new Set(
-    steps.flatMap((step) => [...step.concepts, ...step.items]),
+  // Linked recognition embeds explanations and drawings directly, including
+  // alternate views, without opening the corresponding topic.
+  const concepts = [
+    ...new Set(steps.flatMap((step) => [...step.concepts, ...step.items])),
+  ].map((id) => requiredItem(catalog, id));
+  const drawings = evidenceIndex().filter(
+    (item) => item.category === "Illustrations",
   );
-  add("journey-linked", [
-    linkedIntro,
-    steps,
-    predictions,
-    [...concepts].map((id) => catalog[id]),
-  ]);
+  add(
+    "journey-linked",
+    [linkedIntro, steps, predictions, concepts],
+    [
+      ...new Set(
+        [
+          ...concepts,
+          ...Object.values(predictions).map((item) => item!),
+          ...drawings,
+        ].flatMap((item) => item.claims),
+      ),
+    ],
+  );
   add(
     "quiz-linked",
     [linkedQuiz, catalog[linkedQuiz.topic]?.description],
