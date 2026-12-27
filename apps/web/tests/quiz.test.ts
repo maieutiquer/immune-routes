@@ -3,13 +3,17 @@ import test from "node:test";
 
 import { entries, studies } from "@repo/knowledge-base";
 
+import { quizText } from "../app/journey.ts";
 import { gradeQuiz, linkedQuiz, readQuizAnswer } from "../app/quiz.server.ts";
 
 await test("each wrong choice gets its own hint before a successful answer unlocks the takeaway", () => {
   for (const { id, quiz } of [{ id: "", quiz: linkedQuiz }, ...studies]) {
     const prefix = id ? id + "/" : "";
     quiz.options.forEach((_, index) => {
-      const result = gradeQuiz(prefix + index);
+      const result = gradeQuiz({
+        answer: prefix + index,
+        quiz: quizText(quiz),
+      });
       if (index === quiz.answer) {
         assert.ok(result.correct);
         assert.equal(result.text, entries[quiz.topic]!.description);
@@ -50,10 +54,49 @@ await test("invalid answers never fall through to a hint or reveal the key", () 
     "helpers/00",
     "helpers/3",
   ]) {
-    assert.deepEqual(gradeQuiz(answer), {
+    const study = studies.find(({ id }) => answer?.startsWith(id + "/"));
+    const quiz = quizText(study?.quiz ?? linkedQuiz);
+    assert.deepEqual(gradeQuiz({ answer, quiz }), {
       correct: false,
       text: "Choose an answer before checking.",
     });
+  }
+});
+
+await test("a page from another release gets a reload prompt and no feedback", () => {
+  for (const { id, quiz } of [{ id: "", quiz: linkedQuiz }, ...studies]) {
+    const [first, second, third] = quiz.options;
+    const { prompt } = quiz;
+    for (const old of [
+      quizText({ prompt, options: [second, first, third] }),
+      quizText({ prompt, options: [first, second, "Reworded"] }),
+      quizText({ prompt: "Reworded", options: quiz.options }),
+      // Pages from before this check sent only the answer.
+      null,
+    ])
+      quiz.options.forEach((_, index) => {
+        const answer = (id && id + "/") + index;
+        const result = gradeQuiz({ answer, quiz: old });
+        assert.deepEqual(Object.keys(result), ["correct", "reload", "text"]);
+        assert.equal(result.correct, null);
+        assert.match(result.text, /reload the page/);
+      });
+  }
+  // A journey that this release no longer has.
+  assert.equal(
+    gradeQuiz({ answer: "retired/1", quiz: "Old | A | B | C" }).correct,
+    null,
+  );
+});
+
+await test("each quiz submission fits the byte limit", async () => {
+  for (const { id, quiz } of [{ id: "", quiz: linkedQuiz }, ...studies]) {
+    const sent = {
+      quiz: quizText(quiz),
+      answer: (id && id + "/") + quiz.answer,
+    };
+    const body = new URLSearchParams(sent).toString();
+    assert.deepEqual(await readQuizAnswer(form([body])), sent);
   }
 });
 
@@ -77,12 +120,18 @@ function form(chunks: string[], length?: number) {
 }
 
 await test("quiz forms decode split fields within the byte limit", async () => {
-  assert.equal(await readQuizAnswer(form(["ans", "wer=%", "31"])), "1");
-  assert.equal(
-    await readQuizAnswer(form(["answer=1&", "x".repeat(1015)])),
-    "1",
+  assert.deepEqual(
+    await readQuizAnswer(form(["ans", "wer=%", "31&quiz=a+%7C", "+b"])),
+    { answer: "1", quiz: "a | b" },
   );
-  assert.equal(await readQuizAnswer(form([])), null);
+  assert.deepEqual(
+    await readQuizAnswer(form(["answer=1&", "x".repeat(1015)])),
+    { answer: "1", quiz: null },
+  );
+  assert.deepEqual(await readQuizAnswer(form([])), {
+    answer: null,
+    quiz: null,
+  });
 });
 
 await test("quiz forms reject excessive declared and streamed byte counts", async () => {

@@ -11,7 +11,7 @@ import { useFetcher } from "react-router";
 
 import { Button } from "@/components/ui/button";
 
-import { answers, linkedPrompt, type Study } from "./journey";
+import { answers, linkedPrompt, quizText, type Study } from "./journey";
 import type { gradeQuiz } from "./quiz.server";
 import { Review } from "./Studies";
 import type { useUsage } from "./Usage";
@@ -105,6 +105,11 @@ export function Quiz({
     fetcher.data;
   const idle = fetcher.state === "idle";
   const journey = study?.id ?? "linked";
+  const { prompt, options } = study?.quiz ?? {
+    prompt: linkedPrompt,
+    options: answers,
+  };
+  const reload = !!result && "reload" in result;
   // Before the next paint, so that a quick Enter finds the button ready.
   useLayoutEffect(() => {
     report(
@@ -112,11 +117,11 @@ export function Quiz({
         ? { solved: { journey, next: result.next, topic: result.review } }
         : {
             again: !!result && result.correct === false,
-            retry: !!result && result.correct === null,
-            ready: !!answer && idle,
+            retry: !!result && result.correct === null && !reload,
+            ready: !!answer && idle && !reload,
           },
     );
-  }, [answer, idle, journey, report, result]);
+  }, [answer, idle, journey, reload, report, result]);
   useLayoutEffect(() => () => report({}), [report]);
   return (
     <>
@@ -135,9 +140,16 @@ export function Quiz({
           });
         }}
       >
+        {/* Browsers can restore an old hidden value on reload. */}
+        <input
+          type="hidden"
+          name="quiz"
+          value={quizText({ prompt, options })}
+          autoComplete="off"
+        />
         <fieldset disabled={fetcher.state !== "idle"}>
-          <legend>{study?.quiz.prompt ?? linkedPrompt}</legend>
-          {(study?.quiz.options ?? answers).map((option, i) => (
+          <legend>{prompt}</legend>
+          {options.map((option, i) => (
             <label
               className="option clear-both mb-2 flex cursor-pointer gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-selected"
               key={option}
@@ -189,6 +201,17 @@ export function Quiz({
           )}
         </output>
       </fetcher.Form>
+      {reload && (
+        <Button
+          type="button"
+          variant="action"
+          className="flex"
+          onClick={() => window.location.reload()}
+        >
+          <RotateCcw />
+          Reload page
+        </Button>
+      )}
       {result && result.correct && (
         <>
           <div className="mb-3 text-sm text-secondary-foreground">

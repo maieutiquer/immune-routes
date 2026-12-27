@@ -137,6 +137,12 @@ export const answers = [
   "The helper T cell binds a loose peptide that the B cell has let go.",
 ] as const;
 
+// The quiz as the reader sees it. The page submits this with an answer, so the
+// server never grades a choice from a release with other wording or order.
+export function quizText(quiz: { prompt: string; options: readonly string[] }) {
+  return [quiz.prompt, ...quiz.options].join(" | ");
+}
+
 // A question before the drawing that answers it. The reveal repeats a cited
 // explanation from the next step and never decides whether a reader can go on.
 export const predictions: Partial<Record<number, Prediction>> = {
