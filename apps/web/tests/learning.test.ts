@@ -141,5 +141,19 @@ await test("a corrected claim marks every diagram that cites it as updated", () 
     for (const reading of cited)
       assert.notEqual(after[reading], before[reading], id + " " + reading);
   }
-  assert.ok(readings.get("C-309")?.has("site-skin"));
+  // These come from the labelled connections in the drawings.
+  for (const [id, site] of [
+    ["C-213", "site-follicle"],
+    ["C-220", "site-skin"],
+    ["C-309", "site-skin"],
+    ["C-310", "site-skin"],
+  ] as const)
+    assert.ok(readings.get(id)?.has(site), id + " " + site);
+  // The gut lists C-500 anyway, so only the phrase itself can change here.
+  const renamed = fingerprints({
+    ...entries,
+    "peyer-patch": { ...entries["peyer-patch"]!, title: "Another title" },
+  });
+  assert.notEqual(renamed["site-gut"], before["site-gut"]);
+  assert.equal(renamed["site-skin"], before["site-skin"]);
 });
