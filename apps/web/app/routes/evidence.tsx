@@ -375,9 +375,13 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
                     Read our standards
                   </a>
                 </p>
-                <Result item={selected} current={selected.id} />
+                <Result
+                  key={selected.id}
+                  item={selected}
+                  current={selected.id}
+                />
                 <h2 className="mt-8 mb-4">
-                  Where this claim is used ({results.length})
+                  {`Where this claim is used (${results.length})`}
                 </h2>
                 <div className="grid gap-4">
                   {results.map((item) => (
@@ -443,7 +447,7 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
                 >
                   {[...counts].map(([name, count]) => (
                     <option key={name} value={name}>
-                      {name} ({count})
+                      {`${name} (${count})`}
                     </option>
                   ))}
                 </select>
@@ -470,7 +474,9 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
                   className="mb-3 block text-sm text-secondary-foreground"
                   aria-atomic="true"
                 >
-                  {results.length} {results.length === 1 ? "result" : "results"}
+                  {results.length === 1
+                    ? "1 result"
+                    : `${results.length} results`}
                 </output>
                 {/* A new filter replaces the list. Typing updates it in place. */}
                 <div className="evidence-rows" key={category} ref={list}>
@@ -507,8 +513,11 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
           </>
         )}
         <p className="mt-7 border-t pt-5 text-sm">
-          {detail && "Independent scientific review is pending. "}Drawings are
-          schematic.{" "}
+          <span>
+            {detail
+              ? "Independent scientific review is pending. Drawings are schematic."
+              : "Drawings are schematic."}
+          </span>{" "}
           <a className="text-primary underline" href="/science">
             Scientific standards
           </a>{" "}

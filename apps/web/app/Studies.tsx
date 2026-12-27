@@ -164,7 +164,7 @@ export function StudyMap({
               />
             </span>
             <span className="line-clamp-2 flex-1 wrap-anywhere">
-              {i + 1} · {requiredItem(catalog, id).title}
+              {`${i + 1} · ${requiredItem(catalog, id).title}`}
             </span>
             <VisitMark status={discovery(id, progress)} size={18} />
           </Button>

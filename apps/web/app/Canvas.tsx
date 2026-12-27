@@ -223,9 +223,9 @@ export function Canvas(props: CanvasProps) {
               ))}
             </span>
             <span>
-              Explore{" "}
-              {Object.values(catalog).filter((e) => e.kind === "Cell").length}{" "}
-              cells · {edges.length} connections
+              {`Explore ${
+                Object.values(catalog).filter((e) => e.kind === "Cell").length
+              } cells · ${edges.length} connections`}
             </span>{" "}
             <ChevronDown />
           </Button>
@@ -923,7 +923,7 @@ function Viewport({
                 title="Reset zoom"
                 onClick={() => scale(100)}
               >
-                {zoom}%
+                {`${zoom}%`}
               </Button>
             </>
           )}

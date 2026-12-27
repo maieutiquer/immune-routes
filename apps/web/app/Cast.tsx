@@ -267,7 +267,7 @@ function Message({
         </g>
       </svg>
       <figcaption>
-        <b>{name}</b> “{line}”{" "}
+        <b>{name}</b> <span>{`“${line}”`}</span>{" "}
         {reply && (
           <Button
             variant="ghost"

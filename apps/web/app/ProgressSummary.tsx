@@ -54,14 +54,14 @@ export function ProgressSummary({
               {label}
               {label === "Journeys" && (
                 <small className="block text-muted-foreground">
-                  {finished} finished
+                  {`${finished} finished`}
                 </small>
               )}
             </span>
             <span className="ml-auto text-right tabular-nums">
-              {count} of {ids.length}
+              <span>{`${count} of ${ids.length}`}</span>
               {!!updated && (
-                <small className="block text-primary">{updated} updated</small>
+                <small className="block text-primary">{`${updated} updated`}</small>
               )}
             </span>
             <ChevronRight className="ml-0!" data-icon="inline-end" />

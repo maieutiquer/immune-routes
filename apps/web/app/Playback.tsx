@@ -170,7 +170,7 @@ export function SpeedButton({ label }: { label: "Animation" | "Diagram" }) {
       aria-label={`${label} speed, ${rate}×`}
       onClick={settings.changeSpeed}
     >
-      {rate}×
+      {`${rate}×`}
     </Button>
   );
 }
@@ -290,7 +290,7 @@ export function Playback({
               <KindIcon key={phase} kind={frame.kind} />
             ) : null)}
           <div className="script">
-            <div className="cue">
+            <div className="cue" key={phase}>
               {frame.title}
               <span>
                 Frame {phase + 1} / {frames.length}

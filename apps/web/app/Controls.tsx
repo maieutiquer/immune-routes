@@ -204,7 +204,7 @@ export function Dialog({
         >
           <h2>
             {mascot && <BookIcon />}
-            {title}
+            <span>{title}</span>
           </h2>
           <Button
             variant="icon"
@@ -258,10 +258,10 @@ export function Topics({
               <small className="block text-caption text-muted-foreground">
                 {(hover && captions[id]) || entry.kind}
                 {status && (
-                  <>
+                  <span>
                     {" "}
                     · <VisitLabel status={status} />
-                  </>
+                  </span>
                 )}
                 {(status === "New" || status === "Updated") &&
                   revisions[id]?.note && (
@@ -307,17 +307,8 @@ export function Share({ state }: { state: AtlasState }) {
         value={url.href}
       />
       <Button className="mt-2.5" onClick={() => void copyLink()}>
-        {copyStatus === "copied" ? (
-          <>
-            <Check />
-            Link copied
-          </>
-        ) : (
-          <>
-            <Copy />
-            Copy link
-          </>
-        )}
+        {copyStatus === "copied" ? <Check /> : <Copy />}
+        <span>{copyStatus === "copied" ? "Link copied" : "Copy link"}</span>
       </Button>
       <output
         className={copyStatus === "manual" ? "mt-2 block text-sm" : "sr-only"}

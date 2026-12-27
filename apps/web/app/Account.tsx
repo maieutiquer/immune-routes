@@ -348,7 +348,7 @@ function Credentials({
             </Button>
           )}
           <Button type="submit" className="mt-4 text-body">
-            {forms[mode].submit}
+            <span>{forms[mode].submit}</span>
             <ArrowRight />
           </Button>
         </fieldset>
@@ -383,11 +383,13 @@ function Credentials({
         </Button>
       )}
       <p className="mt-3.5 -mb-1.75 text-center">
-        {create
-          ? "Already have an account?"
-          : login
-            ? "New to Immune Routes?"
-            : ""}{" "}
+        <span>
+          {create
+            ? "Already have an account?"
+            : login
+              ? "New to Immune Routes?"
+              : ""}
+        </span>{" "}
         <Button
           variant="link"
           disabled={busy}
@@ -1052,11 +1054,12 @@ export function useAccount({
                     <div>
                       <strong>Resume saved view</strong>
                       <small className={detailClasses}>
-                        Step {bookmark.step} ·{" "}
-                        {catalog[bookmark.topic]?.title ||
+                        {`Step ${bookmark.step} · ${
+                          catalog[bookmark.topic]?.title ||
                           studies.find((study) => study.id === bookmark.journey)
                             ?.title ||
-                          journeyStep(bookmark.step).title}
+                          journeyStep(bookmark.step).title
+                        }`}
                       </small>
                     </div>
                     <ChevronRight data-icon="inline-end" />

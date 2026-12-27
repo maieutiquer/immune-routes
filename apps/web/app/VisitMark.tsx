@@ -58,7 +58,10 @@ export function VisitMark({
 export function VisitLabel({ status }: { status: Status }) {
   if (!status) return null;
   return (
-    <span className="inline-flex items-center gap-1 align-middle text-xs font-medium tracking-normal text-secondary-foreground normal-case">
+    <span
+      key={status}
+      className="inline-flex items-center gap-1 align-middle text-xs font-medium tracking-normal text-secondary-foreground normal-case"
+    >
       <VisitMark status={status} />
       {status}
     </span>

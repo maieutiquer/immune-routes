@@ -139,7 +139,7 @@ function Game({
         <div className="recall-status">
           <p>
             <span className="sr-only">
-              {chosen.title}. Card {round.at + 1} of {round.turns.length}
+              {`${chosen.title}. Card ${round.at + 1} of ${round.turns.length}`}
             </span>
             <span className="recall-progress" aria-hidden="true">
               {round.turns.map((_, i) => (
@@ -187,7 +187,7 @@ function Game({
           {() => (
             <div className="recall-bar">
               <Button ref={next} disabled={!named} onClick={proceed}>
-                {named ? "Next" : "Name it to light it up"}
+                <span>{named ? "Next" : "Name it to light it up"}</span>
                 {named && <ArrowRight />}
               </Button>
             </div>

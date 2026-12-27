@@ -127,14 +127,14 @@ export function RecallCard({
         {named ? entry.title : questions[entry.kind]}
       </Heading>
       {named ? (
-        <p className="recall-clue recall-answer">
+        <p className="recall-clue recall-answer" key="answer">
           {entry.description}{" "}
           <a href={topicLink(id)}>
             See it in the atlas <ArrowUpRight />
           </a>
         </p>
       ) : (
-        <p className="recall-clue">
+        <p className="recall-clue" key="clue">
           {clueFor(id, entry).map((text, i) => (
             // The clue never reorders.
             <Fragment key={i}>
