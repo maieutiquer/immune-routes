@@ -8,6 +8,7 @@ import {
   isSavedProgress,
   type Progress,
   type ProgressChange,
+  readProgress,
   type SavedProgress,
   startProgress,
 } from "./progress";
@@ -23,9 +24,7 @@ type Operation =
 
 function deviceProgress(operation?: Operation) {
   const raw = localStorage.getItem(key);
-  const current: unknown = raw === null ? null : JSON.parse(raw);
-  if (current !== null && !isSavedProgress(current))
-    throw new Error("Unreadable progress");
+  const current = readProgress(raw);
   if (!operation) return current;
   if ("change" in operation || operation.action === "clear") {
     if (!current || current.generation !== operation.generation) return current;

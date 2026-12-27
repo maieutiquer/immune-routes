@@ -10,6 +10,7 @@ import {
   catalogVersion,
   isProgressChange,
   isSavedProgress,
+  readProgress,
   startProgress,
 } from "../app/progress.ts";
 import { readingVisit } from "../app/visits.ts";
@@ -116,21 +117,35 @@ await test("the entire current catalog fits the private snapshot", () => {
 });
 
 await test("opening a quiz or diagram preserves completion and the current checkpoint", () => {
-  const prior = applyProgress(startProgress(), {
-    journey: "linked",
-    step: 5,
-    finish: true,
+  const prior = readProgress(
+    JSON.stringify({
+      ...startProgress(),
+      latest: "linked",
+      journeys: {
+        linked: { step: 2, finished: true },
+        complement: { step: 7, finished: false },
+        defences: { step: 1, topic: "barrier", finished: false },
+      },
+    }),
+  )!;
+  assert.equal(discovery("quiz-complement", prior), "Visited");
+  assert.equal(discovery("quiz-defences", prior), "Unvisited");
+  const back = applyProgress(prior, {
+    journey: "complement",
+    step: 4,
+    topic: "c3b",
   });
+  assert.equal(discovery("quiz-complement", back), "Visited");
   assert.equal(discovery("journey-linked", prior), "Visited");
   assert.equal(discovery("quiz-linked", prior), "Visited");
-  const opened = readingVisit(undefined, "complement", "quiz-complement");
+  const opened = readingVisit(undefined, "defences", "quiz-defences");
   const next = applyProgress(prior, opened);
   assert.equal(next.latest, "linked");
   assert.equal(next.journeys, prior.journeys);
   assert.equal(applyProgress(next, opened), next);
-  assert.equal(discovery("quiz-complement", next), "Visited");
+  assert.equal(discovery("quiz-defences", next), "Visited");
   assert.equal(
-    discovery("quiz-complement", next, {
+    discovery("quiz-defences", next, {
       introduced: 1,
       revised: catalogVersion + 1,
     }),

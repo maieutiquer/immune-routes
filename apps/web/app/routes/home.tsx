@@ -52,6 +52,7 @@ import {
   type AtlasState,
   defaultScene,
   journeyStep,
+  linkedIntro,
   linkState,
   predictions,
   readState,
@@ -600,8 +601,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   };
   const selectTopic = (id: string) => {
     setExpanded(false);
-    // Reselecting the current topic after enabling progress is a new visit.
-    if (id === topic) observed.current = null;
+    // Explicitly reopening the current item counts after opt-in.
+    if (id === focus) observed.current = null;
     // Library routes use a centred neighbourhood for older topics too.
     change({
       view: visual.kind === "all" ? "network" : view,
@@ -611,6 +612,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     });
   };
   const choose = (mode: "anatomy" | "mechanism", id: string, site?: string) => {
+    if (id === focus) observed.current = null;
     setExpanded(false);
     change(
       {
@@ -994,7 +996,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         (alternateView
                           ? requiredItem(catalog, contextTopic).description
                           : step === 1
-                            ? "What do a B cell and a helper T cell each recognise? Follow one protein to find out."
+                            ? linkedIntro
                             : step === 4
                               ? requiredItem(catalog, "comparison").description
                               : requiredItem(catalog, current!.concepts[0])
@@ -1045,7 +1047,16 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                             className="mt-3"
                             disabled={learning.journeys[journeyId]?.finished}
                             onClick={() =>
-                              record({ journey: journeyId, step, finish: true })
+                              record({
+                                journey: journeyId,
+                                step,
+                                finish: true,
+                                ...readingVisit(
+                                  undefined,
+                                  journeyId,
+                                  "quiz-" + journeyId,
+                                ),
+                              })
                             }
                           >
                             {learning.journeys[journeyId]?.finished

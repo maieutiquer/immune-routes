@@ -69,6 +69,22 @@ export function isSavedProgress(value: unknown): value is SavedProgress {
   );
 }
 
+// Infer only visits encoded in the older checkpoint format. Every ordinary
+// study step stored a topic except the quiz. The original linked lesson used
+// numbered steps instead, with its question at step five. Carry these visits
+// forward on the next save, even when the reader moves to an earlier step.
+export function readProgress(raw: string | null) {
+  if (raw === null) return null;
+  const data: unknown = JSON.parse(raw);
+  if (!isSavedProgress(data)) throw new Error("Invalid saved progress");
+  for (const [id, checkpoint] of Object.entries(data.journeys)) {
+    data.seen["journey-" + id] ??= 1;
+    const atQuiz = id === "linked" ? checkpoint.step === 5 : !checkpoint.topic;
+    if (atQuiz || checkpoint.finished) data.seen["quiz-" + id] ??= 1;
+  }
+  return data;
+}
+
 // Updates carry one reading action. The server checks its IDs against the
 // current catalog before applying it to the latest state for this account.
 export function isProgressChange(value: unknown): value is ProgressChange {
