@@ -60,6 +60,8 @@ await test("every claim in the atlas is covered and shared sources are asked onc
     new Set(catalog.flatMap(({ claims }) => claims)),
     new Set(Object.keys(allClaims)),
   );
+  // A stray percent sign should fail here, not in the weekly run.
+  for (const { url } of catalog) assert.doesNotThrow(() => identify(url), url);
   assert.deepEqual(sources({ "C-1": { url: book }, "C-2": { url: book } }), [
     { url: book, claims: ["C-1", "C-2"] },
   ]);
@@ -102,6 +104,7 @@ await test("only a missing page is broken, and a page for robots proves nothing"
     "https://h.test/": () =>
       new Response("<title>Checking your browser - reCAPTCHA</title>"),
     "https://j.test/": () => new Response("<title>Are you a robot?</title>"),
+    "https://k.test/": () => new Response("<title>Human Verification</title>"),
     "https://i.test/": () => {
       throw new DOMException("Timed out", "TimeoutError");
     },
@@ -120,7 +123,7 @@ await test("only a missing page is broken, and a page for robots proves nothing"
   );
   assert.deepEqual(
     Object.keys(answers).map((url) => links.get(url)?.state),
-    ["ok", "broken", "broken", ...Array(8).fill("unknown")],
+    ["ok", "broken", "broken", ...Array(9).fill("unknown")],
   );
   assert.equal(links.get("https://i.test/")?.detail, "timeout");
   const requests = (/** @type {string} */ url) =>
@@ -149,7 +152,7 @@ await test("a site receives one request at a time and recovers on the retry", as
 
 await test("retractions, concerns and corrections stay apart", async () => {
   const items = list(
-    ...["1", "2", "3", "4", "5", "6", "7"].map((id) => pubmed + id),
+    ...["1", "2", "3", "4", "5", "6", "7", "8"].map((id) => pubmed + id),
   );
   const papers = await checkPapers(
     items,
@@ -162,6 +165,10 @@ await test("retractions, concerns and corrections stay apart", async () => {
       record("4", ["Retraction of", "Erratum for"]),
       record("5", [], ["Retracted Publication"]),
       { source: "MED", pmid: "6" },
+      {
+        ...record("8", ["x"]),
+        commentCorrectionList: { commentCorrection: [{}] },
+      },
       { ...record("7", []), source: "PPR" },
     ]),
     pause,
@@ -177,6 +184,7 @@ await test("retractions, concerns and corrections stay apart", async () => {
     ["correction"],
     [],
     ["retraction"],
+    "no readable PubMed record in Europe PMC",
     "no readable PubMed record in Europe PMC",
     "no readable PubMed record in Europe PMC",
   ]);
