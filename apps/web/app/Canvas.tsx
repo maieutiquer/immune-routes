@@ -176,9 +176,9 @@ export function Canvas(props: CanvasProps) {
     : visual.kind +
       (visual.kind === "all" ? "" : (site?.id ?? mechanism?.id ?? focus));
   const preview = !children && !expanded && visual.kind === "linked" && !focus;
-  const stage = (links: Neighbours = []) => (
+  const stage = (links: Neighbours = [], page = 0) => (
     <Stage
-      key={key}
+      key={key + ":" + page}
       {...props}
       links={links}
       highlightLesson={highlightLesson}
@@ -270,22 +270,23 @@ export function Canvas(props: CanvasProps) {
           previousTopic={props.previousTopic}
           lessonTopics={props.lessonTopics}
         >
-          {(links) => (
-            <>
-              {stage(links)}
-              {visual.kind === "network" && (
-                <Connections
-                  key={focus}
-                  links={links}
-                  focus={focus}
-                  catalog={catalog}
-                  inspect={inspect}
-                  highlight={highlightLesson}
-                  toggle={() => setHighlightLesson(!highlightLesson)}
-                />
-              )}
-            </>
-          )}
+          {(links) =>
+            visual.kind === "network" ? (
+              <Connections
+                key={focus}
+                links={links}
+                focus={focus}
+                catalog={catalog}
+                inspect={inspect}
+                highlight={highlightLesson}
+                toggle={() => setHighlightLesson(!highlightLesson)}
+              >
+                {stage}
+              </Connections>
+            ) : (
+              stage()
+            )
+          }
         </NetworkTransition>
       ) : (
         stage()

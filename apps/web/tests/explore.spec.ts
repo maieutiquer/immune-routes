@@ -785,6 +785,45 @@ test("playback follows the selected speed across Explore diagrams", async ({
   await expect(dial).toHaveCSS("animation-play-state", "paused");
 });
 
+test("every direct connection can be explored on the diagram", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?topic=innate&map=focus");
+  const direct = edges.flatMap(({ from, to }, index) =>
+    from === "innate" || to === "innate" ? [String(index)] : [],
+  );
+  const next = page.getByRole("button", { name: "Next connections" });
+  const back = page.getByRole("button", { name: "Previous connections" });
+  const links = page.locator(".wn-stage .wn-link");
+  const seen = [];
+  await expect(next).toBeInViewport({ ratio: 1 });
+  for (let i = 0; i < direct.length; i += 6) {
+    await expect(links).toHaveCount(Math.min(6, direct.length - i));
+    seen.push(
+      ...(await links.evaluateAll((items) =>
+        items.map((item) => item.getAttribute("data-edge")),
+      )),
+    );
+    await next.press("Enter");
+    await expect(next).toBeFocused();
+  }
+  expect(seen).toEqual(direct);
+  await expect(links.first()).toHaveAttribute("data-edge", seen[0]!);
+  await back.click();
+  await expect(links.last()).toHaveAttribute("data-edge", seen.at(-1)!);
+  await links.last().press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator('.wn-stage [data-inspect="eosinophil"]').press("Enter");
+  await page.locator('.wn-stage [data-inspect="innate"]').press("Enter");
+  const previous = page.locator('.wn-stage [data-emphasis="Previous"]');
+  await expect(previous).toHaveAttribute("data-inspect", "eosinophil");
+  await next.click();
+  await expect(previous).toHaveAttribute("data-inspect", "eosinophil");
+});
+
 test("the complete neighbourhood is searchable on a phone", async ({
   page,
 }) => {
@@ -796,7 +835,7 @@ test("the complete neighbourhood is searchable on a phone", async ({
   );
   await expect(page.locator(".wn-link")).toHaveCount(6);
   const list = page.getByRole("button", {
-    name: "6 of " + direct.length + " · See all connections",
+    name: "List all " + direct.length + " connections",
   });
   await expect(list).toBeInViewport({ ratio: 1 });
   await list.press("Enter");
