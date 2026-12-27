@@ -117,6 +117,23 @@ try {
       stat.isDirectory() && !stat.isSymbolicLink(),
       "Trivy cache must be a real directory",
     );
+    const metadataPath = join(cache, "db", "metadata.json");
+    const metaStat = lstatSync(metadataPath);
+    assert.ok(
+      metaStat.isFile() && !metaStat.isSymbolicLink(),
+      "Trivy database metadata must be a real file",
+    );
+    const ageMs = Date.now() - metaStat.mtimeMs;
+    assert.ok(
+      ageMs >= -60_000 && ageMs <= 15 * 60_000,
+      "Trivy cache must be freshly downloaded during this run",
+    );
+    const meta = object(JSON.parse(readFileSync(metadataPath, "utf8")));
+    assert.ok(
+      typeof meta.NextUpdate === "string" &&
+        Date.parse(meta.NextUpdate) > Date.now(),
+      "Trivy vulnerability database is expired",
+    );
   } else {
     // Only the database download has network access. Give it an empty cache directory.
     cache = mkdtempSync(join(work, "cache-"));

@@ -179,21 +179,8 @@ jobs:
         run: |
           docker compose version
           skopeo --version
-      # Only PRs consume cached layers. Main can seed a missing cache from
-      # its clean build without downloading anything from the cache.
-      - name: Cache the Docker dependency stage
-        id: layers
-        if: github.event_name == 'pull_request' || inputs.release
-        uses: actions/cache@v6.1.0
-        with:
-          path: ${{ runner.temp }}/dependencies
-          key: linux-amd64-deps-${{ hashFiles('Dockerfile', '.dockerignore', '.github/compose.yaml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'apps/*/package.json', 'packages/*/package.json') }}
-          lookup-only: ${{ inputs.release }}
-      - name: Build and verify the Linux runtime while downloading Trivy DB
+      - name: Build the Linux OCI archive while downloading Trivy DB
         id: build
-        env:
-          RESTORE_LAYERS: ${{ github.event_name == 'pull_request' && steps.layers.outputs.cache-hit == 'true' }}
-          EXPORT_LAYERS: ${{ steps.layers.outcome == 'success' && steps.layers.outputs.cache-hit != 'true' }}
         run: |
           archive="$RUNNER_TEMP/image.tar"
           trivy_cache="$RUNNER_TEMP/trivy-cache"
@@ -205,28 +192,11 @@ jobs:
           [[ "$builder" =~ ^moby/buildkit:v[0-9.]+@sha256:[a-f0-9]{64}$ ]]
           [[ "$frontend" =~ ^docker/dockerfile:[0-9.]+@sha256:[a-f0-9]{64}$ ]]
           docker buildx create --use --driver docker-container --driver-opt "image=$builder"
-          build=(docker buildx build --platform linux/amd64 --provenance=false --sbom=false
-                 --build-arg "BUILDKIT_SYNTAX=$frontend")
-          cache=()
-          if [[ "$RESTORE_LAYERS" == true ]]; then
-            cache=(--cache-from "type=local,src=$RUNNER_TEMP/dependencies")
-          fi
-          "${build[@]}" "${cache[@]}" --output "type=oci,dest=$archive" .
-          if [[ "$EXPORT_LAYERS" == true ]]; then
-            "${build[@]}" --target dependencies --output type=cacheonly \
-              --cache-to "type=local,dest=$RUNNER_TEMP/dependencies,ignore-error=true" .
-          fi
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+            --build-arg "BUILDKIT_SYNTAX=$frontend" --output "type=oci,dest=$archive" .
           skopeo inspect --raw "oci-archive:$archive" > "$RUNNER_TEMP/manifest.json"
           config=$(jq -er '.config.digest' "$RUNNER_TEMP/manifest.json")
           digest="sha256:$(sha256sum "$RUNNER_TEMP/manifest.json" | cut -d' ' -f1)"
-          skopeo copy "oci-archive:$archive" "docker-daemon:$IMAGE"
-          [[ "$(docker image inspect --format '{{.Id}}' "$IMAGE")" == "$config" ]]
-          runtime=$(docker run --rm --pull=never --network none --read-only --cap-drop=ALL "$IMAGE" --version)
-          echo "Runtime $runtime"
-          [[ "$runtime" == "v$(cat .ci-node-version)" && "$runtime" == "$(node --version)" ]] || {
-            echo "::error::The runtime, CI and pinned Dockerfile version must agree."
-            exit 1
-          }
           if ! wait "$trivy_db"; then
             cat "$RUNNER_TEMP/trivy-db.log"
             exit 1
@@ -238,6 +208,18 @@ jobs:
         env:
           EXPECTED_CONFIG_DIGEST: ${{ steps.build.outputs.config }}
         run: node scripts/scan-image.mjs --cache-dir "$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/image.tar" "$RUNNER_TEMP/sbom.spdx.json"
+      - name: Check the distroless Node runtime against the project version
+        env:
+          EXPECTED_CONFIG: ${{ steps.build.outputs.config }}
+        run: |
+          skopeo copy "oci-archive:$RUNNER_TEMP/image.tar" "docker-daemon:$IMAGE"
+          [[ "$(docker image inspect --format '{{.Id}}' "$IMAGE")" == "$EXPECTED_CONFIG" ]]
+          runtime=$(docker run --rm --pull=never --network none --read-only --cap-drop=ALL "$IMAGE" --version)
+          echo "Runtime $runtime"
+          [[ "$runtime" == "v$(cat .ci-node-version)" && "$runtime" == "$(node --version)" ]] || {
+            echo "::error::The runtime, CI and pinned Dockerfile version must agree."
+            exit 1
+          }
       - name: Save the built image for verification and release
         id: upload
         uses: actions/upload-artifact@v7.0.2
@@ -308,6 +290,15 @@ jobs:
       IMAGE: immune-routes:ci
       SKIP_BUILD: 'true'
     steps:
+      - name: Validate built image outputs before download
+        env:
+          ARTIFACT_ID: ${{ needs.image.outputs.artifact_id }}
+          EXPECTED_DIGEST: ${{ needs.image.outputs.digest }}
+          EXPECTED_CONFIG: ${{ needs.image.outputs.config }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$EXPECTED_CONFIG" =~ ^sha256:[a-f0-9]{64}$ ]]
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -371,6 +362,7 @@ jobs:
 
   container:
     name: Image and desktop Chrome
+    if: ${{ always() }}
     needs: [image, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -380,5 +372,13 @@ jobs:
     steps:
       - name: Confirm all container and browser checks passed
         env:
+          IMAGE_RESULT: ${{ needs.image.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          ARTIFACT_ID: ${{ needs.image.outputs.artifact_id }}
           DIGEST: ${{ needs.image.outputs.digest }}
-        run: echo "Verified image for $GITHUB_SHA · $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          [[ "$IMAGE_RESULT" == success ]]
+          [[ "$BROWSER_RESULT" == success ]]
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "Verified image for $GITHUB_SHA · $DIGEST" >> "$GITHUB_STEP_SUMMARY"
