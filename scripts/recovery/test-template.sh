@@ -201,7 +201,7 @@ END $$;
 INSERT INTO "user" (id,name,email,"emailVerified") VALUES
   ('b','Both','b@example.org',true), ('c','Clear','c@example.org',true),
   ('d','Delete','d@example.org',true), ('r','Reset','r@example.org',true);
-UPDATE "user" SET "savedPlace"='step=3', commentary=false,
+UPDATE "user" SET "savedPlace"='step=3', commentary=false, "updatedAt"='2026-12-01',
   "studyProgress"='{"generation":"old","baseline":1,"seen":{"mhc":1},"journeys":{}}';
 CREATE TEMP TABLE restored ON COMMIT DROP AS SELECT * FROM "user";
 INSERT INTO account (id,"accountId","providerId","userId",password,"updatedAt")
@@ -242,6 +242,18 @@ DO $$ BEGIN
 END $$;
 SQL
 } | docker exec -i "$db" psql -X -1 -U immune_routes_app -d postgres -v ON_ERROR_STOP=1
+
+for rows in "('c','clear')" "('','clear-progress')" "('c','clear-progress'),('c','clear-progress')"; do
+  if {
+    cat scripts/recovery/begin-reconciliation.sql
+    echo "INSERT INTO recovery_actions VALUES $rows;"
+    cat scripts/recovery/reconcile.sql
+  } | docker exec -i "$db" psql -X -1 -U immune_routes_app -d postgres -v ON_ERROR_STOP=1 2> "$work/error"; then
+    echo "Accepted invalid recovery actions" >&2
+    exit 1
+  fi
+  grep -Eq 'Invalid recovery action|recovery_actions_pkey' "$work/error"
+done
 
 # Build the independent export job from its allowlisted context, then verify
 # partial export, duplicate object and bad response handling without a network.
