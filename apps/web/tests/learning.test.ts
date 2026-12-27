@@ -251,14 +251,18 @@ await test("a page opened before an edit saves the quiz only when it shows the q
     );
     assert.equal(checkpoint(quiz, undefined, lesson)?.step, lesson.length);
   }
-  // Step four was the last explanation. It is the quiz of the shorter lesson.
-  const reading = readProgress(
-    JSON.stringify(
-      applyProgress(startProgress(), { journey: "linked", step: 4 }, shorter),
-    ),
-  );
-  assert.equal(discovery("quiz-linked", reading), "Unvisited");
-  assert.equal(checkpoint(reading, undefined, shorter)?.step, 3);
+  // The last explanation can have the number that the quiz has now.
+  for (const lesson of [shorter, linkedPlaces]) {
+    const change = { journey: "linked", step: lesson.length };
+    const reading = readProgress(
+      JSON.stringify(applyProgress(startProgress(), change, lesson)),
+    );
+    assert.equal(discovery("quiz-linked", reading), "Unvisited");
+    assert.equal(
+      checkpoint(reading, undefined, lesson)?.step,
+      lesson.length - 1,
+    );
+  }
 });
 
 await test("Linked recognition follows the explanations embedded in its steps", () => {
