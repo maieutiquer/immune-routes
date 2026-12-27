@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { get } from "node:http";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { object, objects, text } from "./json.mjs";
 
@@ -397,8 +398,23 @@ export async function testResponses(origin, host, name, analytics) {
     callbackId = callback.headers.get("x-request-id");
     await callback.body?.cancel();
   }
-  const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" });
-  assert.equal(logs.status, 0);
+  // The HTTP redirect can arrive before Docker has collected stderr.
+  // Read the same container again without repeating the callback request.
+  const readLogs = () => {
+    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" });
+    assert.equal(logs.status, 0);
+    return logs;
+  };
+  let logs = readLogs();
+  const deadline = Date.now() + 3000;
+  while (
+    callbackId &&
+    !logs.stderr.includes(callbackId) &&
+    Date.now() < deadline
+  ) {
+    await sleep(100);
+    logs = readLogs();
+  }
   for (const id of missingIds)
     assert.ok(id && !logs.stderr.includes(id), "404 triggered an incident");
   assert.ok(
