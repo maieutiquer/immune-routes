@@ -78,6 +78,7 @@ const messages = {
     "We couldn’t reset your password. Check the code or request a new one.",
   resume: "We couldn’t check your saved view. Please try again.",
   save: "We couldn’t save your place. Try again or sign back in.",
+  remove: "We couldn’t remove your saved view. Try again or sign back in.",
 };
 
 type Task = Exclude<keyof typeof messages, "load">;
@@ -557,7 +558,8 @@ export function useAccount({
   const [notice, setNotice] = useState("");
   const [working, setBusy] = useState(enabled);
   const busy = working || pendingCommentary !== undefined;
-  const [saved, setSaved] = useState(false);
+  const [placeChange, setPlaceChange] = useState<"saved" | "removed">();
+  const removal = useRef<HTMLOutputElement>(null);
   const [keys, setKeys] = useState<PasskeyLabel[] | null>(null);
   const [error, setError] = useState<string | { passwordMessage: string }>(
     callbackError ? messages["sign-in/social"] : "",
@@ -585,7 +587,7 @@ export function useAccount({
     setCommentaryError("");
     setAccount(null);
     setEmail("");
-    setSaved(false);
+    setPlaceChange(undefined);
     switchForm("sign-in/email");
     setBusy(true);
     setRevision((value) => value + 1);
@@ -664,6 +666,13 @@ export function useAccount({
     return () => active.current?.abort();
   }, [enabled, open, revision]);
 
+  // The Remove button goes with the saved view. Move to the message, not to
+  // Save, so a repeated key press cannot save again. Respect a move elsewhere.
+  useEffect(() => {
+    if (placeChange === "removed" && document.activeElement === document.body)
+      removal.current?.focus();
+  }, [placeChange]);
+
   function switchForm(next: Form, message = "") {
     setError("");
     setKeys(null);
@@ -678,8 +687,9 @@ export function useAccount({
     const controller = new AbortController();
     active.current = controller;
     const { signal } = controller;
+    const changesPlace = task === "save" || task === "remove";
     setBusy(true);
-    setSaved(false);
+    setPlaceChange(undefined);
     setError("");
     setNotice("");
     const failure =
@@ -726,7 +736,7 @@ export function useAccount({
           );
         return;
       }
-      if (task !== "save" && task !== "resume" && task !== "passkeyLogin") {
+      if (!changesPlace && task !== "resume" && task !== "passkeyLogin") {
         const response = await request(
           "/api/auth/" + task,
           signal,
@@ -800,12 +810,12 @@ export function useAccount({
         setEmail("");
         setMode("sign-in/email");
       }
-      if (task !== "save" && task !== "resume")
+      if (!changesPlace && task !== "resume")
         channel.current?.postMessage(null);
       const data = await getAccount(
         signal,
-        task === "save" ? payload : undefined,
-        task === "save" ? sessionTag : undefined,
+        changesPlace ? payload : undefined,
+        changesPlace ? sessionTag : undefined,
       );
       if (signal.aborted) return;
       if (task === "resume") {
@@ -813,6 +823,7 @@ export function useAccount({
           throw new AccountError(412);
         if (data.place !== null)
           resume(readState(new URLSearchParams(data.place), catalog, studies));
+        else setNotice("Your saved view was already removed.");
       }
       if (data.sessionTag !== sessionTag) setKeys(null);
       receiveAccount(data);
@@ -821,7 +832,8 @@ export function useAccount({
         else setError(failure);
       } else if (!data.user) {
         setError(failure);
-      } else if (task === "save") setSaved(true);
+      } else if (changesPlace)
+        setPlaceChange(task === "save" ? "saved" : "removed");
     } catch (reason) {
       if (signal.aborted) return;
       if (
@@ -965,7 +977,7 @@ export function useAccount({
           setEmail("");
           setAccount(null);
           setBusy(enabled);
-          setSaved(false);
+          setPlaceChange(undefined);
           show();
         }}
       >
@@ -1040,28 +1052,51 @@ export function useAccount({
                   Keep one view to return to, even as your learning progress
                   changes.
                 </p>
-                {bookmark && (
-                  <Button
-                    variant="row"
-                    className="mt-2 p-3.5"
-                    aria-label="Resume saved view"
-                    disabled={busy}
-                    onClick={() => void run("resume")}
-                  >
-                    <Bookmark data-icon="inline-start" className="w-4.25" />
-                    <div>
-                      <strong>Resume saved view</strong>
-                      <small className={detailClasses}>
-                        {`Step ${bookmark.step} · ${
-                          catalog[bookmark.topic]?.title ||
-                          studies.find((study) => study.id === bookmark.journey)
-                            ?.title ||
-                          journeyStep(bookmark.step).title
-                        }`}
-                      </small>
-                    </div>
-                    <ChevronRight data-icon="inline-end" />
-                  </Button>
+                {bookmark ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Button
+                      variant="row"
+                      className="min-w-0 p-3.5"
+                      aria-label="Resume saved view"
+                      disabled={busy}
+                      onClick={() => void run("resume")}
+                    >
+                      <Bookmark data-icon="inline-start" className="w-4.25" />
+                      <div>
+                        <strong>Resume saved view</strong>
+                        <small className={detailClasses}>
+                          {`Step ${bookmark.step} · ${
+                            catalog[bookmark.topic]?.title ||
+                            studies.find(
+                              (study) => study.id === bookmark.journey,
+                            )?.title ||
+                            journeyStep(bookmark.step).title
+                          }`}
+                        </small>
+                      </div>
+                      <ChevronRight data-icon="inline-end" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="min-h-9 shrink-0 px-1.5 text-destructive"
+                      aria-label="Remove saved view"
+                      disabled={busy}
+                      onClick={() => void run("remove", { place: null })}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  placeChange === "removed" && (
+                    // Hold the row's height so a second tap cannot land on Save.
+                    <output
+                      ref={removal}
+                      tabIndex={-1}
+                      className="mt-2 flex min-h-16 items-center justify-center gap-2 text-primary"
+                    >
+                      <Check /> Saved view removed.
+                    </output>
+                  )
                 )}
                 <Button
                   className="mt-4 text-body"
@@ -1073,7 +1108,7 @@ export function useAccount({
                   <Bookmark />
                   Save my place
                 </Button>
-                {saved && (
+                {placeChange === "saved" && (
                   <output className="flex items-center justify-center gap-2 text-primary">
                     <Check /> Place saved.
                   </output>

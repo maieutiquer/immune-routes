@@ -260,6 +260,132 @@ test("saved views are private and survive signing out and back in", async ({
   expect((await readAccount(page)).sessionTag).not.toBe(sessionTag);
 });
 
+test("removing a saved view leaves the rest of the account alone", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/?step=3");
+  const { email, password } = await createAccount(page, "Quinn");
+  const dialog = page.getByRole("dialog", { name: "Your account" });
+  const commentary = dialog.getByRole("switch", { name: "Cast commentary" });
+  await commentary.click();
+  await expect(commentary).not.toBeChecked();
+  await expect(commentary).toBeEnabled();
+  await dialog.getByRole("button", { name: "Turn on automatic sync" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Stop and clear progress" }),
+  ).toBeVisible();
+  await savePlace(page);
+  const before = await readAccount(page);
+  expect(before).toMatchObject({
+    user: { commentary: false },
+    place: "step=3",
+  });
+  const origin = new URL(page.url()).origin;
+  const session = { "X-Account-Session": before.sessionTag };
+  const headers = { ...session, Origin: origin };
+  const progressURL = endpoint + "?progress";
+  const readProgress = async () => {
+    const response = await page.request.get(progressURL, { headers });
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  const { generation } = await readProgress();
+  const visited = await page.request.post(progressURL, {
+    headers,
+    data: {
+      generation,
+      change: { topic: "c3b", journey: "complement", step: 4 },
+    },
+  });
+  expect(visited.status()).toBe(200);
+  const progress = await readProgress();
+  expect(progress).toMatchObject({
+    seen: { c3b: 1 },
+    journeys: { complement: { step: 4 } },
+  });
+
+  for (const [status, requestHeaders, data] of [
+    [403, { ...session, Origin: "https://unrelated.invalid" }, { place: null }],
+    [412, { Origin: origin }, { place: null }],
+    [
+      412,
+      { Origin: origin, "X-Account-Session": "another-session" },
+      { place: null },
+    ],
+    [400, headers, {}],
+    [400, headers, { place: false }],
+    [400, headers, { place: null, commentary: true }],
+  ] as const) {
+    const rejected = await page.request.post(endpoint, {
+      headers: requestHeaders,
+      data,
+    });
+    expect(rejected.status()).toBe(status);
+  }
+  await expect(readAccount(page)).resolves.toEqual(before);
+
+  // Another tab still offers the view after this one removes it.
+  const other = await context.newPage();
+  await other.goto("/?step=5");
+  await other.getByRole("button", { name: "Account", exact: true }).click();
+  const resume = other.getByRole("button", { name: "Resume saved view" });
+  await expect(resume).toBeEnabled();
+
+  const remove = dialog.getByRole("button", { name: "Remove saved view" });
+  await page.route(
+    endpoint,
+    (route) => route.fulfill({ status: 503, json: null }),
+    { times: 1 },
+  );
+  await remove.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "couldn’t remove your saved view",
+  );
+  await expect(readAccount(page)).resolves.toEqual(before);
+
+  await remove.press("Enter");
+  const message = dialog.getByText("Saved view removed.", { exact: true });
+  await expect(message).toBeFocused();
+  await expect(message).toHaveRole("status");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
+  // A repeated key press must not save the current view again.
+  await page.keyboard.press("Enter");
+  await expect(
+    dialog.getByRole("button", { name: "Resume saved view" }),
+  ).toHaveCount(0);
+  await expect(readAccount(page)).resolves.toEqual({ ...before, place: null });
+  expect(await readProgress()).toEqual(progress);
+
+  await resume.click();
+  await expect(other.getByText(/already removed/)).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  await expect(other).toHaveURL("/?step=5");
+  await other.close();
+
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(dialog).toBeHidden();
+  const anonymous = await page.request.post(endpoint, {
+    headers,
+    data: { place: null },
+  });
+  expect(anonymous.status()).toBe(401);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const login = page.getByRole("dialog", { name: "Sign in" });
+  await login.getByLabel("Email", { exact: true }).fill(email);
+  await login.getByLabel("Password", { exact: true }).fill(password);
+  await login.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Save my place" }),
+  ).toBeEnabled();
+  await expect(remove).toHaveCount(0);
+  await expect(readAccount(page)).resolves.toMatchObject({
+    user: { commentary: false },
+    place: null,
+  });
+});
+
 test("the account switch and lesson bubble share one private preference across sessions", async ({
   page,
   browser,
