@@ -14,7 +14,8 @@ zizmor=$(image zizmor)
 [[ "$zizmor" =~ ^ghcr.io/zizmorcore/zizmor:[0-9.]+@sha256:[a-f0-9]{64}$ ]]
 
 source_dir=$(mktemp -d)
-trap 'rm -rf "$source_dir"' EXIT
+logs_dir=$(mktemp -d)
+trap 'rm -rf "$source_dir" "$logs_dir"' EXIT
 # zizmor locates actions.lock relative to the Git root. Keep the real .git private.
 git init -q --template= "$source_dir"
 chmod 755 "$source_dir"
@@ -36,7 +37,27 @@ run_linter() {
   docker run --rm --network none --read-only --cap-drop=ALL \
     --security-opt=no-new-privileges --volume "$source_dir:/src:ro" --workdir /src "$@"
 }
-run_linter "$actionlint" "${workflows[@]}"
-run_linter "$shellcheck" "${scripts[@]}"
-run_linter "$zizmor" --offline --min-severity medium .github/workflows
-bash scripts/check-secrets.sh
+
+names=(actionlint shellcheck zizmor secrets)
+pids=()
+run_linter "$actionlint" "${workflows[@]}" > "$logs_dir/actionlint.log" 2>&1 &
+pids+=("$!")
+run_linter "$shellcheck" "${scripts[@]}" > "$logs_dir/shellcheck.log" 2>&1 &
+pids+=("$!")
+run_linter "$zizmor" --offline --min-severity medium .github/workflows > "$logs_dir/zizmor.log" 2>&1 &
+pids+=("$!")
+bash scripts/check-secrets.sh > "$logs_dir/secrets.log" 2>&1 &
+pids+=("$!")
+
+status=0
+for i in "${!names[@]}"; do
+  name="${names[$i]}"
+  if ! wait "${pids[$i]}"; then
+    status=1
+  fi
+  if [[ -s "$logs_dir/$name.log" ]]; then
+    printf '=== %s ===\n' "$name"
+    cat "$logs_dir/$name.log"
+  fi
+done
+exit "$status"
