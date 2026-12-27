@@ -656,7 +656,6 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     hover,
     inspect: (id: string) => inspect(id, true),
     showEdge: (index: number) => setSheet(index),
-    showRegion: (label: string, ids: string[]) => setSheet({ label, ids }),
   };
   const selected = catalog[topic];
   const anatomy = ["location", "priming"].includes(topic);
@@ -1238,6 +1237,28 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     select={inspect}
                     hover={hover}
                   />
+                  {visual.kind === "site" && (
+                    <section
+                      className="hidden mobile:block"
+                      aria-label="Anatomy topics"
+                    >
+                      <h3 className="mt-5">In this drawing</h3>
+                      {visual.place.points.map(([region, , , topics]) => (
+                        <div key={region}>
+                          <h4 className="mt-4 mb-2 text-sm text-muted-foreground">
+                            {region}
+                          </h4>
+                          <Topics
+                            ids={topics}
+                            progress={visits}
+                            catalog={catalog}
+                            select={mapProps.inspect}
+                            hover={hover}
+                          />
+                        </div>
+                      ))}
+                    </section>
+                  )}
                 </>
               )}
             </div>

@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { requiredItem } from "./catalog";
-import { Dialog, SearchStatus, Topics } from "./Controls";
-import { diagramClaims, type Visual } from "./explore";
+import { Dialog, SearchStatus } from "./Controls";
+import { diagramClaims, regionLinks, type Visual } from "./explore";
 import { discovery } from "./learning";
 import type { Progress } from "./progress";
 import { SourceLink } from "./SourceLink";
@@ -71,12 +71,7 @@ export function Sources({
   );
 }
 
-export type Sheet =
-  | "anatomy"
-  | "mechanism"
-  | "sources"
-  | number
-  | { label: string; ids: string[] };
+export type Sheet = "anatomy" | "mechanism" | "sources" | number;
 
 export function DiagramDialog({
   sheet,
@@ -104,19 +99,6 @@ export function DiagramDialog({
   mascot: boolean;
 }) {
   const [filter, setFilter] = useState("");
-  if (typeof sheet === "object") {
-    return (
-      <Dialog title={sheet.label} mascot={mascot} close={close}>
-        <p>Choose a topic shown in this region.</p>
-        <Topics
-          progress={progress}
-          catalog={catalog}
-          ids={sheet.ids}
-          select={inspect}
-        />
-      </Dialog>
-    );
-  }
   if (typeof sheet === "number") {
     const edge = edges[sheet]!;
     return (
@@ -168,6 +150,13 @@ export function DiagramDialog({
         <Sources
           ids={[
             ...diagramClaims(visual),
+            ...(visual.kind === "site"
+              ? visual.place.points.flatMap(([label, , , ids]) =>
+                  regionLinks(label, ids, catalog).flatMap(
+                    (edge) => edge.claims,
+                  ),
+                )
+              : []),
             ...adjacent.flatMap((e) => e.claims),
             ...refs,
           ]}
