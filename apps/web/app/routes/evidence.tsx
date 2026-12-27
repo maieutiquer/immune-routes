@@ -290,6 +290,7 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const lastLink = useRef(new Map<string, string>());
+  const hydrated = useRef(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("All");
   const [limit, setLimit] = useState(pageSize);
@@ -325,8 +326,13 @@ export default function Evidence({ loaderData: items }: Route.ComponentProps) {
     // keyboard target too, including when tracing a chain of related claims.
     const id = lastLink.current.get(key);
     const target = id && document.getElementById(id);
+    // On a shared link, a reader may reach a control before the scripts load.
+    const placed =
+      !hydrated.current && document.activeElement !== document.body;
+    hydrated.current = true;
     if (target) target.focus();
-    else if (claimId !== null) heading.current?.focus({ preventScroll: true });
+    else if (claimId !== null && !placed)
+      heading.current?.focus({ preventScroll: true });
   }, [claimId, key]);
   useEffect(() => {
     if (limit > pageSize)

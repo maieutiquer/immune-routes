@@ -148,7 +148,7 @@ test("a reader can report one claim from the index on a phone", async ({
     Object.defineProperty(navigator, "clipboard", {
       value: {
         writeText: async (text: string) => {
-          document.title = text.split("\n")[0]!;
+          document.body.dataset.copied = text;
         },
       },
       configurable: true,
@@ -157,7 +157,10 @@ test("a reader can report one claim from the index on a phone", async ({
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Report copied");
-  await expect(page).toHaveTitle("Claim: C-003");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-copied",
+    await report.inputValue(),
+  );
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: undefined });
     document.execCommand = () => false;
@@ -165,6 +168,37 @@ test("a reader can report one claim from the index on a phone", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Copy the selected");
   await expect(report).toBeFocused();
+  expect(
+    await report.evaluate(
+      (el: HTMLTextAreaElement) =>
+        el.selectionStart === 0 && el.selectionEnd === el.value.length,
+    ),
+  ).toBe(true);
+});
+
+test("a shared claim keeps keyboard focus when its scripts load late", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/evidence?claim=C-003", { waitUntil: "commit" });
+  const link = page.getByRole("link", { name: /^Report a problem/ });
+  await link.focus();
+  release();
+  // React marks the elements it has taken over.
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector("main")!).some((key) =>
+      key.startsWith("__react"),
+    ),
+  );
+  await page.waitForLoadState("networkidle");
+  await expect(link).toBeFocused();
 });
 
 test("diagram sources link to a report for each claim", async ({ page }) => {
@@ -187,9 +221,7 @@ test.describe("without JavaScript", () => {
     await expect(
       page.getByRole("textbox", { name: "Report for claim C-003" }),
     ).toHaveValue(/What is wrong:/);
-    await expect(
-      page.getByRole("button", { name: "Copy report" }),
-    ).toBeHidden();
+    await expect(page.getByRole("button")).toHaveCount(0);
     for (const claim of ["C-000", "__proto__", '"><img src=x id=hostile>']) {
       await page.goto("/contact?claim=" + encodeURIComponent(claim));
       await expect(
