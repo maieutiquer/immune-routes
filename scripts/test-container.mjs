@@ -30,6 +30,10 @@ if (suite === "browser")
   assert.ok(browser, "--suite=browser requires --browser");
 if (noDb) {
   assert.equal(suite, "browser", "--no-db requires --suite=browser");
+  assert.ok(
+    process.env.CI,
+    "--no-db requires CI=true so account and passkey specs are excluded from chrome",
+  );
   const projects = playwrightArgs
     .filter((arg) => arg.startsWith("--project="))
     .map((arg) => arg.slice("--project=".length));
@@ -54,10 +58,33 @@ const run = (...args) => execFileSync("docker", args, { stdio: "inherit" });
 if (process.env.SKIP_BUILD !== "true")
   run("build", "--platform", platform, "-t", image, ".");
 
+/** @param {string} name */
+async function removeNetwork(name) {
+  const deadline = Date.now() + 10_000;
+  while (true) {
+    const removed = spawnSync("docker", ["network", "rm", name], {
+      encoding: "utf8",
+    });
+    if (removed.status === 0) return;
+    if (Date.now() >= deadline) {
+      console.error(
+        removed.stderr.trim() || "Failed to remove Docker network " + name,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    await sleep(100);
+  }
+}
+
 const port = await freePort();
 const origin = "http://127.0.0.1:" + port;
 const db = noDb ? undefined : localDatabase({ test: true });
+const isolatedNetwork = noDb ? "ir-nodb-" + randomUUID() : undefined;
+if (isolatedNetwork) run("network", "create", isolatedNetwork);
 try {
+  const network = db ? db.network : isolatedNetwork;
+  assert.ok(network, "Expected an isolated Docker network");
   const provisioned = db
     ? db.up({ port, container: true })
     : {
@@ -83,7 +110,8 @@ try {
     "--rm",
     "--platform",
     platform,
-    ...(db ? ["--network", db.network] : []),
+    "--network",
+    network,
     "--read-only",
     "--cap-drop=ALL",
     "--security-opt=no-new-privileges",
@@ -254,10 +282,19 @@ try {
           },
         );
       }
+      if (noDb) {
+        const logs = spawnSync("docker", ["logs", name], { encoding: "utf8" });
+        assert.equal(logs.status, 0);
+        assert.ok(
+          !logs.stderr.includes("auth_service_error"),
+          "Unexpected database call during --no-db run",
+        );
+      }
     } finally {
       run("stop", name);
     }
   }
 } finally {
   db?.cleanup();
+  if (isolatedNetwork) await removeNetwork(isolatedNetwork);
 }
