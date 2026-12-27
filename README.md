@@ -68,7 +68,7 @@ Readers can find [What’s new](https://www.immuneroutes.org/releases) in Help a
 
 ## Run locally
 
-Use [Node.js 26](./.node-version) and the [pinned pnpm version](./package.json) from the workspace root. To match CI exactly with fnm, run `fnm use --install-if-missing "$(bash scripts/node-version.sh)"`. Start Docker Engine 25 or newer with Compose v2.20+. [Install pnpm](https://pnpm.io/installation) if needed. No hosted credentials are required.
+Use [Node.js 26](./.node-version) and the [pinned pnpm version](./package.json) from the workspace root. To match CI exactly with fnm, run `fnm use --install-if-missing "$(bash scripts/node-version.sh)"`. Start Docker Engine 25 or newer with Compose v2.24.0+. [Install pnpm](https://pnpm.io/installation) if needed. No hosted credentials are required.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -155,7 +155,7 @@ Run `pnpm run docs` to refresh this section from the workspace manifests, routes
 
 [CI](./.github/workflows/ci.yml) tests pull requests without cloud access. Every PR must pass Application, Terraform, Image and desktop Chrome, and CodeQL. Independent PRs can merge without refreshing every branch as main advances. Rebase overlapping work before merging because two passing PRs can still break each other.
 
-The [single-worker browser suite](https://github.com/maieutiquer/immune-routes/actions/runs/52009267415/job/160807639629) took 4m34s for 158 tests. CI now builds and scans the Linux image once (overlapping the fresh Trivy database download with the Docker build, narrowing the image install to `web...`, and scanning before executing the runtime), then verifies the built OCI archive across thirteen parallel container shards behind the `Image and desktop Chrome` gate. Smoke and account/passkey shards run against disposable Postgres (with two isolated one-worker account shards), while non-account Chrome (eight shards) and mobile WebKit (two shards) run on an isolated Docker network without starting Postgres and fail if container logs report an unexpected `auth_service_error`. PRs retry eligible failures once for diagnostics, and a retry-only pass still fails CI. Email integration tests measure the real signup and reset delays and record the requested wait for repeated scenarios.
+The [single-worker browser suite](https://github.com/maieutiquer/immune-routes/actions/runs/52009267415/job/160807639629) took 4m34s for 158 tests. CI now builds and scans the Linux image once (overlapping the fresh Trivy database download with the Docker build, narrowing the image install to `web...`, and scanning before executing the runtime), then verifies the built OCI archive across thirteen parallel container shards behind the `Image and desktop Chrome` gate. Smoke and account/passkey shards run against disposable Postgres (with two isolated one-worker account shards), while non-account Chrome (eight shards) and mobile WebKit (two shards) run on an isolated Docker network without starting Postgres and fail if container shutdown exits non-zero or logs an unexpected `auth_service_error`. PRs retry eligible failures once for diagnostics, and a retry-only pass still fails CI. Email integration tests measure the real signup and reset delays and record the requested wait for repeated scenarios.
 
 The `Application` job runs its automation linters in parallel, pulls Postgres while running workspace checks, and executes the email, upgrade, recovery and promotion suites concurrently against isolated disposable databases.
 

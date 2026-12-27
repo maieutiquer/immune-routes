@@ -1,8 +1,72 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
+import { promisify } from "node:util";
 
-await test("CI browser matrix covers every Playwright CI project and fails closed", async () => {
+const execFileAsync = promisify(execFile);
+
+/**
+ * @typedef {{
+ *   title?: string;
+ *   file?: string;
+ *   suites?: PlaywrightSuite[];
+ *   specs?: Array<{
+ *     title: string;
+ *     file: string;
+ *     line: number;
+ *     column: number;
+ *     tests: Array<{ projectName: string }>;
+ *   }>;
+ * }} PlaywrightSuite
+ */
+
+/**
+ * @param {PlaywrightSuite[]} suites
+ * @param {string[]} prefix
+ * @returns {string[]}
+ */
+function collectTests(suites, prefix = []) {
+  /** @type {string[]} */
+  const ids = [];
+  for (const suite of suites) {
+    const next = suite.title ? [...prefix, suite.title] : prefix;
+    for (const spec of suite.specs ?? []) {
+      for (const item of spec.tests) {
+        ids.push(
+          `${item.projectName} :: ${spec.file}:${spec.line}:${spec.column} :: ${[...next, spec.title].join(" > ")}`,
+        );
+      }
+    }
+    if (suite.suites) ids.push(...collectTests(suite.suites, next));
+  }
+  return ids;
+}
+
+/** @param {string[]} extraArgs */
+async function listPlaywrightTests(extraArgs = []) {
+  const cli = resolve("apps/web/node_modules/@playwright/test/cli.js");
+  const { stdout } = await execFileAsync(
+    process.execPath,
+    [cli, "test", "--list", "--reporter=json", ...extraArgs],
+    {
+      cwd: resolve("apps/web"),
+      env: {
+        ...process.env,
+        CI: "true",
+        TEST_DATABASE: "1",
+        COMMENTARY_ENABLED: "true",
+      },
+      maxBuffer: 10 * 1024 * 1024,
+    },
+  );
+  /** @type {{ suites?: PlaywrightSuite[] }} */
+  const report = JSON.parse(stdout);
+  return collectTests(report.suites ?? []);
+}
+
+await test("CI browser matrix covers every Playwright CI project and exact test identity", async () => {
   const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
   const matrixBlock = workflow.match(
     /^ {2}browser:[\s\S]*?matrix:\n\s+include:\n([\s\S]*?)\n {4}env:/m,
@@ -21,19 +85,36 @@ await test("CI browser matrix covers every Playwright CI project and fails close
     project: m[5] ?? "",
     shard: m[6] ?? "",
   }));
-  assert.ok(entries.length > 0, "Expected at least one browser matrix entry");
+
+  assert.equal(entries.length, 13, "Expected 13 CI browser shards");
+  assert.equal(
+    new Set(entries.map((entry) => entry.name)).size,
+    entries.length,
+    "CI browser matrix shard names must be unique",
+  );
   assert.ok(
     entries.some((e) => e.suite === "smoke"),
     "CI browser matrix must include a smoke suite entry",
   );
   for (const entry of entries) {
-    if (entry.suite === "smoke" || entry.project === "chrome-accounts") {
-      assert.equal(
-        entry.needsDb,
-        true,
-        `${entry.name} must run against disposable Postgres`,
-      );
-    }
+    const expectedNeedsDb =
+      entry.suite === "smoke" || entry.project === "chrome-accounts";
+    assert.equal(
+      entry.needsDb,
+      expectedNeedsDb,
+      `${entry.name} has unexpected needs_db=${entry.needsDb}`,
+    );
+    const expectedInstall =
+      entry.project === "firefox"
+        ? "firefox"
+        : entry.project === "mobile-webkit"
+          ? "webkit"
+          : "";
+    assert.equal(
+      entry.install,
+      expectedInstall,
+      `${entry.name} has unexpected install=${entry.install}`,
+    );
   }
 
   // Evaluate apps/web/playwright.config.ts under CI=true, TEST_DATABASE=1, COMMENTARY_ENABLED=true.
@@ -118,6 +199,43 @@ await test("CI browser matrix covers every Playwright CI project and fails close
       .split(/\s+/)
       .sort((a, b) => a.localeCompare(b)),
     entries.map((entry) => entry.name).sort((a, b) => a.localeCompare(b)),
-    "Gate expected shards must match the browser matrix names",
+    "Container gate expected shard receipts must match browser matrix names",
+  );
+
+  // Compare exact Playwright test identities across all shards against unsharded CI.
+  const [unsharded, ...perShard] = await Promise.all([
+    listPlaywrightTests(),
+    ...entries.map((entry) =>
+      listPlaywrightTests([
+        `--project=${entry.project}`,
+        ...(entry.shard ? [`--shard=${entry.shard}`] : []),
+      ]),
+    ),
+  ]);
+  /** @type {Map<string, string>} */
+  const seen = new Map();
+  for (const [index, tests] of perShard.entries()) {
+    const entry = entries[index];
+    assert.ok(entry);
+    assert.ok(tests.length > 0, `Shard ${entry.name} selected zero tests`);
+    for (const id of tests) {
+      if (!entry.needsDb) {
+        assert.ok(
+          !/\b(account|passkey)\.spec\.ts\b/.test(id),
+          `No-DB shard ${entry.name} unexpectedly selected ${id}`,
+        );
+      }
+      assert.equal(
+        seen.has(id),
+        false,
+        `Duplicate test ${id} in ${entry.name} (already in ${seen.get(id)})`,
+      );
+      seen.set(id, entry.name);
+    }
+  }
+  assert.deepEqual(
+    [...seen.keys()].sort(),
+    [...unsharded].sort(),
+    "Union of CI shards must exactly match the unsharded CI Playwright test set",
   );
 });

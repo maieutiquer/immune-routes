@@ -643,7 +643,7 @@ test("pickers focus the searched topic and restore the location on reload", asyn
   await dialog.getByRole("searchbox").fill("c3b");
   await dialog.getByRole("button", { name: /Show C3b/ }).click();
   await expect(page).toHaveURL(/site=/);
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   const mark = page.locator('[data-focus="c3b"]');
   await expect(mark).toBeVisible();
   await page.getByRole("button", { name: "Diagram sources" }).click();

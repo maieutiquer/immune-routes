@@ -3,6 +3,7 @@ import { entries, studies } from "@repo/knowledge-base";
 
 import { answers } from "../app/journey.ts";
 import { quizLines } from "../app/margins.ts";
+import { withAccountRefresh } from "./account-refresh";
 
 // A sized outer SVG can still be blank if the symbol is missing or has no geometry.
 async function expectArtwork(scope: Locator, id: string, minimumSize: number) {
@@ -24,7 +25,7 @@ async function expectArtwork(scope: Locator, id: string, minimumSize: number) {
 test("cast commentary follows the lesson and can be muted without changing the science", async ({
   page,
 }) => {
-  await page.goto("/");
+  await withAccountRefresh(page, () => page.goto("/"));
   const cast = page.getByRole("figure", { name: "Fictional dialogue" });
   const toggle = page.getByRole("button", { name: "Cast commentary" });
   const next = page.getByRole("button", { name: "Next step" });
@@ -66,7 +67,7 @@ test("cast commentary follows the lesson and can be muted without changing the s
 test("inspect the B cell, return to the journey and answer the question", async ({
   page,
 }) => {
-  await page.goto("/");
+  await withAccountRefresh(page, () => page.goto("/"));
   const firstStep = page.getByText("Meet the players", { exact: true });
   await expect(firstStep).toBeVisible();
   await page
@@ -111,7 +112,7 @@ test("inspect the B cell, return to the journey and answer the question", async 
   await expect(page.getByRole("textbox", { name: "Share link" })).toHaveValue(
     page.url(),
   );
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Check answer" }),
@@ -121,7 +122,7 @@ test("inspect the B cell, return to the journey and answer the question", async 
 test("Escape and backdrop clicks dismiss a dialog without losing the step", async ({
   page,
 }) => {
-  await page.goto("/?step=3");
+  await withAccountRefresh(page, () => page.goto("/?step=3"));
   const share = page.getByRole("button", { name: "Share", exact: true });
   const dialog = page.getByRole("dialog");
   await share.click();
@@ -139,7 +140,7 @@ test("Escape and backdrop clicks dismiss a dialog without losing the step", asyn
 test("search treats spaces, hyphens and en dashes alike and restores keyboard focus", async ({
   page,
 }) => {
-  await page.goto("/?step=3");
+  await withAccountRefresh(page, () => page.goto("/?step=3"));
   const search = page.getByRole("button", { name: "Search atlas" });
   await search.press("Enter");
   const dialog = page.getByRole("dialog");
@@ -172,16 +173,16 @@ test("a shared anatomy view restores the current step on reload", async ({
     await expect(page.locator(".network")).toBeHidden();
   }
 
-  await page.goto("/?step=4&view=anatomy");
+  await withAccountRefresh(page, () => page.goto("/?step=4&view=anatomy"));
   await expectAnatomyStep();
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   await expectAnatomyStep();
 });
 
 test("both highlighted anatomy cells are in the keyboard tab order", async ({
   page,
 }) => {
-  await page.goto("/?step=4&view=anatomy");
+  await withAccountRefresh(page, () => page.goto("/?step=4&view=anatomy"));
   const node = page.getByRole("group", { name: "Lymph node cross-section" });
   const bCell = node.getByRole("button", { name: "B cell", exact: true });
   const helper = node.getByRole("button", { name: "Helper T cell" });
@@ -200,7 +201,7 @@ test("both highlighted anatomy cells are in the keyboard tab order", async ({
 test("zoomed artwork remains clickable after dragging the background", async ({
   page,
 }) => {
-  await page.goto("/?step=2");
+  await withAccountRefresh(page, () => page.goto("/?step=2"));
   const diagram = page.locator(".diagram");
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.getByTitle("Reset zoom")).toHaveText("125%");
@@ -228,7 +229,7 @@ test.describe("touchscreen atlas", () => {
   test("taps select each cell at the zoomed lymph node border", async ({
     page,
   }) => {
-    await page.goto("/?view=anatomy");
+    await withAccountRefresh(page, () => page.goto("/?view=anatomy"));
     await page.getByRole("button", { name: "Zoom in" }).tap();
     const node = page.getByRole("group", { name: "Lymph node cross-section" });
     await node.getByRole("button", { name: "B cell", exact: true }).tap();
@@ -241,7 +242,7 @@ test.describe("touchscreen atlas", () => {
 test("find a receptor by synonym, share a detour and resume the original step", async ({
   page,
 }) => {
-  await page.goto("/?step=3");
+  await withAccountRefresh(page, () => page.goto("/?step=3"));
   await page.getByRole("button", { name: "Search atlas" }).click();
   await page.getByRole("searchbox").fill("BCR");
   await page
@@ -256,7 +257,7 @@ test("find a receptor by synonym, share a detour and resume the original step", 
   const url = await page
     .getByRole("textbox", { name: "Share link" })
     .inputValue();
-  await page.goto(url);
+  await withAccountRefresh(page, () => page.goto(url));
   await expect(
     page.getByRole("heading", { name: "B-cell receptor" }),
   ).toBeVisible();
@@ -275,8 +276,10 @@ test("find a receptor by synonym, share a detour and resume the original step", 
 test("a mechanism survives an anatomy detour and sharing excludes unrelated URL data", async ({
   page,
 }) => {
-  await page.goto(
-    "/?step=3&scene=2&topic=bcr&art=vector&answer=1&extra=test#private",
+  await withAccountRefresh(page, () =>
+    page.goto(
+      "/?step=3&scene=2&topic=bcr&art=vector&answer=1&extra=test#private",
+    ),
   );
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const link = page.getByRole("textbox", { name: "Share link" });
@@ -285,7 +288,7 @@ test("a mechanism survives an anatomy detour and sharing excludes unrelated URL 
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Anatomy", exact: true }).click();
   await expect(page.getByText("T-cell zone", { exact: true })).toBeVisible();
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   await page.getByRole("button", { name: "Mechanism", exact: true }).click();
   await expect(page).toHaveURL(expected);
   await expectArtwork(page.locator(".diagram"), "antigen", 30);
@@ -300,7 +303,7 @@ test("the network, library and capture scene share working SVG symbols", async (
       rasterRequests.push(request.url());
     }
   });
-  const response = await page.goto("/");
+  const response = await withAccountRefresh(page, () => page.goto("/"));
   const html = await response!.text();
   const network = page.locator(".network");
   const players = [
@@ -360,7 +363,7 @@ test("a failed quiz request keeps the answer and current view for retry", async 
   page,
 }) => {
   const view = "/?step=5&view=anatomy";
-  await page.goto(view);
+  await withAccountRefresh(page, () => page.goto(view));
   const answer = page.getByRole("radio", { name: answers[1] });
   await answer.check();
   await page.route(
@@ -382,7 +385,7 @@ test("a failed quiz request keeps the answer and current view for retry", async 
 test("feedback allows retry and an unanswered quiz is restored on restart", async ({
   page,
 }) => {
-  await page.goto("/?step=5");
+  await withAccountRefresh(page, () => page.goto("/?step=5"));
   await page.getByRole("radio").first().check();
   await page.getByRole("button", { name: "Check answer" }).click();
   await expect(page.getByRole("status")).toContainText("Try again");
@@ -414,7 +417,7 @@ test("production documents use a fresh script nonce and hydrate under CSP", asyn
       violations.push(event.text());
   });
   async function load() {
-    const response = await page.goto("/");
+    const response = await withAccountRefresh(page, () => page.goto("/"));
     const headers = response!.headers();
     const nonce = /'nonce-([^']+)'/.exec(
       headers["content-security-policy"] ?? "",
@@ -443,7 +446,7 @@ test("production documents use a fresh script nonce and hydrate under CSP", asyn
 test("join a journey, inspect its evidence and resume from a different subject", async ({
   page,
 }) => {
-  await page.goto("/?step=3");
+  await withAccountRefresh(page, () => page.goto("/?step=3"));
   await page.getByRole("button", { name: "Journeys", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -466,7 +469,7 @@ test("join a journey, inspect its evidence and resume from a different subject",
     .getByRole("complementary")
     .getByRole("button", { name: /Phagocytosis/ })
     .click();
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   await expect(
     page.getByRole("heading", { name: "Phagocytosis" }),
   ).toBeVisible();
@@ -485,7 +488,9 @@ test("the complement quiz distinguishes the two C5 fragments and suggests a rela
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("/?journey=complement&step=7");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=7"),
+  );
   const submit = page.getByRole("button", { name: "Check answer" });
   for (const [choice, hint] of [
     ["C5a", "C5a helps recruit phagocytes"],
@@ -523,7 +528,7 @@ for (const section of new Set(studies.map((study) => study.section))) {
       )) {
         const url =
           "/?journey=" + study.id + "&step=" + (study.topics.length + 1);
-        await page.goto(url);
+        await withAccountRefresh(page, () => page.goto(url));
         await expect(page.getByRole("figure")).toContainText(
           quizIntros.get(study.id)!,
         );
@@ -549,7 +554,7 @@ test("detours within the current journey and into an illustration preserve the r
   page,
 }) => {
   const original = "/?journey=presentation&step=3";
-  await page.goto(original);
+  await withAccountRefresh(page, () => page.goto(original));
   const journey = page.getByRole("complementary");
   await page.getByRole("button", { name: "Search atlas" }).click();
   await page.getByRole("searchbox").fill("Dendritic cell");
@@ -577,7 +582,7 @@ test("detours within the current journey and into an illustration preserve the r
 test("a basophil search opens the cell and its mouse study keeps its scope", async ({
   page,
 }) => {
-  await page.goto("/?journey=helpers&step=2");
+  await withAccountRefresh(page, () => page.goto("/?journey=helpers&step=2"));
   await page.getByRole("button", { name: "Search atlas" }).click();
   await page.getByRole("searchbox").fill("Basophil");
   await page
@@ -612,7 +617,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test("diagram selection and navigation respect the motion preference", async ({
       page,
     }) => {
-      await page.goto("/");
+      await withAccountRefresh(page, () => page.goto("/"));
       const cell = page
         .locator(".network")
         .getByRole("button", { name: "B cell", exact: true });
