@@ -34,6 +34,8 @@ The [diagram tests](./tests/diagrams.test.ts) check topic coverage, graph connec
 
 Independent scientific review is pending. Structural checks validate links between records. A reviewer must judge whether the source supports what a learner sees.
 
+Every Monday [Citations](../../.github/workflows/citations.yml) looks for cited pages that have gone and asks Europe PMC about retractions, expressions of concern and corrections. Run `node scripts/check-citations.mjs` from the root to do the same by hand. It lists the affected claim IDs and every source it could not check. A pass is no substitute for reading the source.
+
 1. Keep concept and claim IDs stable. When adding a statement, identify all depictions that depend on it, including arrows, location, sequence, quiz feedback and accessible descriptions.
 2. Read the supporting passage. Record the source, HTTPS link, exact section or figure, biological context and limits. Declare abstract-only access. A study of isolated cells cannot establish where an event occurs in tissue.
 3. Check species, cell state and experimental model. Qualify or defer disputed claims. Retain the distinction between what can occur and what always occurs.

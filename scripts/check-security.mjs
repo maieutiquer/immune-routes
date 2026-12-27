@@ -151,7 +151,7 @@ if (!publicOnly) {
       ].every((key) => flags[key]?.status === "enabled");
     },
   );
-  for (const file of ["ci.yml", "availability.yml"])
+  for (const file of ["ci.yml", "availability.yml", "citations.yml"])
     await check(
       file + " scheduled workflow enabled",
       () => github("/actions/workflows/" + file).state === "active",
