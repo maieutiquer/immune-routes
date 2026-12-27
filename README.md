@@ -8,7 +8,7 @@ The speech bubble beside a step title toggles [cast commentary](./docs/voice.md)
 
 ## Explore the immune system
 
-Start with [two arms of immunity](https://www.immuneroutes.org/?journey=defences) or compare the [spleen, lymph nodes and gut](https://www.immuneroutes.org/?journey=organs). Try following a connection across journeys. For example, [C3b](https://www.immuneroutes.org/?journey=complement&step=4) links to phagocytosis. Select **Resume journey** to pick up at C3b.
+Start with [two arms of immunity](https://www.immuneroutes.org/?journey=defences) or compare the [spleen, lymph nodes and gut](https://www.immuneroutes.org/?journey=organs). Selecting a topic in the diagram that also appears in the journey overview opens that step. Try following a connection across journeys. For example, [C3b](https://www.immuneroutes.org/?journey=complement&step=4) links to phagocytosis. Select **Resume journey** to pick up at C3b.
 
 Open the [full network](https://www.immuneroutes.org/?map=all) to search cells, topics or connections. Select a topic in the library or a journey, then switch between **Network**, **Anatomy** and **Mechanism**. The menu beside the view buttons lists the available locations or scenes. A highlighted region shows one example setting. Click a labelled arrow for evidence about that connection or open **Diagram sources** for the whole drawing.
 
