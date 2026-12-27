@@ -6,6 +6,7 @@ virtualStoreType: global
 autoDedupe: true
 addMissingPeerTypes: true
 failIfNoMatch: true
+saveExact: true
 lockfile:
   includeResolutionSettings: true
 
