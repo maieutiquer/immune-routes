@@ -4,7 +4,7 @@ set -euo pipefail
 bash scripts/test-release.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export GITHUB_WORKSPACE="$PWD" GITHUB_REPOSITORY=example/app GITHUB_SHA=reviewed
+export GITHUB_WORKSPACE="$PWD" GITHUB_REPOSITORY=example/app GITHUB_SHA=cccccccccccccccccccccccccccccccccccccccc
 export GITHUB_OUTPUT="$work/output" GITHUB_STEP_SUMMARY="$work/summary" LOG="$work/log"
 export GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1 STATE_BUCKET=example
 export PUBLIC_HOST=staging.immuneroutes.org CLOUD_RUN_URL=https://immune-routes-123.us-central1.run.app
@@ -42,19 +42,23 @@ real_node=$(command -v node)
 cat > gh <<'GH'
 #!/usr/bin/env bash
 [[ "$*" == "api repos/example/app/git/ref/heads/main --jq .object.sha" ]] || exit 1
-if [[ "$CASE" == stale || "$CASE" == moved && "$(cat current)" == preview ]]; then echo superseded; else echo reviewed; fi
+if [[ "$CASE" == stale || "${MAIN_MOVED:-}" == true || "$CASE" == moved && "$(cat current)" == preview ]]; then
+  echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+else
+  echo "$GITHUB_SHA"
+fi
 GH
 export ACTIONS_ID_TOKEN_REQUEST_TOKEN=mock ACTIONS_ID_TOKEN_REQUEST_URL='https://issuer.invalid/?job=release'
 cat > curl <<'CURL'
 #!/usr/bin/env bash
 set -eu
-if [[ "$*" == *"https://staging.immuneroutes.org/readyz" && "$*" != *"issuer.invalid"* ]]; then
+if [[ "$*" == *"https://$PUBLIC_HOST/readyz" && "$*" != *"issuer.invalid"* ]]; then
   grep -qx 'X-Readiness-Token: synthetic.probe.token'
   [[ "$CASE" != old-unready ]] || exit 1
   echo '{"status":"ready"}'
   exit 0
 fi
-[[ "$*" == *"https://issuer.invalid/?job=release&audience=https://staging.immuneroutes.org/readyz"* ]]
+[[ "$*" == *"https://issuer.invalid/?job=release&audience=https://$PUBLIC_HOST/readyz"* ]]
 [[ "$*" == *"-fsS --header @- --max-time 10 --proto =https "* ]]
 grep -q 'Authorization: bearer mock'
 echo '{"value":"synthetic.probe.token"}'
@@ -92,7 +96,7 @@ esac
 [[ "$CASE" != "error-$1" ]] || exit 1
 case "$1" in
   init)
-    [[ "$*" == "init -input=false -lockfile=readonly -backend-config=bucket=example -backend-config=prefix=staging" ]] || exit 1 ;;
+    [[ "$*" == "init -input=false -lockfile=readonly -backend-config=bucket=example -backend-config=prefix=$TF_VAR_environment" ]] || exit 1 ;;
   plan)
     [[ "$2" == -input=false && "$3" == -lock-timeout=3m ]] || exit 1
     case "$*" in
@@ -119,7 +123,7 @@ case "$1" in
     {address:"google_cloud_run_v2_service.app",mode:"managed",type:"google_cloud_run_v2_service"} as $service |
     if $state then {values:{root_module:{resources:[$service + {values:$app}]}}}
     else {
-      variables:{environment:{value:"staging"},database_secret_version:{value:1},auth_secret_version:{value:2},
+      variables:{environment:{value:$ENV.TF_VAR_environment},database_secret_version:{value:1},auth_secret_version:{value:2},
         google_oauth_secret_version:{value:3},image:{value:$ENV.TF_VAR_image}},
       planned_values:{outputs:{public_host:{value:$ENV.PUBLIC_HOST},cloud_run_url:{value:$ENV.CLOUD_RUN_URL},deployed_image:{value:$ENV.TF_VAR_image}}},
       resource_changes:[$service + {change:{before:$app,after:$app,
@@ -153,20 +157,34 @@ esac
 TF
 chmod +x gh terraform node curl
 export PATH="$work:$PATH"
+# A stale approval or rerun must fail before cloud authentication.
+if CASE=stale bash "$GITHUB_WORKSPACE/scripts/admit-release.sh" > diagnostics 2>&1; then exit 1; fi
+grep -q 'main has changed' diagnostics
+test ! -s "$GITHUB_OUTPUT"
+CASE=current bash "$GITHUB_WORKSPACE/scripts/admit-release.sh"
+grep -qx "sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
+export ADMITTED_SHA="$GITHUB_SHA"
+
 # Run the actual Cloud Run client with fake HTTP and the same main guard.
 digest=${TF_VAR_image##*@}
-for scenario in update retry stale wrong-secret wrong-pin wrong-role wrong-command failed wrong-result; do
-  CASE="$scenario" MIGRATION_SECRET_VERSION=1 BOOTSTRAP=false ROLLBACK=false TF_VAR_project_id=immune-routes-staging-example \
+for scenario in production-update production-empty production-mismatch production-malformed update retry stale wrong-secret wrong-pin wrong-role wrong-command failed wrong-result; do
+  target=staging
+  if [[ "$scenario" == production-* ]]; then target=production; fi
+  CASE="$scenario" TF_VAR_environment="$target" MIGRATION_SECRET_VERSION=1 BOOTSTRAP=false ROLLBACK=false TF_VAR_project_id=immune-routes-$target-example \
     EXPECTED_DIGEST="$digest" \
-    TF_VAR_image="us-central1-docker.pkg.dev/immune-routes-staging-example/immune-routes/immune-routes@$digest" \
+    TF_VAR_image="us-central1-docker.pkg.dev/immune-routes-$target-example/immune-routes/immune-routes@$digest" \
     "$real_node" --input-type=module <<'JS'
 import assert from "node:assert/strict";
 const {CASE, TF_VAR_image:image, TF_VAR_project_id:project}=process.env;
+if(CASE.startsWith("production-")) process.env.MAIN_MOVED="true";
+if(CASE==="production-empty") delete process.env.ADMITTED_SHA;
+if(CASE==="production-mismatch") process.env.ADMITTED_SHA="a".repeat(40);
+if(CASE==="production-malformed") process.env.ADMITTED_SHA=process.env.GITHUB_SHA="bad";
 const location="projects/"+project+"/locations/us-central1";
 const job=location+"/jobs/immune-routes-migrate";
 const container={
   image: CASE==="retry"?image:"old", command:["/usr/bin/node"],
-  args:["./scripts/migrate.ts",CASE==="wrong-command"?"provision":"release","staging"],
+  args:["./scripts/migrate.ts",CASE==="wrong-command"?"provision":"release",process.env.TF_VAR_environment],
   volumeMounts:[{name:"migration",mountPath:"/migration"}],
 };
 const task={
@@ -213,9 +231,11 @@ const diagnostics=[];
 console.error=(message)=>diagnostics.push(message);
 await import(process.env.GITHUB_WORKSPACE+"/scripts/migrate-release.mjs");
 assert.ok(!diagnostics.join("").includes("private"));
-const success=["retry","update"].includes(CASE);
+const success=["retry","update","production-update"].includes(CASE);
 assert.equal(process.exitCode??0,success?0:1);
-assert.deepEqual(calls,CASE==="retry"?["GET","POST"]:["update","failed"].includes(CASE)?["GET","PATCH","poll","GET","POST","poll"]:CASE==="wrong-result"?["GET","PATCH","GET","POST"]:["GET"]);
+if(CASE.startsWith("production-")){
+  assert.deepEqual(calls,success?["GET","PATCH","GET","POST"]:[]);
+}else assert.deepEqual(calls,CASE==="retry"?["GET","POST"]:["update","failed"].includes(CASE)?["GET","PATCH","poll","GET","POST","poll"]:CASE==="wrong-result"?["GET","PATCH","GET","POST"]:["GET"]);
 process.exitCode=0;
 JS
 done
@@ -277,7 +297,7 @@ check() {
     fail-preview|broken-plan)
       grep -q "Retired verify-123-1. Traffic remains on immune-routes-old" "$GITHUB_STEP_SUMMARY"
       [[ "$(cat current)" == cleanup ]] ;;
-    changed-value|retagged|moved|unsafe)
+    changed-value|retagged|unsafe)
       grep -q 'Preview cleanup unconfirmed' diagnostics
       [[ "$(cat current)" == preview ]] ;;
   esac
@@ -301,7 +321,22 @@ INFERRED_SOURCE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa check mismatch fail ""
 check no-op pass "migrate provider public"
 check fail-preview fail "migrate apply-preview preview apply-cleanup"
 check broken-plan fail "migrate apply-preview preview apply-cleanup"
-check moved fail "migrate apply-preview preview"
+# Superseded staging must stop promoting but still retire its own preview.
+check moved fail "migrate apply-preview preview apply-cleanup"
+(
+  export TF_VAR_environment=production PUBLIC_HOST=www.immuneroutes.org
+  check moved pass "migrate apply-preview preview apply-final provider public"
+  export MAIN_MOVED=true
+  check update pass "migrate apply-preview preview apply-final provider public"
+  check fail-preview fail "migrate apply-preview preview apply-cleanup"
+  check retagged fail "migrate apply-preview preview"
+  check unsafe fail "migrate apply-preview preview"
+  check rollback fail ""
+  check create fail "" true
+  ADMITTED_SHA="" check update fail ""
+  ADMITTED_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa check update fail ""
+  GITHUB_SHA=bad ADMITTED_SHA=bad check update fail ""
+)
 check unsafe fail "migrate apply-preview preview"
 check changed-value fail "migrate apply-preview preview"
 check reordered pass "migrate apply-preview preview apply-final provider public"

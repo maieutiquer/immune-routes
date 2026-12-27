@@ -184,14 +184,10 @@ jobs:
 
       - &check-main
         name: Reject stale approvals and reruns before cloud authentication
+        id: admission
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [[ "$current" != "$GITHUB_SHA" ]]; then
-            echo "::error::main has changed. Review the current commit before dispatching Deploy again."
-            exit 1
-          fi
+        run: bash scripts/admit-release.sh
 
       - &authenticate
         name: Obtain a short-lived access token with GitHub OIDC
@@ -258,6 +254,7 @@ jobs:
         id: apply
         working-directory: infrastructure/terraform/service
         env:
+          ADMITTED_SHA: ${{ steps.admission.outputs.sha }}
           MIGRATION_SECRET_VERSION: ${{ vars.GCP_MIGRATION_SECRET_VERSION }}
           TF_IN_AUTOMATION: '1'
           REHEARSED_REVISION: ${{ needs.rehearse.outputs.revision }}
