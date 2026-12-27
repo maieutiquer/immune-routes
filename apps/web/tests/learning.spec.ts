@@ -298,3 +298,25 @@ test("the introductory network marks opened cells and temporary journey rows res
   await complement.press("Enter");
   await expect(page.locator("#reading")).toHaveText("C3b and opsonisation");
 });
+
+test("direct lesson hops keep the previous node marked without creating a detour", async ({
+  page,
+}) => {
+  const first = "/?journey=defences";
+  await withAccountRefresh(page, () => page.goto(first));
+  const map = page.locator(".wn-stage");
+  const previous = map.locator('[data-emphasis="Previous"]');
+  await map.locator('[data-inspect="adaptive"]').press("Enter");
+  await expect(page).toHaveURL(first + "&step=2");
+  await expect(previous).toHaveAttribute("data-inspect", "innate");
+  await expect(
+    page.getByRole("button", { name: "Resume journey" }),
+  ).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(first);
+  await expect(previous).toHaveAttribute("data-inspect", "adaptive");
+  await page.goForward();
+  await expect(previous).toHaveAttribute("data-inspect", "innate");
+  await withAccountRefresh(page, () => page.goto(first + "&step=2"));
+  await expect(previous).toHaveCount(0);
+});
