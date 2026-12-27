@@ -813,7 +813,7 @@ test("the artwork loops after the entrance and respects pause and reduced motion
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const [url, selector] of [
-    ["/?map=all", ".map-glyph"],
+    ["/?map=all", ".map-node[data-hub] .map-glyph"],
     ["/?topic=monocyte&map=focus", ".wn-glyph"],
     ["/?view=anatomy&topic=mucus&site=airway", ".site-cilium, .site-breathe"],
     ["/?view=mechanism&topic=monocyte", ".mech-actor"],
@@ -822,6 +822,14 @@ test("the artwork loops after the entrance and respects pause and reduced motion
     await page.goto(url);
     const artwork = page.locator(selector);
     await expect(artwork.first()).toBeVisible();
+    if (url === "/?map=all") {
+      const still = await page
+        .locator(".map-node:not([data-hub]) .map-glyph")
+        .evaluateAll((items) =>
+          items.every((item) => item.getAnimations().length === 0),
+        );
+      expect(still).toBe(true);
+    }
     if (url.includes("site=airway")) {
       const delays = await page
         .locator(".site-cilium")

@@ -44,7 +44,7 @@
   .diagram:not([data-gesture="true"]) {
     transition: scale 240ms var(--settle);
   }
-  .diagram > svg {
+  .diagram > :is(svg, .atlas-map) {
     animation: arrive 380ms var(--settle);
   }
   .ir-callout,

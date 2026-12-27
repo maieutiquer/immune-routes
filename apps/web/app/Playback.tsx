@@ -263,9 +263,12 @@ export function Playback({
     seek(initial);
   }
   const rate = speeds[settings.speed]!;
+  const appliedRate = useRef(1);
   // Adjust the rate instead of shortening a running animation. Shortening
   // a paused frame past its playhead would finish the countdown prematurely.
   useLayoutEffect(() => {
+    if (rate === 1 && appliedRate.current === 1) return;
+    appliedRate.current = rate;
     applyRate(container.current, rate, true);
   }, [cycle, manual, playing, quiz, rate, phase]);
   if (quiz) return <>{children}</>;

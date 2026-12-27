@@ -125,12 +125,14 @@ function Cell({
   r = 17,
   colour = sea,
   shape = "round",
+  still = false,
 }: {
   x: number;
   y: number;
   r?: number;
   colour?: string;
   shape?: "round" | "granular" | "branch" | "lobed" | "engulf";
+  still?: boolean;
 }) {
   return (
     <g
@@ -153,7 +155,7 @@ function Cell({
           ))}
         </g>
       )}
-      <g className="site-breathe">
+      <g className={still ? undefined : "site-breathe"}>
         {shape === "engulf" ? (
           <path
             d="M-19 -3Q-27 -26 -7 -19T20 -13Q7 -9 14 2T24 7C21 29 -15 25 -19 -3Z"
@@ -165,13 +167,13 @@ function Cell({
         )}
         {shape === "lobed" ? (
           <path
-            className="cell-core"
+            className={still ? undefined : "cell-core"}
             fill="#392754"
             d="M-15 -4Q-14 -15 -6 -12L7 -10Q17 -8 12 0L6 10Q1 19 -6 11L-3 3Q9 -3 2 -6T-5 0Q-16 7 -15 -4Z"
           />
         ) : (
           <ellipse
-            className="cell-core"
+            className={still ? undefined : "cell-core"}
             cx="-3"
             cy="1"
             rx="11"
@@ -209,15 +211,20 @@ function RedCell({
   y,
   fill,
   angle = 0,
+  still = false,
 }: {
   x: number;
   y: number;
   fill: PaintFn;
   angle?: number;
+  still?: boolean;
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <g className="site-disc" transform={`rotate(${angle})`}>
+      <g
+        className={still ? undefined : "site-disc"}
+        transform={`rotate(${angle})`}
+      >
         <ellipse
           rx="20"
           ry="14"
@@ -404,6 +411,7 @@ function Marrow({ fill }: SceneProps) {
           y={138 + ((i * 93) % 256)}
           r={7 + (i % 5)}
           colour={i % 3 === 0 ? sky : violet}
+          still
         />
       ))}
       <g
@@ -475,7 +483,7 @@ function Spleen({ fill }: SceneProps) {
         <g
           transform={`translate(${290 + ((i * 57) % 211)} ${150 + ((i * 109) % 217)}) scale(.54)`}
         >
-          <RedCell x={0} y={0} fill={fill} angle={i * 42} />
+          <RedCell x={0} y={0} fill={fill} angle={i * 42} still={i % 3 !== 0} />
         </g>
       ))}
       <Tube d="M610 287Q500 278 438 239T319 200" width={17} />
@@ -605,6 +613,7 @@ function Vessel({
               y={173 + ((i * 61) % 210)}
               angle={i * 47}
               fill={fill}
+              still={i % 3 !== 0}
             />
           ))}
           <Cell x={324} y={192} r={29} colour={gold} shape="engulf" />
@@ -709,7 +718,6 @@ function Lining({
             fill={fill(skin ? "berry" : "teal")}
           />
           <ellipse
-            className="cell-core"
             cx="16"
             cy={kind === "gut" && i === 9 ? 60 : height * 0.64}
             rx="9"
@@ -1256,15 +1264,15 @@ export function Sites({ focus, site, catalog, inspect, showRegion }: Props) {
       >
         <circle r="35" fill="none" stroke="#081121" strokeWidth="6" />
         <circle r="35" fill="none" stroke="#edfffa" strokeWidth="2.5" />
-        <circle
-          r="41"
-          className="site-halo"
-          fill="none"
-          stroke={sea}
-          strokeWidth="4"
-          strokeDasharray="12 52.4"
-          strokeLinecap="round"
-        />
+        <g className="site-halo" fill="none" stroke={sea} strokeLinecap="round">
+          <circle
+            r="41"
+            strokeOpacity=".25"
+            strokeWidth="9"
+            strokeDasharray="12 52.4"
+          />
+          <circle r="41" strokeWidth="4" strokeDasharray="12 52.4" />
+        </g>
       </g>
       <g aria-hidden="true" fill={sea}>
         <path d="M253 485H587" stroke={sea} strokeOpacity=".36" />

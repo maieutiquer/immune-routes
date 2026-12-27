@@ -1,0 +1,1 @@
+The full immune network now keeps static connections and labels on their own layers while animating only the main hubs, and anatomy and mechanism diagrams skip heavy glow filters for smoother motion on phones and older computers.

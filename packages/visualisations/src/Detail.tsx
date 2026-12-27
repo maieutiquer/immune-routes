@@ -46,6 +46,12 @@ function Definitions() {
             <stop stopColor={color} stopOpacity=".23" />
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </radialGradient>
+          <linearGradient id={`ir-${id}-bilayer`} x2="0" y2="1">
+            <stop stopColor={color} stopOpacity="0" />
+            <stop offset=".2" stopColor={color} />
+            <stop offset=".8" stopColor={color} />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </linearGradient>
           <g id={`ir-${id}-lipid`} stroke={color}>
             <path
               d="M-12 -1.7L-6 -2L0 -1 M-12 1.7L-6 1L0 2M12 -1.7L6 -2L1 -1M12 1.7L6 2L1 1"
@@ -373,33 +379,32 @@ function Anatomy({ inspect }: Pick<DetailProps, "inspect">) {
 function Membrane({ type, edge }: { type: "b" | "t"; edge: number }) {
   const x = type === "b" ? edge : 840 - edge;
   return (
-    <g
-      mask="url(#ir-membrane-mask)"
-      transform={type === "t" ? "translate(840 0) scale(-1 1)" : undefined}
-    >
-      <path
-        d={`M0 0H${x - 112}Q${x + 112} 280 ${x - 112} 560H0Z`}
-        fill={`url(#ir-${type}-body)`}
-      />
+    <g transform={type === "t" ? "translate(840 0) scale(-1 1)" : undefined}>
+      <g mask="url(#ir-membrane-mask)">
+        <path
+          d={`M0 0H${x - 112}Q${x + 112} 280 ${x - 112} 560H0Z`}
+          fill={`url(#ir-${type}-body)`}
+        />
+        {Array.from({ length: 65 }, (_, i) => {
+          const y = (i - 32) * 8.5;
+          const angle = (Math.atan(y / 350) * 180) / Math.PI;
+          return (
+            <use
+              key={i}
+              href={`#ir-${type}-lipid`}
+              transform={`translate(${(x - (y * y) / 700).toFixed(2)} ${280 + y}) rotate(${angle.toFixed(2)})`}
+            />
+          );
+        })}
+      </g>
       <path
         d={`M${x - 112} 0Q${x + 112} 280 ${x - 112} 560`}
-        stroke={type === "b" ? aqua : lilac}
+        stroke={`url(#ir-${type}-bilayer)`}
         className="ir-bilayer"
         opacity=".15"
         strokeWidth="28"
         fill="none"
       />
-      {Array.from({ length: 65 }, (_, i) => {
-        const y = (i - 32) * 8.5;
-        const angle = (Math.atan(y / 350) * 180) / Math.PI;
-        return (
-          <use
-            key={i}
-            href={`#ir-${type}-lipid`}
-            transform={`translate(${(x - (y * y) / 700).toFixed(2)} ${280 + y}) rotate(${angle.toFixed(2)})`}
-          />
-        );
-      })}
     </g>
   );
 }

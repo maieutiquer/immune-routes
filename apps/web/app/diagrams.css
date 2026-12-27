@@ -10,6 +10,7 @@
   position: absolute;
   inset: calc(var(--inset) + 52px) 0 calc(var(--inset) + 47px);
   overflow: clip;
+  contain: layout style paint;
   display: grid;
   place-items: center;
   user-select: none;
@@ -20,10 +21,21 @@
   aspect-ratio: 3/2;
   position: relative;
 }
-.diagram > svg {
+.diagram > :is(svg, .atlas-map),
+.atlas-map > svg {
   display: block;
   position: absolute;
   inset: 0;
+}
+.atlas-map-live {
+  pointer-events: none;
+  transform: translateZ(0);
+}
+.atlas-map-live .map-node {
+  pointer-events: auto;
+}
+.atlas-map-names {
+  pointer-events: none;
 }
 
 .ir-callout,

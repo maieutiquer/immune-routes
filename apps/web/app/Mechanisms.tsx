@@ -126,16 +126,27 @@ export function Mechanisms({ focus, catalog, inspect }: Props) {
                     strokeDasharray="1 6"
                     strokeLinecap="round"
                   />
-                  <circle
+                  <g
                     className="mech-dial"
-                    r={radius}
                     fill="none"
-                    strokeWidth="3"
                     stroke="currentColor"
-                    strokeDasharray="7 18"
-                    pathLength={100}
                     strokeLinecap="round"
-                  />
+                  >
+                    <circle
+                      className="mech-dial-glow"
+                      r={radius}
+                      strokeWidth="9"
+                      strokeOpacity=".22"
+                      strokeDasharray="7 18"
+                      pathLength={100}
+                    />
+                    <circle
+                      r={radius}
+                      strokeWidth="3"
+                      strokeDasharray="7 18"
+                      pathLength={100}
+                    />
+                  </g>
                 </g>
                 <path
                   d={`M0 ${-radius}V-130M0 ${radius}V131`}

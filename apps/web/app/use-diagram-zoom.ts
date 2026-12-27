@@ -26,9 +26,11 @@ export function useDiagramZoom(initial: number, max: number) {
   const frame = useRef(0);
   const wheelEnd = useRef(0);
   const size = useRef({ width: 0, height: 0 });
+  const bounds = useRef<DOMRect | null>(null);
 
   const finish = useCallback(() => {
     clearTimeout(wheelEnd.current);
+    bounds.current = null;
     const art = diagram.current!;
     if (!live.current || !art.hasAttribute("data-moving")) return live.current;
     if (frame.current) {
@@ -96,6 +98,7 @@ export function useDiagramZoom(initial: number, max: number) {
     const box = viewport.current!;
     const art = diagram.current!;
     function measure() {
+      bounds.current = null;
       size.current = { width: art.offsetWidth, height: art.offsetHeight };
     }
     const observer = new ResizeObserver(() => {
@@ -110,8 +113,14 @@ export function useDiagramZoom(initial: number, max: number) {
         update(last, art.hasAttribute("data-moving") ? "move" : "step");
     });
     observer.observe(art);
+    observer.observe(box);
+    function clearBounds() {
+      bounds.current = null;
+    }
+    window.addEventListener("scroll", clearBounds, { passive: true });
     function transform(from: Point, to: Point, factor: number) {
-      const { width, height, left, top } = box.getBoundingClientRect();
+      const { width, height, left, top } = (bounds.current ??=
+        box.getBoundingClientRect());
       const cx = left + width / 2,
         cy = top + height / 2;
       const old = live.current ?? origin.current;
@@ -177,6 +186,7 @@ export function useDiagramZoom(initial: number, max: number) {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       observer.disconnect();
+      window.removeEventListener("scroll", clearBounds);
       box.removeEventListener("wheel", wheel);
       box.removeEventListener("touchstart", touch);
       box.removeEventListener("touchmove", touch);
