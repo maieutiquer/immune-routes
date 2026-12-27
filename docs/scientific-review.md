@@ -102,7 +102,7 @@ Before this, step 3 asks “Would a loose peptide be enough for the helper T cel
 
 **Text and drawing** ☐ Correct · ☐ Correct but misleading · ☐ Wrong · ☐ Outside my field
 
-**Question.** The drawing shows only the receptor, the peptide and MHC II. What would a beginner think a helper T cell needs in order to become active, and is that right?
+**Question.** This T cell has already met a dendritic cell, and now meets the B cell. The drawing shows only the receptor, the peptide and MHC II. What would a beginner think is enough for the T cell to start helping here, and is that right?
 
 ### 6. The idea of linked recognition
 
@@ -117,7 +117,7 @@ The text beside the drawing says “The B cell binds a patch on the folded prote
 
 **Text and drawing** ☐ Correct · ☐ Correct but misleading · ☐ Wrong · ☐ Outside my field
 
-**Question.** The physical link appears only in the recorded limit. How would you explain linked recognition to a beginner in a sentence or two?
+**Question.** The reader sees only the case of one protein. The wider rule about physically linked components is in the recorded limit. How would you explain linked recognition to a beginner in a sentence or two?
 
 ### 7. What the T cell does for the B cell
 
