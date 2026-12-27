@@ -41,6 +41,7 @@ import { Connections } from "./Connections";
 import type { Visual } from "./explore";
 import type { Layout } from "./graph-layout.server";
 import type { AtlasState, View } from "./journey";
+import { discovery } from "./learning";
 import { Mechanisms } from "./Mechanisms";
 import { labelledLimit, type Neighbours } from "./neighbourhood";
 import { NetworkTransition } from "./NetworkTransition";
@@ -56,6 +57,7 @@ import type { Progress } from "./progress";
 import { Sites } from "./Sites";
 import { TopicGlyph } from "./TopicGlyph";
 import { useDiagramZoom } from "./use-diagram-zoom";
+import { VisitMark } from "./VisitMark";
 import { WebNetwork } from "./WebNetwork";
 
 const modes = [
@@ -444,7 +446,19 @@ function Illustration({
     case "mechanism":
       return <Mechanisms {...{ catalog, focus, inspect }} />;
     case "linked":
-      return <Network topic={focus} inspect={inspect} />;
+      return (
+        <Network
+          topic={focus}
+          inspect={inspect}
+          nodeMark={(id) => {
+            const status = discovery(id, progress);
+            return {
+              description: status,
+              icon: <VisitMark status={status} size={38} />,
+            };
+          }}
+        />
+      );
     case "detail": {
       const anatomy = state.view === "anatomy";
       const part =

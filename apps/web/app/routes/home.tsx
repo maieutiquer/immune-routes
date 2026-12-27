@@ -1468,7 +1468,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 Browse the study guide
               </a>
               <ContinueReading
-                data={learning}
+                data={visits}
                 studies={routes}
                 resume={resumeStudy}
               />
@@ -1480,7 +1480,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 studies={routes}
                 current={study}
                 start={(route) => {
-                  const saved = checkpoint(learning, route);
+                  const saved = checkpoint(visits, route);
                   go(
                     saved && !saved.finished ? saved.step : 1,
                     route ?? null,

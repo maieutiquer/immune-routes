@@ -195,3 +195,24 @@ test("the map, directory and journey strip show temporary visits without opting 
   await withAccountRefresh(page, () => page.reload());
   await expect(atlas.locator('[data-visit="Unvisited"]')).toBeVisible();
 });
+
+test("the introductory network marks opened cells and temporary journey rows resume", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/"));
+  const cell = page.locator('.network [data-concept="bcell"]');
+  await expect(cell.locator('[data-visit="Unvisited"]')).toBeVisible();
+  await cell.press("Enter");
+  await expect(cell.locator('[data-visit="Visited"]')).toBeVisible();
+  const journeys = page.getByRole("button", { name: "Journeys", exact: true });
+  const complement = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Complement / });
+  await journeys.click();
+  await complement.click();
+  await page.getByRole("button", { name: /^Step 4:/ }).click();
+  await journeys.click();
+  await expect(complement).toContainText("Step 4 of 7");
+  await complement.press("Enter");
+  await expect(page.locator("#reading")).toHaveText("C3b");
+});

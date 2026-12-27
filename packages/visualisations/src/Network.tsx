@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId } from "react";
+import { type KeyboardEvent, type ReactNode, useId } from "react";
 
 import { Artwork } from "./Artwork.js";
 
@@ -22,9 +22,16 @@ const nodes = [
   },
 ] as const;
 
-type Props = { inspect: (id: string) => void; topic: string };
+type Props = {
+  inspect: (id: string) => void;
+  topic: string;
+  nodeMark?: (id: string) => {
+    description: string | undefined;
+    icon: ReactNode;
+  };
+};
 
-export default function Network({ inspect, topic }: Props) {
+export default function Network({ inspect, topic, nodeMark }: Props) {
   const prefix = useId();
   function control(id: string, label: string) {
     return {
@@ -162,68 +169,77 @@ export default function Network({ inspect, topic }: Props) {
         145,
         "tcell-arrow",
       )}
-      {nodes.map(({ id, x, y, r, color, name }) => (
-        <g
-          key={id}
-          transform={"translate(" + x + " " + y + ")"}
-          {...control(id, name)}
-          color={color}
-        >
-          <circle
-            r={r + 6}
-            fill="transparent"
-            stroke={color}
-            strokeOpacity={topic === id ? 1 : 0.23}
-            strokeWidth={topic === id ? 2 : 1}
-            className="orbit"
-          />
-          <circle
-            className="constellation"
-            r={r + 13}
-            strokeDasharray="1 6"
-            strokeLinecap="round"
-            fill="none"
-            stroke={color}
-            opacity=".42"
-          />
-          <circle
-            className="reticle"
-            r={r + 14}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            pathLength="100"
-            strokeDasharray="5 20"
-            opacity="0"
-            pointerEvents="none"
-          />
-          <circle
-            className="tracker"
-            r={r + 13}
-            pathLength="100"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeDasharray="7 2 0.1 90.9"
-            fill="none"
-            opacity="0"
-            pointerEvents="none"
-          />
-          <g className="cell-art">
-            <Artwork name={id} x={-r} y={-r} size={r * 2} />
-          </g>
-          <text
-            fill={color}
-            y={r + 48}
-            fontWeight="700"
-            fontSize="22"
-            letterSpacing="-.45"
+      {nodes.map(({ id, x, y, r, color, name }) => {
+        const mark = nodeMark?.(id);
+        return (
+          <g
+            key={id}
+            transform={"translate(" + x + " " + y + ")"}
+            {...control(id, name)}
+            aria-description={mark?.description}
+            color={color}
           >
-            {name}
-          </text>
-        </g>
-      ))}
+            <circle
+              r={r + 6}
+              fill="transparent"
+              stroke={color}
+              strokeOpacity={topic === id ? 1 : 0.23}
+              strokeWidth={topic === id ? 2 : 1}
+              className="orbit"
+            />
+            <circle
+              className="constellation"
+              r={r + 13}
+              strokeDasharray="1 6"
+              strokeLinecap="round"
+              fill="none"
+              stroke={color}
+              opacity=".42"
+            />
+            <circle
+              className="reticle"
+              r={r + 14}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              pathLength="100"
+              strokeDasharray="5 20"
+              opacity="0"
+              pointerEvents="none"
+            />
+            <circle
+              className="tracker"
+              r={r + 13}
+              pathLength="100"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="7 2 0.1 90.9"
+              fill="none"
+              opacity="0"
+              pointerEvents="none"
+            />
+            <g className="cell-art">
+              <Artwork name={id} x={-r} y={-r} size={r * 2} />
+            </g>
+            {mark && (
+              <g transform={`translate(${-r * 0.72} ${-r * 0.72})`}>
+                {mark.icon}
+              </g>
+            )}
+            <text
+              fill={color}
+              y={r + 48}
+              fontWeight="700"
+              fontSize="22"
+              letterSpacing="-.45"
+            >
+              {name}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
