@@ -8,9 +8,11 @@ Both publishers recheck the [GitHub attestations](https://cli.github.com/manual/
 
 ## Commits and production release notes
 
+**Engineering record.** Start every PR with one sentence on what changed and why it matters, including internal work. Use the commit subjects as the durable engineering log. No second changelog file is needed for routine tests, dependency updates or refactoring. To review all work between two releases, use the production artifact’s comparison link or `git log --no-merges --format='%h %s' <serving-sha>..<candidate-sha>`. Treat PRs, Git and Actions as public.
+
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) on every new commit. Rebase merges keep each subject. The Application check examines the PR commits, excluding merge commits and existing main history. Use a lowercase type, optional scope and a short description, for example `fix(quiz): keep the answer after a failed request`. Types are `feat`, `fix`, `perf`, `revert`, `refactor`, `docs`, `style`, `test`, `build`, `ci` and `chore`. For an incompatible change, add `!` before the colon or a `BREAKING CHANGE:` footer.
 
-Describe each visible change once per PR in a new `changes/<unique-slug>.<category>.md` file. Write one plain-text line of up to 300 characters in the reader’s language. For example, `changes/quiz-retry.fixed.md` could say “If the connection drops, you can retry the quiz without choosing your answer again.” Avoid private details and coordinate security disclosures separately.
+**Reader notes.** Describe each visible change once per PR in a new `changes/<unique-slug>.<category>.md` file. Write one plain-text line of up to 300 characters in the reader’s language. For example, `changes/quiz-retry.fixed.md` could say “If the connection drops, you can retry the quiz without choosing your answer again.” Avoid private details and coordinate security disclosures separately.
 
 - Choose `added`, `changed`, `deprecated`, `removed`, `fixed` or `security` following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Use `breaking` for incompatibilities and explain the action readers must take.
 - CI requires an entry in a PR containing `feat`, `fix` or `perf`. For an internal change, put `Release-note: none` in a separate footer paragraph of that commit. Breaking changes always require a `.breaking.md` entry. Reviewers check that the notes cover the whole PR.
@@ -26,6 +28,14 @@ pnpm run release:notes "$(git merge-base origin/main HEAD)" HEAD
 During a normal production deployment, read **Proposed production release notes** in the Deploy summary before approving. The comparison starts at the source serving production during rehearsal, so it includes skipped promotions and follows rollbacks. Confirm the full diff separately, including changes with no public entry.
 
 After production passes Chrome verification, the same run records a dated summary and a downloadable `production-notes-<sha>-<attempt>` artifact containing `release-notes.md`, the revision, image digest and comparison link. Archive it with the release record before Actions retention expires. If the upload fails after traffic switches, check the live revision and recover the notes from Git. Staging, bootstrap and emergency rollback skip this publication. No tag or public GitHub Release is created.
+
+### What’s new in the atlas
+
+Flag a highlight in the PR when readers can try something useful, need to revisit an explanation or must take action. Include who is affected, any plan restriction and a direct link. For scientific corrections, explain what changed and check the revised topic against its [supporting evidence](../packages/knowledge-base/README.md). Follow the [catalog revision policy](../README.md#returning-to-a-lesson) separately. Send essential notices through the appropriate support or account channel as well.
+
+After the production Chrome check passes, review the verified notes for flagged changes. In a follow-up PR, prepend selected highlights to [the public history](../apps/web/app/releases.ts). Batch related changes from the same run together. Use the run ID and the UTC completion timestamp of the production Chrome job, then check the link on the live site. Keep earlier run IDs so existing verification links still work. If a change is withdrawn, explain that and update the link.
+
+[What’s new](https://www.immuneroutes.org/releases) shows only those reviewed highlights. No build reads pending entries, workflow logs or commit messages into the UI. Routine fixes stay in the production notes. A release with nothing to highlight needs no page update.
 
 ## First service creation
 

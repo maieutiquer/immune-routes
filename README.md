@@ -18,7 +18,7 @@ The public [scientific evidence index](https://www.immuneroutes.org/evidence) co
 
 The [study guide](https://www.immuneroutes.org/guide) and [sitemap](https://www.immuneroutes.org/sitemap.xml) use the same journey catalog. Each journey has one canonical URL. Changing the diagram or resuming a step preserves the shared view without creating another search listing. [Container checks](./scripts/test-response.mjs) compare the sitemap with the links rendered before JavaScript runs.
 
-Try the [engineering case study](https://www.immuneroutes.org/engineering) or browse [selected releases](https://www.immuneroutes.org/releases). The [measurement notes](./docs/search.md) record the first lab traces and how to compare them with field data.
+Try the [engineering case study](https://www.immuneroutes.org/engineering) or see [what’s new](https://www.immuneroutes.org/releases). The [measurement notes](./docs/search.md) record the first lab traces and how to compare them with field data.
 
 [JSON-LD](./apps/web/app/discovery.ts) describes the website, lessons, study guide and visible evidence sources using the same catalog as the atlas. Journey IDs determine the canonical URL. Search terms, account state and personal profiles stay out of structured data. Project links use [fixed server-side destinations](./apps/web/app/routes/repository.ts) to keep account handles out of page markup. The external repository and its history remain public.
 
@@ -62,7 +62,9 @@ On a phone the illustration stays in place while the explanation slides over it.
 
 ### Commits and release notes
 
-We ship one application from private workspaces. Rebase merges preserve [Conventional Commits](./docs/release.md#commits-and-production-release-notes). Small, reviewed changelog entries keep parallel PRs independent. [Deploy](./.github/workflows/release.yml) groups the entries since the actual serving commit and saves Markdown after production verification. The image digest identifies the build. Package version bumps can wait until we publish packages independently. [Git history tests](./scripts/release-notes.test.mjs) cover skipped releases and reverts.
+Every PR summarises its impact. Rebase merges preserve [Conventional Commits](./docs/release.md#commits-and-production-release-notes) as the engineering log, including internal changes. Small, reviewed entries describe reader-visible changes and keep parallel PRs independent. [Deploy](./.github/workflows/release.yml) groups the entries since the actual serving commit and saves Markdown after production verification. The image digest identifies the build. [Git history tests](./scripts/release-notes.test.mjs) cover skipped releases and reverts.
+
+Readers can find [What’s new](https://www.immuneroutes.org/releases) in Help and the footer without interrupting a lesson. [Selected highlights](./apps/web/app/releases.ts) link to the activity or revised explanation. Each points back to a verified production run through the same list that restricts outbound links. [Tests](./apps/web/tests/releases.test.ts) check the order, illustrations and atlas destinations. Keeping selection separate from deployment lets us group related work and leave routine maintenance out of the atlas.
 
 ## Run locally
 
