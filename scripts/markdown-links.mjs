@@ -17,7 +17,7 @@ function anchors(source) {
   )) {
     const base = heading
       .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1")
       // Emphasis loses its underscores. Code keeps them.
       .replace(
         /(`+)(.*?)\1|(?<!\w)(_+)(\S|\S.*?\S)\3(?!\w)/g,
@@ -94,7 +94,7 @@ export function brokenLinks(files, read) {
   for (const [file, { source }] of documents) {
     const prose = source.replace(new RegExp(codeSpan, "g"), blank);
     for (const match of prose.matchAll(
-      /(?:\]\(\s*|^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?=(?:<[^>\n]*>|\S+)[ \t]*(?:["'(].*)?$))(?:<([^>\n]*)>|((?:[^\s()]|\([^\s()]*\))+))/gm,
+      /(?:\]\(\s*|^(?: {0,3}>)* {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?=(?:<[^>\n]*>|\S+)[ \t]*(?:["'(].*)?$))(?:<([^>\n]*)>|((?:[^\s()]|\([^\s()]*\))+))/gm,
     )) {
       const link = match[1] ?? match[2] ?? "";
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(link)) continue;
