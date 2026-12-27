@@ -214,5 +214,5 @@ test("the introductory network marks opened cells and temporary journey rows res
   await journeys.click();
   await expect(complement).toContainText("Step 4 of 7");
   await complement.press("Enter");
-  await expect(page.locator("#reading")).toHaveText("C3b");
+  await expect(page.locator("#reading")).toHaveText("C3b and opsonisation");
 });
