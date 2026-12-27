@@ -317,6 +317,13 @@ test("direct lesson hops keep the previous node marked without creating a detour
   await expect(previous).toHaveAttribute("data-inspect", "adaptive");
   await page.goForward();
   await expect(previous).toHaveAttribute("data-inspect", "innate");
-  await withAccountRefresh(page, () => page.goto(first + "&step=2"));
-  await expect(previous).toHaveCount(0);
+  // Reload preserves history.state. A shared URL opens without that history.
+  const shared = await page.context().newPage();
+  await withAccountRefresh(shared, () => shared.goto(page.url()));
+  await expect(
+    shared.locator('.wn-stage [data-focus="adaptive"]'),
+  ).toBeVisible();
+  await expect(
+    shared.locator('.wn-stage [data-emphasis="Previous"]'),
+  ).toHaveCount(0);
 });
