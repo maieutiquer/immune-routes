@@ -76,21 +76,38 @@ await test("CI browser matrix covers every Playwright CI project and fails close
   for (const [project, shards] of byProject) {
     if (shards.length === 1 && shards[0] === "") continue;
     const total = shards.length;
-    const expected = Array.from(
-      { length: total },
-      (_, i) => `${i + 1}/${total}`,
-    );
+    const parsed = shards.map((value) => {
+      const match = /^(\d+)\/(\d+)$/.exec(value);
+      assert.ok(match, `Invalid shard specification ${value} for ${project}`);
+      assert.equal(
+        Number(match[2]),
+        total,
+        `Shard total mismatch for ${project}: ${value}`,
+      );
+      return Number(match[1]);
+    });
     assert.deepEqual(
-      [...shards].sort(),
-      expected,
+      parsed.sort((a, b) => a - b),
+      Array.from({ length: total }, (_, i) => i + 1),
       `Project ${project} shards must cover 1/${total}..${total}/${total} without gaps`,
     );
   }
 
-  // Verify the required aggregate gate cannot be skipped on upstream failure.
+  // Verify the required aggregate gate cannot be skipped on upstream failure
+  // and requires positive completion receipts for every exact matrix shard.
   const gateBlock = workflow.match(/^ {2}container:\n([\s\S]*)$/m)?.[1] ?? "";
   assert.match(gateBlock, /name: Image and desktop Chrome/);
   assert.match(gateBlock, /if: \$\{\{ always\(\) \}\}/);
   assert.match(gateBlock, /\[\[ "\$IMAGE_RESULT" == success \]\]/);
   assert.match(gateBlock, /\[\[ "\$BROWSER_RESULT" == success \]\]/);
+  const expectedMatch = gateBlock.match(/expected=\(([^)]+)\)/);
+  assert.ok(expectedMatch?.[1], "Missing expected shard receipt list in gate");
+  assert.deepEqual(
+    expectedMatch[1]
+      .trim()
+      .split(/\s+/)
+      .sort((a, b) => a.localeCompare(b)),
+    entries.map((entry) => entry.name).sort((a, b) => a.localeCompare(b)),
+    "Gate expected shards must match the browser matrix names",
+  );
 });

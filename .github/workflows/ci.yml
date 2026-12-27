@@ -314,6 +314,8 @@ jobs:
           digest-mismatch: error
       - name: Load verified image and run container checks
         env:
+          SHARD_NAME: ${{ matrix.name }}
+          ARTIFACT_ID: ${{ needs.image.outputs.artifact_id }}
           EXPECTED_DIGEST: ${{ needs.image.outputs.digest }}
           EXPECTED_CONFIG: ${{ needs.image.outputs.config }}
           SUITE: ${{ matrix.suite }}
@@ -351,6 +353,23 @@ jobs:
             fi
           fi
           node scripts/test-container.mjs --suite=browser --browser -- "${pw_args[@]}"
+          jq -n \
+            --arg shard "$SHARD_NAME" \
+            --arg artifact_id "$ARTIFACT_ID" \
+            --arg digest "$EXPECTED_DIGEST" \
+            --arg config "$EXPECTED_CONFIG" \
+            --arg sha "$GITHUB_SHA" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            '{shard: $shard, artifact_id: $artifact_id, digest: $digest, config: $config, sha: $sha, run_id: $run_id}' \
+            > "$RUNNER_TEMP/receipt-$SHARD_NAME.json"
+      - name: Record verified shard completion receipt
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: verify-receipt-${{ matrix.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/receipt-${{ matrix.name }}.json
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - name: Attach failure traces from non-account tests
         if: failure()
         uses: actions/upload-artifact@v7.0.2
@@ -370,15 +389,51 @@ jobs:
       artifact_id: ${{ needs.image.outputs.artifact_id }}
       digest: ${{ needs.image.outputs.digest }}
     steps:
-      - name: Confirm all container and browser checks passed
+      - name: Require image and browser jobs to succeed
         env:
           IMAGE_RESULT: ${{ needs.image.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           ARTIFACT_ID: ${{ needs.image.outputs.artifact_id }}
           DIGEST: ${{ needs.image.outputs.digest }}
+          CONFIG: ${{ needs.image.outputs.config }}
         run: |
           [[ "$IMAGE_RESULT" == success ]]
           [[ "$BROWSER_RESULT" == success ]]
           [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          echo "Verified image for $GITHUB_SHA · $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$CONFIG" =~ ^sha256:[a-f0-9]{64}$ ]]
+      - name: Retrieve completion receipts for all verification shards
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: verify-receipt-*
+          path: ${{ runner.temp }}/receipts
+      - name: Confirm every expected shard verified this exact image
+        env:
+          ARTIFACT_ID: ${{ needs.image.outputs.artifact_id }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+          CONFIG: ${{ needs.image.outputs.config }}
+        run: |
+          shopt -s nullglob
+          expected=(smoke-firefox mobile-webkit accounts-1 accounts-2 chrome-1 chrome-2 chrome-3 chrome-4 chrome-5)
+          for shard in "${expected[@]}"; do
+            matched=false
+            for receipt in "$RUNNER_TEMP/receipts/verify-receipt-$shard-"*"/receipt-$shard.json"; do
+              if jq -e \
+                --arg shard "$shard" \
+                --arg artifact_id "$ARTIFACT_ID" \
+                --arg digest "$DIGEST" \
+                --arg config "$CONFIG" \
+                --arg sha "$GITHUB_SHA" \
+                --arg run_id "$GITHUB_RUN_ID" \
+                '.shard == $shard and .artifact_id == $artifact_id and .digest == $digest and .config == $config and .sha == $sha and .run_id == $run_id' \
+                "$receipt" > /dev/null; then
+                matched=true
+                break
+              fi
+            done
+            if [[ "$matched" != true ]]; then
+              echo "::error::Missing valid verification receipt for shard $shard"
+              exit 1
+            fi
+          done
+          echo "Verified image for $GITHUB_SHA · $DIGEST (${#expected[@]} shards)" >> "$GITHUB_STEP_SUMMARY"
