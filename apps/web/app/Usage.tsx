@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import {
   type Analytics,
-  consentKey,
   currentVisit,
   privacySignal,
+  saveConsent,
   type Visit,
 } from "./analytics";
 import { Switch } from "./components/ui/switch";
@@ -64,8 +64,7 @@ export function useUsageSetting(config: Analytics | null) {
   function toggle() {
     if (!config) return;
     try {
-      if (visit) localStorage.removeItem(consentKey);
-      else localStorage.setItem(consentKey, "true");
+      saveConsent(!visit);
       const next = currentVisit(config);
       setVisit(() => next);
     } catch {

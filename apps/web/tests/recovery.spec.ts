@@ -81,7 +81,8 @@ test("a failed illustration in the text keeps the lesson and the main drawing", 
   // Changing the speed adjusts the animations that are already running.
   await page.evaluate(() => {
     Element.prototype.getAnimations = function () {
-      if (this.closest("aside")) throw new Error("Injected drawing failure");
+      if (this.closest("aside") && !document.body.dataset.repaired)
+        throw new Error("Injected drawing failure");
       return [];
     };
   });
@@ -92,6 +93,15 @@ test("a failed illustration in the text keeps the lesson and the main drawing", 
   await expect(panel.locator(".lesson-explanation")).toBeVisible();
   await expect(atlas(page).locator(".diagram svg").first()).toBeVisible();
   await expect(atlas(page).getByRole("alert")).toBeHidden();
+
+  await page.evaluate(() => {
+    document.body.dataset.repaired = "true";
+  });
+  await panel.getByRole("button", { name: "Try again" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.locator(".example")).toBeVisible();
+  await expect(page.locator("#reading")).toBeFocused();
+  await expect(page.locator("#reading")).toBeInViewport();
 });
 
 test("moving to another step gives the drawing a fresh start", async ({

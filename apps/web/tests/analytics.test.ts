@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { consentKey, createVisit, currentVisit } from "../app/analytics.ts";
+import {
+  consentKey,
+  createVisit,
+  currentVisit,
+  saveConsent,
+} from "../app/analytics.ts";
 
 await test("each dispatch rechecks consent, browser privacy signals and storage access", (t) => {
   const prefs = { doNotTrack: "0", globalPrivacyControl: false };
   let saved: string | null = null;
   let blocked = false;
   const store = {
+    setItem: (_key: string, value: string) => {
+      saved = value;
+    },
     removeItem: (key: string) => {
+      if (blocked) throw new Error("blocked");
       assert.equal(key, consentKey);
       saved = null;
     },
@@ -82,4 +91,13 @@ await test("each dispatch rechecks consent, browser privacy signals and storage 
   assert.equal(currentVisit(config), null);
   saved = "true";
   assert.notEqual(currentVisit(config), visit);
+
+  // Turning sharing off holds even when the saved choice cannot be removed.
+  blocked = true;
+  assert.throws(() => saveConsent(false));
+  blocked = false;
+  assert.equal(saved, "true");
+  assert.equal(currentVisit(config), null);
+  saveConsent(true);
+  assert.notEqual(currentVisit(config), null);
 });

@@ -72,12 +72,22 @@ export function createVisit({ token, environment }: Analytics) {
 
 export type Visit = ReturnType<typeof createVisit>;
 let current: Visit | null = null;
+let blocked = false;
+
+export function saveConsent(share: boolean) {
+  // If storage fails here, an earlier opt-in can survive in it. Stay off in
+  // this page until the reader makes a choice that is saved.
+  blocked = true;
+  if (share) localStorage.setItem(consentKey, "true");
+  else localStorage.removeItem(consentKey);
+  blocked = false;
+}
 
 // The atlas, a failed drawing and the error page share one visit, so an event
 // still leaves at most once per opt-in. Withdrawing consent ends it. Storage
 // that fails for a moment does not.
 export function currentVisit(config: Analytics | null) {
-  const allowed = optedIn();
+  const allowed = !blocked && optedIn();
   if (allowed === false) current = null;
   return config && allowed ? (current ??= createVisit(config)) : null;
 }
