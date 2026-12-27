@@ -69,7 +69,7 @@ export function green(checks, main) {
         c.conclusion === "success" ||
         (main &&
           (c.conclusion === "skipped" ||
-            c.name === citations ||
+            (c.name === citations && object(c.app).id === 15368) ||
             (text(c.name).startsWith("production / ") &&
               c.conclusion === null))),
     )

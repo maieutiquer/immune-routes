@@ -7,7 +7,7 @@ import { mechanismClaims } from "../packages/knowledge-base/src/mechanisms.ts";
 import { networkClaims } from "../packages/knowledge-base/src/network.ts";
 import { predictionClaims } from "../packages/knowledge-base/src/predictions.ts";
 import { siteClaims } from "../packages/knowledge-base/src/sites.ts";
-import { object, objects } from "./json.mjs";
+import { object, objects, text } from "./json.mjs";
 
 /** @typedef {{ url: string, claims: string[] }} Source */
 /** @typedef {(url: string, init: RequestInit) => Promise<Response>} Request */
@@ -22,7 +22,7 @@ const service = "https://www.ebi.ac.uk/europepmc/webservices/rest/search";
 const alwaysOk = "https://www.cancer.gov/publications/dictionaries/";
 // PMC and others can answer 200 with a page that wants to see a browser.
 const browserCheck =
-  /<title[^>]*>[^<]*(captcha|checking your browser|just a moment|are you a robot|attention required|access denied)/i;
+  /<title[^>]*>[^<]*(captcha|checking your browser|just a moment|are you a robot|robot check|human verification|security check|attention required|access denied)/i;
 // Every query includes this paper, which has both a retraction and an
 // expression of concern. If they are missing, the answer cannot be trusted.
 const control = "pmid:9500320";
@@ -174,7 +174,7 @@ function noticesOf(record) {
   const notices = [];
   for (const item of linked) {
     // "Retraction in" marks the paper itself. "Retraction of" marks a notice.
-    const type = String(item.type);
+    const type = text(item.type);
     const kind = kinds.find(([, pattern]) => pattern.test(type))?.[0];
     const detail = type + " " + String(item.reference ?? item.id);
     if (kind) notices.push({ kind, detail });

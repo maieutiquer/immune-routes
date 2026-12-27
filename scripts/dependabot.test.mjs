@@ -123,8 +123,10 @@ await test("missing, pending, neutral, failed and lookalike checks fail closed",
     new RegExp("^    name: " + name + "$", "m"),
   );
   for (const conclusion of [null, "failure"]) {
-    assert.ok(green([...release, { name, conclusion }], true));
-    assert.equal(green([...ci, codeql, { name, conclusion }], false), false);
+    const job = { name, conclusion, app: { id: 15368 } };
+    assert.ok(green([...release, job], true));
+    assert.equal(green([...release, { ...job, app: { id: 1 } }], true), false);
+    assert.equal(green([...ci, codeql, job], false), false);
   }
 });
 
