@@ -19,10 +19,13 @@ export class UnreadableProgress extends Error {
 
 function parse(raw: string | null) {
   try {
-    return readProgress(raw);
+    const saved = readProgress(raw);
+    // The controls treat a blank generation as no progress at all.
+    if (saved?.generation !== "") return saved;
   } catch {
-    throw new UnreadableProgress(raw ?? "");
+    // Report every unreadable value below in the same way.
   }
+  throw new UnreadableProgress(raw ?? "");
 }
 
 export type Operation =

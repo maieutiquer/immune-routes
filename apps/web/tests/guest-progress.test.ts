@@ -46,6 +46,10 @@ for (const [name, raw] of [
   ["damaged JSON", damaged],
   ["an empty value", ""],
   ["a future shape", future],
+  [
+    "a blank generation",
+    JSON.stringify({ ...startProgress(), generation: "" }),
+  ],
 ] as const) {
   await test(`${name} survives every operation until the reader erases it`, (t) => {
     const store = storage(t, raw);
@@ -92,4 +96,18 @@ await test("blocked storage is not mistaken for unreadable progress", (t) => {
       (error) => error instanceof DOMException,
     );
   assert.equal(store.value, damaged);
+});
+
+await test("a stale tab cannot replace, change or clear another tab's progress", (t) => {
+  const store = storage(t, null);
+  const saved = deviceProgress({ action: "enable" });
+  const raw = store.value;
+  for (const operation of [
+    { action: "enable" },
+    { action: "clear", generation: "stale" },
+    { change: { topic: "bcell" }, generation: "stale" },
+  ] as const) {
+    assert.deepEqual(deviceProgress(operation), saved);
+    assert.equal(store.value, raw);
+  }
 });

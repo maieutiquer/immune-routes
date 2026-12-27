@@ -200,7 +200,7 @@ test("each notice has its own date and Privacy lists saved guest progress", asyn
   await page.goto("/privacy");
   await expect(
     page.getByRole("definition").filter({ hasText: "guest commentary" }),
-  ).toContainText("your learning progress stays until you erase it");
+  ).toContainText("this browser stores your learning progress");
 });
 
 test("readers can bypass the full list and hear network and scene matches", async ({
