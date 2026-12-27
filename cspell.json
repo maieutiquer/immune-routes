@@ -77,7 +77,10 @@
   ],
   "overrides": [
     {
-      "filename": "packages/knowledge-base/src/**/*.ts",
+      "filename": [
+        "packages/knowledge-base/src/**/*.ts",
+        "docs/scientific-review.md"
+      ],
       "words": [
         "Alsoussi",
         "Arif",
