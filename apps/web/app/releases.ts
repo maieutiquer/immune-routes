@@ -9,7 +9,7 @@ export const releases = [
         category: "Navigation",
         title: "Preview map labels",
         summary:
-          "Press and hold a topic on the full map to see its name, then tap to open it. Background motion pauses while you drag or pinch.",
+          "On a touch screen, hold a topic on the full map to see its name or tap to open it. Background motion pauses while you drag or pinch.",
         href: "/?map=all",
         action: "Explore the full map",
         artwork: ["dendritic", "Cell"],
@@ -78,7 +78,7 @@ export const releases = [
         category: "Accessibility",
         title: "Move around the atlas without dragging",
         summary:
-          "Use the pan controls to move across the network. With a keyboard, you can skip straight to the lesson and follow focus as the diagram changes.",
+          "Zoom in, then use the pan controls to move across the network. With a keyboard, you can skip straight to the lesson and follow focus as the diagram changes.",
         href: "/?map=all",
         action: "Try the map controls",
         artwork: ["nk", "Cell"],
