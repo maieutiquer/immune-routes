@@ -128,7 +128,8 @@
     text-decoration: none;
   }
   button,
-  input {
+  input,
+  textarea {
     font: inherit;
     color: inherit;
   }
@@ -137,7 +138,7 @@
     background: none;
     padding: 0;
   }
-  :is(button, a, input):focus-visible {
+  :is(button, a, input, textarea):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }

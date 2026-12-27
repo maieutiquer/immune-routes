@@ -64,14 +64,12 @@ export async function testResponses(origin, host, name, analytics) {
     await request("/contact?claim=C-003&token=" + marker, 200)
   ).text();
   assert.match(report, /<textarea[^>]*>Claim: C-003\n/);
-  assert.ok(!report.includes(marker));
+  assert.ok(!report.includes(marker) && !report.includes("Copy report"));
   assert.ok(
     report.includes('<link rel="canonical" href="' + site + '/contact"'),
   );
-  assert.equal(
-    report.includes("mailto:support@example.org?subject="),
-    Boolean(host),
-  );
+  if (host) assert.match(report, /mailto:support@example.org\?subject=/);
+  else assert.doesNotMatch(report, /mailto:/);
   for (const claim of ["C-000", "__proto__", '"><script>' + marker]) {
     const plain = await (
       await request("/contact?claim=" + encodeURIComponent(claim), 200)
