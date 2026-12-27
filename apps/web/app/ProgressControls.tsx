@@ -4,17 +4,20 @@ import { Button } from "@/components/ui/button";
 
 import { AccountError, getAccount, request } from "./account-request";
 import {
+  deviceProgress,
+  key,
+  type Operation,
+  UnreadableProgress,
+} from "./guest-progress";
+import {
   applyProgress,
   catalogVersion,
   isSavedProgress,
   type Progress,
   type ProgressChange,
-  readProgress,
   type SavedProgress,
-  startProgress,
 } from "./progress";
 
-const key = "immune-routes:guest-progress";
 const endpoint = "/api/account?progress";
 const guest = "guest";
 const emptyVisit: SavedProgress = {
@@ -23,31 +26,6 @@ const emptyVisit: SavedProgress = {
   seen: {},
   journeys: {},
 };
-
-type Operation =
-  | { action: "enable" }
-  | { action: "clear"; generation: string }
-  | { change: ProgressChange; generation: string };
-
-function deviceProgress(operation?: Operation) {
-  const raw = localStorage.getItem(key);
-  const current = readProgress(raw);
-  if (!operation) return current;
-  if ("change" in operation || operation.action === "clear") {
-    if (!current || current.generation !== operation.generation) return current;
-    if ("change" in operation) {
-      const next = applyProgress(current, operation.change);
-      if (next !== current) localStorage.setItem(key, JSON.stringify(next));
-      return next;
-    }
-    localStorage.removeItem(key);
-    return null;
-  }
-  if (current) return current;
-  const next = startProgress();
-  localStorage.setItem(key, JSON.stringify(next));
-  return next;
-}
 
 async function sync(owner: string, operation?: Operation) {
   if (owner === guest) return deviceProgress(operation);
@@ -63,7 +41,12 @@ async function sync(owner: string, operation?: Operation) {
   return data;
 }
 
-type Snapshot = { owner: string; data: SavedProgress | null; error?: string };
+type Snapshot = {
+  owner: string;
+  data: SavedProgress | null;
+  error?: string;
+  unreadable?: string;
+};
 type ProgressControls = {
   reader: string | null;
   visits: Progress | null;
@@ -130,6 +113,14 @@ export function useProgress(owner: string | null): ProgressControls {
               data: null,
               error: "Progress settings changed. Reload before saving again.",
             });
+          } else if (error instanceof UnreadableProgress) {
+            setSnapshot({
+              owner,
+              data: null,
+              unreadable: error.raw,
+              error:
+                "We can’t read the progress saved in this browser and haven’t changed it. It may be damaged or from a newer version of the atlas. Try again later, or erase it to start saving again.",
+            });
           } else {
             setSnapshot((previous) => ({
               owner,
@@ -194,7 +185,7 @@ export function useProgress(owner: string | null): ProgressControls {
 
   const settings = current && (
     <ProgressSetting
-      key={generation ?? current.owner}
+      key={generation ?? current.unreadable ?? current.owner}
       current={current}
       submit={(op) => {
         setSaving(true);
@@ -219,6 +210,11 @@ function ProgressSetting({
   const local = current.owner === guest;
   const data = current.data;
   const generation = data?.generation;
+  const clear: Operation | null = generation
+    ? { action: "clear", generation }
+    : current.unreadable !== undefined
+      ? { action: "erase", raw: current.unreadable }
+      : null;
   return (
     <section className="my-4 rounded-xl border border-border bg-secondary p-4 text-sm leading-relaxed text-secondary-foreground">
       <strong className="block text-foreground">Learning progress</strong>
@@ -235,11 +231,11 @@ function ProgressSetting({
         Quiz answers are never saved.
       </p>
       {current.error && <p role="alert">{current.error}</p>}
-      {generation ? (
+      {clear ? (
         confirm ? (
           <>
             <p>
-              Stop saving and erase{" "}
+              {generation ? "Stop saving and erase" : "Erase"}{" "}
               {local
                 ? "guest progress in this browser"
                 : "progress from this account"}
@@ -252,7 +248,7 @@ function ProgressSetting({
                 disabled={saving}
                 onClick={() => {
                   setConfirm(false);
-                  submit({ action: "clear", generation });
+                  submit(clear);
                 }}
               >
                 Erase progress
@@ -273,7 +269,7 @@ function ProgressSetting({
             disabled={saving}
             onClick={() => setConfirm(true)}
           >
-            Stop and clear progress
+            {generation ? "Stop and clear progress" : "Erase saved progress"}
           </Button>
         )
       ) : (

@@ -181,6 +181,71 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
   await expect(dialog).not.toContainText("Finished");
 });
 
+test("a guest can erase unreadable progress and start saving again across tabs", async ({
+  page,
+}) => {
+  const key = "immune-routes:guest-progress";
+  const stored = () => page.evaluate((k) => localStorage.getItem(k), key);
+  const other = await page.context().newPage();
+  for (const tab of [page, other]) await tab.goto("/guide");
+  const button = (tab: typeof page, name: string) =>
+    tab.getByRole("button", { name, exact: true });
+  await button(page, "Remember progress on this device").click();
+  await expect(button(other, "Stop and clear progress")).toBeVisible();
+
+  for (const raw of ['{"generation":"guest","seen":', '{"version":2}']) {
+    // Only other tabs hear a storage event. Reload the tab that writes.
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [
+      key,
+      raw,
+    ] as const);
+    await page.reload();
+    for (const tab of [page, other]) {
+      await expect(tab.getByRole("alert")).toContainText(
+        "We can’t read the progress saved in this browser",
+      );
+      await expect(button(tab, "Remember progress on this device")).toHaveCount(
+        0,
+      );
+    }
+    await button(page, "Erase saved progress").click();
+    await button(page, "Cancel").click();
+    expect(await stored()).toBe(raw);
+    await button(page, "Erase saved progress").click();
+    await button(page, "Erase progress").click();
+    for (const tab of [page, other])
+      await expect(
+        button(tab, "Remember progress on this device"),
+      ).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(await stored()).toBeNull();
+    await button(other, "Remember progress on this device").click();
+    await expect(button(page, "Stop and clear progress")).toBeVisible();
+  }
+});
+
+test("blocked storage points to site settings and offers nothing to erase", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/guide");
+  await expect(page.getByRole("alert")).toContainText(
+    "Check this browser’s site settings",
+  );
+  await expect(
+    page.getByRole("button", { name: "Remember progress on this device" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Erase saved progress" }),
+  ).toHaveCount(0);
+});
+
 test("topic, diagram and quiz visits stay separate across reloads", async ({
   page,
 }) => {

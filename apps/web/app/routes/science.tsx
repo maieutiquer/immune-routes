@@ -69,7 +69,7 @@ function SourceTrail() {
 
 export default function Science() {
   return (
-    <Notice title="Scientific standards">
+    <Notice title="Scientific standards" updated="26 December 2026">
       <SourceTrail />
       <p>
         Immune Routes is a learning atlas of selected mechanisms in human and

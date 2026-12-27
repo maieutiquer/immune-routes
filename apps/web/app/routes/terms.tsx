@@ -11,7 +11,7 @@ export function meta() {
 
 export default function Terms() {
   return (
-    <Notice title="Terms of Service">
+    <Notice title="Terms of Service" updated="26 December 2026">
       <p>
         Immune Routes is a free educational atlas operated from Bulgaria. You
         can explore lessons and take quizzes as a guest. See{" "}
