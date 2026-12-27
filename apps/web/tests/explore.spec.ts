@@ -4,6 +4,8 @@ import { mechanisms } from "@repo/knowledge-base/mechanisms";
 import { edges } from "@repo/knowledge-base/network";
 import { sites } from "@repo/knowledge-base/sites";
 
+import { withAccountRefresh } from "./account-refresh";
+
 test("the T-cell receptor faces MHC on the presenting or target cell", async ({
   page,
 }) => {
@@ -685,11 +687,14 @@ test("journey focus follows the view and playback controls", async ({
 test("switching away from linked recognition keeps a visible antigen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await withAccountRefresh(page, () => page.goto("/"));
   await page
     .locator("aside")
     .getByRole("button", { name: /Protein antigen/ })
     .click();
+  await expect(
+    page.getByRole("heading", { name: "Protein antigen" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Mechanism", exact: true }).click();
   await expect(page.locator('[data-focus="antigen"]')).toBeVisible();
   await page.reload();
