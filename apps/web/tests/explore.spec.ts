@@ -707,7 +707,7 @@ test("pickers focus the searched topic and restore the location on reload", asyn
   await expect(dialog.locator(".scene-choice")).toHaveCount(mechanisms.length);
   await dialog.getByRole("searchbox").fill("neutrophil");
   await dialog
-    .getByRole("button", { name: /Show Neutrophil$/ })
+    .getByRole("button", { name: /Show Neutrophil · Unvisited$/ })
     .first()
     .click();
   await expect(page.locator('.mech [data-focus="neutrophil"]')).toBeVisible();
