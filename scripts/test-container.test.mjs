@@ -16,6 +16,7 @@ await test("verifyNoDbContainerLifecycle catches auth_service_error emitted duri
         events.push("body");
       },
       {
+        start: () => events.push("start"),
         stop: () => {
           events.push("stop");
           // Simulate apps/web/server.mjs shutdown failing inside closeServices().
@@ -39,7 +40,7 @@ await test("verifyNoDbContainerLifecycle catches auth_service_error emitted duri
     /Unexpected database call during --no-db run/,
   );
 
-  assert.deepEqual(events, ["body", "stop", "logs", "remove"]);
+  assert.deepEqual(events, ["start", "body", "stop", "logs", "remove"]);
 });
 
 await test("verifyNoDbContainerLifecycle passes on clean shutdown in strict post-stop order", async () => {
@@ -51,6 +52,7 @@ await test("verifyNoDbContainerLifecycle passes on clean shutdown in strict post
       events.push("body");
     },
     {
+      start: () => events.push("start"),
       stop: () => events.push("stop"),
       readLogs: () => {
         events.push("logs");
@@ -66,7 +68,53 @@ await test("verifyNoDbContainerLifecycle passes on clean shutdown in strict post
       },
     },
   );
-  assert.deepEqual(events, ["body", "stop", "logs", "inspect", "remove"]);
+  assert.deepEqual(events, [
+    "start",
+    "body",
+    "stop",
+    "logs",
+    "inspect",
+    "remove",
+  ]);
+});
+
+await test("verifyNoDbContainerLifecycle removes partially created container on startup failure without masking the error", async () => {
+  for (const removeResult of [
+    { status: 0, stderr: "" },
+    { status: 1, stderr: "Error response from daemon: No such container: x\n" },
+  ]) {
+    /** @type {string[]} */
+    const events = [];
+    await assert.rejects(
+      verifyNoDbContainerLifecycle(
+        "test-container",
+        async () => {
+          events.push("body");
+        },
+        {
+          start: () => {
+            events.push("start");
+            throw new Error("docker run failed with exit code 127");
+          },
+          stop: () => events.push("stop"),
+          readLogs: () => {
+            events.push("logs");
+            return { status: 0, stdout: "", stderr: "" };
+          },
+          inspectExitCode: () => {
+            events.push("inspect");
+            return { status: 0, stdout: "0\n", stderr: "" };
+          },
+          remove: () => {
+            events.push("remove");
+            return removeResult;
+          },
+        },
+      ),
+      /docker run failed with exit code 127/,
+    );
+    assert.deepEqual(events, ["start", "remove"]);
+  }
 });
 
 await test("verifyNoDbContainerLifecycle fails on non-zero or empty shutdown exit code", async () => {
@@ -74,6 +122,7 @@ await test("verifyNoDbContainerLifecycle fails on non-zero or empty shutdown exi
     let removed = false;
     await assert.rejects(
       verifyNoDbContainerLifecycle("test-container", async () => {}, {
+        start: () => {},
         stop: () => {},
         readLogs: () => ({ status: 0, stdout: "", stderr: "" }),
         inspectExitCode: () => ({ status: 0, stdout: status, stderr: "" }),
@@ -99,6 +148,7 @@ await test("verifyNoDbContainerLifecycle preserves body failure and still stops 
         throw new Error("Playwright assertion failed");
       },
       {
+        start: () => events.push("start"),
         stop: () => events.push("stop"),
         readLogs: () => {
           events.push("logs");
@@ -116,12 +166,13 @@ await test("verifyNoDbContainerLifecycle preserves body failure and still stops 
     ),
     /Playwright assertion failed/,
   );
-  assert.deepEqual(events, ["body", "stop", "remove"]);
+  assert.deepEqual(events, ["start", "body", "stop", "remove"]);
 });
 
 await test("verifyNoDbContainerLifecycle fails if container removal fails", async () => {
   await assert.rejects(
     verifyNoDbContainerLifecycle("test-container", async () => {}, {
+      start: () => {},
       stop: () => {},
       readLogs: () => ({ status: 0, stdout: "", stderr: "" }),
       inspectExitCode: () => ({ status: 0, stdout: "0\n", stderr: "" }),

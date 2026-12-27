@@ -11,12 +11,14 @@ import { testResponses } from "./test-response.mjs";
 import { freePort, worktreeId } from "./worktree.mjs";
 
 /**
- * Run checks against a retained `--no-db` container, stop it so shutdown paths
- * flush completely, inspect its final stderr and exit status, and always remove
- * the container afterwards.
+ * Start a retained `--no-db` container, run checks against it, stop it so
+ * shutdown paths flush completely, inspect its final stderr and exit status,
+ * and always remove the container afterwards (including on partial startup
+ * failure).
  * @param {string} name
  * @param {() => Promise<void>} body
  * @param {{
+ *   start: (name: string) => void;
  *   stop: (name: string) => void;
  *   readLogs: (name: string) => { status: number | null; stdout: string; stderr: string };
  *   inspectExitCode: (name: string) => { status: number | null; stdout: string; stderr: string };
@@ -27,14 +29,17 @@ export async function verifyNoDbContainerLifecycle(name, body, ops) {
   /** @type {unknown} */
   let failure;
   let hasFailure = false;
+  let started = false;
   try {
+    ops.start(name);
+    started = true;
     await body();
   } catch (error) {
     failure = error;
     hasFailure = true;
   }
   try {
-    ops.stop(name);
+    if (started) ops.stop(name);
     if (!hasFailure) {
       const logs = ops.readLogs(name);
       assert.equal(
@@ -74,7 +79,7 @@ export async function verifyNoDbContainerLifecycle(name, body, ops) {
       if (!hasFailure) {
         failure = new Error(message);
         hasFailure = true;
-      } else {
+      } else if (!/No such container/i.test(message)) {
         console.error(message);
       }
     }
@@ -273,32 +278,33 @@ async function main() {
     for (const [environment, host, commentary] of environments) {
       // Docker may still be removing the previous --rm container after stop.
       const name = "immune-routes-test-" + randomUUID();
-      start(
-        host
-          ? {
-              APP_ENV: environment,
-              BETTER_AUTH_URL: "https://" + host,
-              PUBLIC_OPERATOR_DETAILS: "Example Operator",
-              PUBLIC_CONTACT_EMAIL: "support@example.org",
-              RELEASE_SHA: "a".repeat(40),
-              GOOGLE_CLOUD_PROJECT: "atlas-example",
-            }
-          : {
-              ...app,
-              COMMENTARY_ENABLED: commentary,
-              POSTHOG_PROJECT_TOKEN:
-                commentary === "true" ? "phc_" + "a".repeat(40) : "",
-            },
-        "--pull=never",
-        "-d",
-        "--name",
-        name,
-        "-e",
-        "PORT=8765",
-        "-p",
-        "127.0.0.1:" + port + ":8765",
-        image,
-      );
+      const startContainer = () =>
+        start(
+          host
+            ? {
+                APP_ENV: environment,
+                BETTER_AUTH_URL: "https://" + host,
+                PUBLIC_OPERATOR_DETAILS: "Example Operator",
+                PUBLIC_CONTACT_EMAIL: "support@example.org",
+                RELEASE_SHA: "a".repeat(40),
+                GOOGLE_CLOUD_PROJECT: "atlas-example",
+              }
+            : {
+                ...app,
+                COMMENTARY_ENABLED: commentary,
+                POSTHOG_PROJECT_TOKEN:
+                  commentary === "true" ? "phc_" + "a".repeat(40) : "",
+              },
+          "--pull=never",
+          "-d",
+          "--name",
+          name,
+          "-e",
+          "PORT=8765",
+          "-p",
+          "127.0.0.1:" + port + ":8765",
+          image,
+        );
       async function runContainerChecks() {
         if (noDb) {
           const deadline = Date.now() + 30_000;
@@ -365,6 +371,7 @@ async function main() {
       }
       if (noDb) {
         await verifyNoDbContainerLifecycle(name, runContainerChecks, {
+          start: () => startContainer(),
           stop: (container) => run("stop", container),
           readLogs: (container) =>
             spawnSync("docker", ["logs", container], { encoding: "utf8" }),
@@ -378,6 +385,7 @@ async function main() {
             spawnSync("docker", ["rm", "-f", container], { encoding: "utf8" }),
         });
       } else {
+        startContainer();
         try {
           await runContainerChecks();
         } finally {
