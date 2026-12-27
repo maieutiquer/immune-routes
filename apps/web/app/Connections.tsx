@@ -53,6 +53,7 @@ export function Connections({
   const visible = links
     .slice(0, pinned)
     .concat(links.slice(start, start + size));
+  const hasLesson = visible.some((link) => link.lesson && !link.previous);
   return (
     <>
       {children(visible, page)}
@@ -115,11 +116,14 @@ export function Connections({
           <Button
             variant="tab"
             className="min-h-11 px-2 text-caption"
-            aria-pressed={highlight}
+            disabled={!hasLesson}
+            aria-pressed={hasLesson && highlight}
             onClick={toggle}
           >
             <BookOpen className="hidden size-4 mobile:block" />
-            Lesson links
+            <span className={pages > 1 ? "mobile:sr-only" : undefined}>
+              Lesson links
+            </span>
           </Button>
         )}
         {open && (
