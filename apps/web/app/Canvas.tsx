@@ -798,7 +798,7 @@ function Viewport({
           data-closeup={automatic && !camera}
           data-zoom={
             // Larger steps show more names. See the map rules in explore.css.
-            (overview || dense) && zoom >= 200
+            overview && zoom >= 200
               ? zoom >= 450
                 ? 4
                 : zoom >= 350
@@ -809,11 +809,6 @@ function Viewport({
         >
           {children}
         </div>
-        {dense && !connection && zoom < 200 && (
-          <span className="wn-zoom-hint pointer-events-none absolute bottom-1 text-caption text-muted-foreground">
-            Zoom in for names
-          </span>
-        )}
         {dense && connection && (
           <span
             aria-hidden="true"

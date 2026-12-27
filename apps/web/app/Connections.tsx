@@ -3,6 +3,7 @@ import { normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
 import {
   BookOpen,
+  ChevronDown,
   ChevronRight,
   CornerUpLeft,
   Filter,
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus } from "./Controls";
 import { labelledLimit, type Neighbours } from "./neighbourhood";
+import { TopicGlyph } from "./TopicGlyph";
 
 export function Connections({
   children,
@@ -34,6 +36,7 @@ export function Connections({
   highlight: boolean;
   toggle: () => void;
 }) {
+  const title = requiredItem(catalog, focus).title;
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const query = normalizeLabel(filter);
@@ -72,7 +75,7 @@ export function Connections({
   return (
     <>
       {children(visible, selection)}
-      <div className="network-actions flex flex-wrap items-center justify-center gap-x-3 text-caption">
+      <div className="network-actions flex flex-wrap items-center justify-center gap-x-3 text-caption mobile:gap-x-2">
         {previous && (
           <div className="hidden basis-full text-center text-sm text-secondary-foreground mobile:block">
             {/* The same mark as on the topic itself. */}
@@ -86,10 +89,10 @@ export function Connections({
           <label className="relative flex items-center text-secondary-foreground">
             <Filter
               aria-hidden="true"
-              className="pointer-events-none absolute left-2.5 size-4"
+              className="pointer-events-none absolute left-2 size-4"
             />
             <select
-              className="h-10 max-w-44 rounded-lg border border-input bg-card pr-1 pl-8 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring mobile:max-w-36"
+              className="h-11 max-w-48 cursor-pointer appearance-none rounded-xl border border-input bg-card px-8 font-sans text-caption font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring mobile:max-w-41 mobile:px-7"
               aria-label="Filter map connections"
               value={selection}
               onChange={(event) => select(event.target.value)}
@@ -101,6 +104,10 @@ export function Connections({
                 </option>
               ))}
             </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 size-4"
+            />
           </label>
         )}
         <Button
@@ -137,10 +144,7 @@ export function Connections({
           </Button>
         )}
         {open && (
-          <Dialog
-            title={requiredItem(catalog, focus).title + " connections"}
-            close={() => setOpen(false)}
-          >
+          <Dialog title={title + " connections"} close={() => setOpen(false)}>
             <p>
               Choose a connection to explore the other topic. Select an arrow on
               the map for evidence.
@@ -161,6 +165,15 @@ export function Connections({
               />
               {shown.map(({ index, id }) => {
                 const edge = edges[index]!;
+                const neighbour = requiredItem(catalog, id);
+                const topic = (
+                  <span className="inline-flex max-w-full items-center gap-1 align-middle">
+                    <span data-icon="inline-start" className="flex shrink-0">
+                      <TopicGlyph id={id} kind={neighbour.kind} size={22} />
+                    </span>
+                    <span>{neighbour.title}</span>
+                  </span>
+                );
                 return (
                   <Button
                     variant="index"
@@ -171,9 +184,8 @@ export function Connections({
                     }}
                   >
                     <span>
-                      {requiredItem(catalog, edge.from).title}{" "}
-                      <em>{edge.label}</em>{" "}
-                      {requiredItem(catalog, edge.to).title}
+                      {edge.from === id ? topic : title} <em>{edge.label}</em>{" "}
+                      {edge.to === id ? topic : title}
                     </span>
                     <ChevronRight data-icon="inline-end" />
                   </Button>

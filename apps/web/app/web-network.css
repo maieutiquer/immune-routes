@@ -266,22 +266,19 @@
   stroke: #62efe2;
   opacity: 1;
 }
-.wn-zoom-hint {
+.wn-rim-small {
   display: none;
 }
-@container (max-width: 600px) and (min-height: 180px) {
-  .wn-zoom-hint {
-    display: block;
-  }
-}
 @container (max-width: 600px) {
-  .diagram:not([data-zoom]) .wn-rim-name {
+  .wn-rim-name {
     display: none;
   }
-  .diagram:not([data-zoom]) .wn-hub-name {
+  .wn-rim-small {
+    display: inline;
+  }
+  .wn-hub-name {
     font-size: 26px;
   }
-  /* Keep the same geometry when zoom reveals names under the fingers. */
   .diagram:has(> .wn[data-dense][role="group"]) {
     aspect-ratio: 1.5;
     width: min(100cqw, 150cqh);
