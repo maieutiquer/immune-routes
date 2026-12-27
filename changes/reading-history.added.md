@@ -1,1 +1,1 @@
-Turn on automatic progress sync once to see which topics, journeys, anatomy locations, mechanisms and quizzes you’ve opened across devices. Check your totals in Account or filter the Library by visit status. Revised items show as Updated. Quiz answers stay private and are never saved.
+Hollow circles mark unvisited topics on the map, journey strip and lists. Checks show what you’ve opened. Visit marks reset on reload unless you turn on saving. Account shows totals across topics, journeys, diagrams and quizzes. Revised items show as Updated. Quiz answers are never saved.

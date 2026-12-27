@@ -79,6 +79,7 @@ import {
 import { useUsage } from "../Usage";
 import { useClaims } from "../use-claims";
 import { useStepSwipe } from "../use-step-swipe";
+import { VisitLabel } from "../VisitMark";
 import { diagramItem, readingVisit } from "../visits";
 import type { Route } from "./+types/home";
 
@@ -452,7 +453,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     },
   });
   const commentary = voice?.enabled ?? false;
-  const { data: learning, record, reader } = progress;
+  const { data: learning, visits, record, reader } = progress;
   const journeyId = study?.id ?? "linked";
   const focus = topic || studyTopic;
   const sceneTopic = focus || "";
@@ -688,8 +689,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       (id) => panel !== "library" || inGroup(requiredItem(catalog, id), group),
     )
     .filter((id) => {
-      if (!learning || panel !== "library" || scope === "All") return true;
-      const status = discovery(id, learning);
+      if (!visits || panel !== "library" || scope === "All") return true;
+      const status = discovery(id, visits);
       if (scope === "Visited") return status === "Visited";
       return scope === "Unvisited"
         ? status === "New" || status === "Unvisited"
@@ -836,7 +837,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           </div>
         )}
         <Canvas
-          progress={learning}
+          progress={visits}
           {...mapProps}
           previousTopic={previousTopic}
           lessonTopics={study?.topics}
@@ -875,6 +876,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         >
           {study && !all && !expanded && (
             <StudyMap
+              progress={visits}
               study={study}
               catalog={catalog}
               active={studyTopic}
@@ -884,7 +886,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           )}
         </Canvas>
         {all && !canvasExpanded && (
-          <Directory progress={learning} {...mapProps} resume={() => go(step)}>
+          <Directory progress={visits} {...mapProps} resume={() => go(step)}>
             {commentary && <AtlasLine>{mapLine}</AtlasLine>}
           </Directory>
         )}
@@ -966,7 +968,14 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   )}
                 </div>
               )}
-              {detail && <span className="eyebrow">{detail.kind}</span>}
+              {detail && (
+                <span className="eyebrow">
+                  {detail.kind}
+                  {focus && visits && (
+                    <VisitLabel status={discovery(focus, visits)} />
+                  )}
+                </span>
+              )}
               {!selected && alternateView && !last && (
                 <Button variant="action" onClick={() => go(step)}>
                   <CornerUpLeft />
@@ -1199,7 +1208,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   </div>
                   <Topics
                     ids={ids}
-                    progress={learning}
+                    progress={visits}
                     catalog={catalog}
                     select={inspect}
                     hover={hover}
@@ -1274,7 +1283,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       {sheet !== null && !state.evidence && (
         <DiagramDialog
           sheet={sheet}
-          progress={learning}
+          progress={visits}
           mascot={commentary}
           close={() => setSheet(null)}
           visual={visual}
@@ -1378,12 +1387,12 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
               {!learning && panel === "library" && progress.settings && (
                 <details className="my-2 text-sm">
                   <summary className="cursor-pointer font-semibold text-primary">
-                    Track visited and updated topics
+                    Save progress beyond this visit
                   </summary>
                   {progress.settings}
                 </details>
               )}
-              {learning && panel === "library" && (
+              {visits && panel === "library" && (
                 <div className="my-2 flex flex-wrap gap-1">
                   {(
                     ["All", "Unvisited", "Visited", "New & updated"] as const
@@ -1414,7 +1423,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   ids={matching}
                   catalog={catalog}
                   select={selectTopic}
-                  progress={learning}
+                  progress={visits}
                 />
               )}
             </>
@@ -1432,11 +1441,11 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   <Badge className="step-number">{i + 1}</Badge>
                   <span>
                     {title}
-                    {learning && (i === titles.length - 1 || study) && (
+                    {visits && (i === titles.length - 1 || study) && (
                       <small className="block text-caption text-muted-foreground">
                         {discovery(
                           study?.topics[i] ?? "quiz-" + journeyId,
-                          learning,
+                          visits,
                         )}
                       </small>
                     )}
@@ -1465,7 +1474,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
               />
               {progress.settings}
               <StudyList
-                data={learning}
+                data={visits}
                 catalog={catalog}
                 solved={solvedHere}
                 studies={routes}

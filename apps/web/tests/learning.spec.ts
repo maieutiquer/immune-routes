@@ -106,7 +106,7 @@ test("topic, diagram and quiz visits stay separate across reloads", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Library").click();
-  await page.getByText("Track visited and updated topics").click();
+  await page.getByText("Save progress beyond this visit").click();
   await button("Remember progress on this device").click();
   const dialog = page.getByRole("dialog");
   const macrophage = dialog.getByRole("button", { name: /^Macrophage / });
@@ -147,9 +147,11 @@ test("opting in waits for an explicit revisit to the current anatomy location", 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Library").click();
-  await page.getByText("Track visited and updated topics").click();
+  await page.getByText("Save progress beyond this visit").click();
   await button("Remember progress on this device").click();
-  await expect(button("Visited")).toBeVisible();
+  await expect(page.getByText("Save progress beyond this visit")).toHaveCount(
+    0,
+  );
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   const picker = page.locator("button.place");
@@ -159,4 +161,37 @@ test("opting in waits for an explicit revisit to the current anatomy location", 
   await node.press("Enter");
   await picker.click();
   await expect(node).toContainText("Visited");
+});
+
+test("the map, directory and journey strip show temporary visits without opting in", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/?journey=defences&map=all"));
+  const atlas = page.locator('.map-node[data-inspect="macrophage"]');
+  const row = page
+    .getByRole("complementary", { name: "Network directory" })
+    .getByRole("button", { name: /^Macrophage / });
+  await expect(atlas.locator('[data-visit="Unvisited"]')).toBeVisible();
+  await expect(row).toContainText("Unvisited");
+  await row.press("Enter");
+  await expect(
+    page.locator('.wn-node[data-focus="macrophage"] [data-visit="Visited"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('.wn-node[data-inspect="innate"] [data-visit="Unvisited"]'),
+  ).toBeVisible();
+  const first = page.locator(".study-grid button").first();
+  await expect(first).toHaveAttribute("aria-description", "Unvisited");
+  await first.press("Enter");
+  await expect(first).toHaveAttribute("aria-description", "Visited");
+  await page.getByTitle("Full network").click();
+  await expect(atlas.locator('[data-visit="Visited"]')).toBeVisible();
+  await expect(row).toContainText("Visited");
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("immune-routes:guest-progress"),
+    ),
+  ).toBeNull();
+  await withAccountRefresh(page, () => page.reload());
+  await expect(atlas.locator('[data-visit="Unvisited"]')).toBeVisible();
 });

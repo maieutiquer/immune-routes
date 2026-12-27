@@ -1025,15 +1025,16 @@ export function useAccount({
                     </span>
                   </Switch>
                 )}
-                {progress.data && (
+                {progress.settings}
+                {progress.visits && (
                   <ProgressSummary
-                    data={progress.data}
+                    saved={!!progress.data}
+                    data={progress.visits}
                     catalog={catalog}
                     studies={studies}
                     browse={browseProgress}
                   />
                 )}
-                {progress.settings}
                 <h3 className="mt-2">Private bookmark</h3>
                 <p>
                   Keep one view to return to, even as your learning progress

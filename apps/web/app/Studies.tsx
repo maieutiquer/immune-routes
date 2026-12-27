@@ -16,10 +16,12 @@ import { requiredItem } from "./catalog";
 import { Dialog } from "./Controls";
 import { examples } from "./Examples";
 import type { Study } from "./journey";
+import { discovery } from "./learning";
 import { ReadingStatus } from "./LearningStatus";
 import { Playback } from "./Playback";
 import type { Progress } from "./progress";
 import { TopicGlyph } from "./TopicGlyph";
+import { VisitMark } from "./VisitMark";
 
 export function Example({
   id,
@@ -107,6 +109,7 @@ export function Review({
 }
 
 export function StudyMap({
+  progress,
   study,
   catalog,
   active,
@@ -116,6 +119,7 @@ export function StudyMap({
   study: Study;
   catalog: Record<string, Entry>;
   active: string | undefined;
+  progress: Progress | null;
   select: (id: string) => void;
   browse: () => void;
 }) {
@@ -150,6 +154,7 @@ export function StudyMap({
             key={id}
             onClick={() => select(id)}
             aria-current={active === id ? "step" : undefined}
+            aria-description={discovery(id, progress)}
           >
             <span className="kind-icon">
               <TopicGlyph
@@ -158,9 +163,10 @@ export function StudyMap({
                 size={30}
               />
             </span>
-            <span className="line-clamp-2 wrap-anywhere">
+            <span className="line-clamp-2 flex-1 wrap-anywhere">
               {i + 1} · {requiredItem(catalog, id).title}
             </span>
+            <VisitMark status={discovery(id, progress)} size={18} />
           </Button>
         ))}
       </div>

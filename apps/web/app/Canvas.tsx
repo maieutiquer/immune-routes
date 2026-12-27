@@ -403,6 +403,7 @@ type DrawingProps = CanvasProps & {
 };
 
 function Illustration({
+  progress,
   links,
   highlightLesson,
   visual,
@@ -418,11 +419,19 @@ function Illustration({
 }: DrawingProps) {
   switch (visual.kind) {
     case "all":
-      return <AtlasMap {...{ catalog, layout, highlight, hover }} />;
+      return <AtlasMap {...{ catalog, layout, highlight, hover, progress }} />;
     case "network":
       return (
         <WebNetwork
-          {...{ catalog, focus, inspect, showEdge, links, highlightLesson }}
+          {...{
+            catalog,
+            focus,
+            inspect,
+            showEdge,
+            links,
+            highlightLesson,
+            progress,
+          }}
         />
       );
     case "site":

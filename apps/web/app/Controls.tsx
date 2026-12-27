@@ -18,6 +18,7 @@ import { type AtlasState, linkState } from "./journey";
 import { discovery, revisions } from "./learning";
 import type { Progress } from "./progress";
 import { TopicGlyph } from "./TopicGlyph";
+import { VisitLabel } from "./VisitMark";
 
 const captions: Record<string, string> = {
   bcell: "Captures the protein",
@@ -255,14 +256,18 @@ export function Topics({
               </b>
               <small className="block text-caption text-muted-foreground">
                 {(hover && captions[id]) || entry.kind}
-                {(status === "Visited" || status === "Unvisited") &&
-                  " · " + status}
-                {(status === "New" || status === "Updated") && (
-                  <span className="block text-primary">
-                    {status}
-                    {revisions[id]?.note && " · " + revisions[id]?.note}
-                  </span>
+                {status && (
+                  <>
+                    {" "}
+                    · <VisitLabel status={status} />
+                  </>
                 )}
+                {(status === "New" || status === "Updated") &&
+                  revisions[id]?.note && (
+                    <span className="block text-primary">
+                      {revisions[id]?.note}
+                    </span>
+                  )}
               </small>
             </span>
             <ChevronRight data-icon="inline-end" />

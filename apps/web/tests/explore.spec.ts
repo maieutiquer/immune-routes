@@ -882,6 +882,8 @@ test("the whole network can be filtered without changing the topic", async ({
   const network = page.locator(".wn");
   const before = await positions(network);
   await page.locator('.wn-stage [data-inspect="eosinophil"]').press("Enter");
+  // Wait for the new centre. Innate is also present before navigation.
+  await expect(network.locator('[data-focus="eosinophil"]')).toBeVisible();
   await page.locator('.wn-stage [data-inspect="innate"]').press("Enter");
   await expect(
     page.locator('.wn-stage [data-emphasis="Previous"]'),

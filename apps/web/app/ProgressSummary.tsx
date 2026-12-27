@@ -13,11 +13,13 @@ export type ProgressSection = "library" | "journeys" | "anatomy" | "mechanism";
 
 export function ProgressSummary({
   data,
+  saved,
   catalog,
   studies,
   browse,
 }: {
   data: Progress;
+  saved: boolean;
   catalog: Record<string, Entry>;
   studies: Study[];
   browse: (section: ProgressSection) => void;
@@ -33,7 +35,7 @@ export function ProgressSummary({
   ] as const;
   return (
     <section className="mt-4">
-      <h3>Explored so far</h3>
+      <h3>{saved ? "Explored so far" : "Explored this visit"}</h3>
       <p>Visits count when you open the current version.</p>
       {rows.map(([label, section, ids]) => {
         const statuses = ids.map((id) => discovery(id, data));
