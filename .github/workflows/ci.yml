@@ -100,12 +100,19 @@ jobs:
       - run: pnpm audit --audit-level moderate
       - run: pnpm audit engines
       - run: pnpm peers check
-      - run: pnpm run check
+      - name: Run workspace checks while pulling disposable Postgres
+        run: |
+          IR_POSTGRES_PASSWORD=unused docker compose -f compose.yaml pull --quiet db > "$RUNNER_TEMP/db-pull.log" 2>&1 &
+          db_pull=$!
+          pnpm run check
+          if ! wait "$db_pull"; then
+            cat "$RUNNER_TEMP/db-pull.log"
+            exit 1
+          fi
       - name: Run database, upgrade, recovery and promotion suites in parallel
         env:
           IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
         run: |
-          IR_POSTGRES_PASSWORD=unused docker compose -f compose.yaml pull --quiet db
           logs=$(mktemp -d)
           trap 'rm -rf "$logs"' EXIT
           names=(email recovery promotion)
@@ -243,49 +250,82 @@ jobs:
         include:
           - name: smoke-firefox
             suite: smoke
+            needs_db: true
             install: firefox
             project: firefox
             shard: ''
-          - name: mobile-webkit
+          - name: mobile-webkit-1
             suite: browser
+            needs_db: false
             install: webkit
             project: mobile-webkit
-            shard: ''
+            shard: 1/2
+          - name: mobile-webkit-2
+            suite: browser
+            needs_db: false
+            install: webkit
+            project: mobile-webkit
+            shard: 2/2
           - name: accounts-1
             suite: browser
+            needs_db: true
             install: ''
             project: chrome-accounts
             shard: 1/2
           - name: accounts-2
             suite: browser
+            needs_db: true
             install: ''
             project: chrome-accounts
             shard: 2/2
           - name: chrome-1
             suite: browser
+            needs_db: false
             install: ''
             project: chrome
-            shard: 1/5
+            shard: 1/8
           - name: chrome-2
             suite: browser
+            needs_db: false
             install: ''
             project: chrome
-            shard: 2/5
+            shard: 2/8
           - name: chrome-3
             suite: browser
+            needs_db: false
             install: ''
             project: chrome
-            shard: 3/5
+            shard: 3/8
           - name: chrome-4
             suite: browser
+            needs_db: false
             install: ''
             project: chrome
-            shard: 4/5
+            shard: 4/8
           - name: chrome-5
             suite: browser
+            needs_db: false
             install: ''
             project: chrome
-            shard: 5/5
+            shard: 5/8
+          - name: chrome-6
+            suite: browser
+            needs_db: false
+            install: ''
+            project: chrome
+            shard: 6/8
+          - name: chrome-7
+            suite: browser
+            needs_db: false
+            install: ''
+            project: chrome
+            shard: 7/8
+          - name: chrome-8
+            suite: browser
+            needs_db: false
+            install: ''
+            project: chrome
+            shard: 8/8
     env:
       IMAGE: immune-routes:ci
       SKIP_BUILD: 'true'
@@ -319,6 +359,7 @@ jobs:
           EXPECTED_DIGEST: ${{ needs.image.outputs.digest }}
           EXPECTED_CONFIG: ${{ needs.image.outputs.config }}
           SUITE: ${{ matrix.suite }}
+          NEEDS_DB: ${{ matrix.needs_db }}
           INSTALL_BROWSER: ${{ matrix.install }}
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
           PLAYWRIGHT_SHARD: ${{ matrix.shard }}
@@ -329,16 +370,24 @@ jobs:
           archive="$RUNNER_TEMP/image/image.tar"
           skopeo inspect --raw "oci-archive:$archive" > "$RUNNER_TEMP/manifest.json"
           [[ "sha256:$(sha256sum "$RUNNER_TEMP/manifest.json" | cut -d' ' -f1)" == "$EXPECTED_DIGEST" ]]
-          IR_POSTGRES_PASSWORD=unused docker compose -f compose.yaml pull --quiet db &
-          db_pull=$!
-          browsers=""
+          db_pull=""
+          if [[ "$NEEDS_DB" == true ]]; then
+            IR_POSTGRES_PASSWORD=unused docker compose -f compose.yaml pull --quiet db &
+            db_pull=$!
+          fi
+          browser_bin=""
+          browser_deps=""
           if [[ -n "$INSTALL_BROWSER" ]]; then
-            pnpm --filter web exec playwright install --with-deps "$INSTALL_BROWSER" > "$RUNNER_TEMP/browsers.log" 2>&1 &
-            browsers=$!
+            pnpm --filter web exec playwright install "$INSTALL_BROWSER" > "$RUNNER_TEMP/browser-bin.log" 2>&1 &
+            browser_bin=$!
+            pnpm --filter web exec playwright install-deps "$INSTALL_BROWSER" > "$RUNNER_TEMP/browser-deps.log" 2>&1 &
+            browser_deps=$!
           fi
           skopeo copy "oci-archive:$archive" "docker-daemon:$IMAGE"
           [[ "$(docker image inspect --format '{{.Id}}' "$IMAGE")" == "$EXPECTED_CONFIG" ]]
-          wait "$db_pull"
+          if [[ -n "$db_pull" ]]; then
+            wait "$db_pull"
+          fi
           pw_args=(--project="$PLAYWRIGHT_PROJECT")
           if [[ -n "$PLAYWRIGHT_SHARD" ]]; then
             pw_args+=(--shard="$PLAYWRIGHT_SHARD")
@@ -346,13 +395,23 @@ jobs:
           if [[ "$SUITE" == smoke ]]; then
             node scripts/test-container.mjs --suite=smoke --browser
           fi
-          if [[ -n "$browsers" ]]; then
-            if ! wait "$browsers"; then
-              cat "$RUNNER_TEMP/browsers.log"
+          if [[ -n "$browser_bin" ]]; then
+            if ! wait "$browser_bin"; then
+              cat "$RUNNER_TEMP/browser-bin.log"
               exit 1
             fi
           fi
-          node scripts/test-container.mjs --suite=browser --browser -- "${pw_args[@]}"
+          if [[ -n "$browser_deps" ]]; then
+            if ! wait "$browser_deps"; then
+              cat "$RUNNER_TEMP/browser-deps.log"
+              exit 1
+            fi
+          fi
+          browser_flags=(--suite=browser --browser)
+          if [[ "$NEEDS_DB" != true || "$SUITE" == smoke ]]; then
+            browser_flags+=(--no-db)
+          fi
+          node scripts/test-container.mjs "${browser_flags[@]}" -- "${pw_args[@]}"
           jq -n \
             --arg shard "$SHARD_NAME" \
             --arg artifact_id "$ARTIFACT_ID" \
@@ -414,7 +473,7 @@ jobs:
           CONFIG: ${{ needs.image.outputs.config }}
         run: |
           shopt -s nullglob
-          expected=(smoke-firefox mobile-webkit accounts-1 accounts-2 chrome-1 chrome-2 chrome-3 chrome-4 chrome-5)
+          expected=(smoke-firefox mobile-webkit-1 mobile-webkit-2 accounts-1 accounts-2 chrome-1 chrome-2 chrome-3 chrome-4 chrome-5 chrome-6 chrome-7 chrome-8)
           for shard in "${expected[@]}"; do
             matched=false
             for receipt in "$RUNNER_TEMP/receipts/verify-receipt-$shard-"*"/receipt-$shard.json"; do

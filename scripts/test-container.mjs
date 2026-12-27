@@ -1,7 +1,8 @@
 // Test the production image against an isolated Postgres instance and HTTPS proxy.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { localDatabase } from "./local-db.mjs";
 import { testResponses } from "./test-response.mjs";
@@ -12,9 +13,11 @@ const separator = rawArgs.indexOf("--");
 const scriptArgs = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
 const playwrightArgs = separator === -1 ? [] : rawArgs.slice(separator + 1);
 let browser = false;
+let noDb = false;
 let suite = "all";
 for (const arg of scriptArgs) {
   if (arg === "--browser") browser = true;
+  else if (arg === "--no-db") noDb = true;
   else if (
     arg === "--suite=all" ||
     arg === "--suite=smoke" ||
@@ -25,6 +28,22 @@ for (const arg of scriptArgs) {
 }
 if (suite === "browser")
   assert.ok(browser, "--suite=browser requires --browser");
+if (noDb) {
+  assert.equal(suite, "browser", "--no-db requires --suite=browser");
+  const projects = playwrightArgs
+    .filter((arg) => arg.startsWith("--project="))
+    .map((arg) => arg.slice("--project=".length));
+  const allowedNoDbProjects = new Set(["chrome", "firefox", "mobile-webkit"]);
+  assert.ok(
+    projects.length > 0 &&
+      projects.every((project) => allowedNoDbProjects.has(project)),
+    "--no-db requires explicit non-account --project= (chrome, firefox, or mobile-webkit)",
+  );
+  assert.ok(
+    !playwrightArgs.includes("--project"),
+    "Use --project=<name> with --no-db",
+  );
+}
 
 const image =
   process.env.IMAGE || "immune-routes:" + (worktreeId() || "local") + "-amd64";
@@ -37,16 +56,34 @@ if (process.env.SKIP_BUILD !== "true")
 
 const port = await freePort();
 const origin = "http://127.0.0.1:" + port;
-const db = localDatabase({ test: true });
+const db = noDb ? undefined : localDatabase({ test: true });
 try {
-  const { app, migration } = db.up({ port, container: true });
+  const provisioned = db
+    ? db.up({ port, container: true })
+    : {
+        migration: undefined,
+        app: {
+          APP_ENV: "local",
+          // Unreachable loopback port so any unexpected database query fails loudly.
+          DATABASE_URL:
+            "postgresql://immune_routes_app:unused@127.0.0.1:1/immune_routes",
+          BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+          BETTER_AUTH_URL: `http://localhost:${port}`,
+          GOOGLE_OAUTH_JSON: JSON.stringify({
+            web: {
+              client_id: "local-test.apps.googleusercontent.com",
+              client_secret: randomBytes(32).toString("hex"),
+            },
+          }),
+        },
+      };
+  const { app, migration } = provisioned;
   const args = [
     "run",
     "--rm",
     "--platform",
     platform,
-    "--network",
-    db.network,
+    ...(db ? ["--network", db.network] : []),
     "--read-only",
     "--cap-drop=ALL",
     "--security-opt=no-new-privileges",
@@ -113,7 +150,7 @@ try {
     }
   }
   // Exercise the migration files baked into the release image.
-  start(migration, image, "./scripts/migrate.ts", "local");
+  if (migration) start(migration, image, "./scripts/migrate.ts", "local");
   // Check both hosted origins with the exact same image. Never pass hosted
   // credentials to tests. Exercise real database and browser flows locally.
   const environments =
@@ -155,9 +192,41 @@ try {
       image,
     );
     try {
-      execFileSync(process.execPath, ["scripts/smoke.mjs", origin, host], {
-        stdio: "inherit",
-      });
+      if (noDb) {
+        const deadline = Date.now() + 30_000;
+        while (true) {
+          try {
+            const health = await fetch(origin + "/health", {
+              signal: AbortSignal.timeout(5000),
+              redirect: "error",
+            });
+            assert.equal(health.status, 200);
+            assert.equal((await health.json()).status, "ok");
+            break;
+          } catch (error) {
+            if (Date.now() >= deadline) throw error;
+            await sleep(100);
+          }
+        }
+        const account = await fetch(origin + "/api/account", {
+          headers: { "Sec-Fetch-Site": "same-origin" },
+          signal: AbortSignal.timeout(5000),
+          redirect: "error",
+        });
+        assert.equal(account.status, 200);
+        assert.deepEqual(await account.json(), {
+          user: null,
+          place: null,
+          google: true,
+          passwordLogin: true,
+          emailService: false,
+          passkeys: true,
+        });
+      } else {
+        execFileSync(process.execPath, ["scripts/smoke.mjs", origin, host], {
+          stdio: "inherit",
+        });
+      }
       if (suite !== "browser")
         await testResponses(origin, host, name, commentary === "true");
       const runPlaywright =
@@ -190,5 +259,5 @@ try {
     }
   }
 } finally {
-  db.cleanup();
+  db?.cleanup();
 }
