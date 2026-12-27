@@ -5,6 +5,7 @@ import { studies } from "@repo/knowledge-base";
 import * as fc from "fast-check";
 
 import { steps } from "../app/journey.ts";
+import { decks } from "../app/practice.ts";
 import {
   applyProgress,
   catalogVersion,
@@ -86,7 +87,7 @@ await test("saved progress keeps every visit, the latest step and any completion
     fc.property(actions, (changes) => {
       const start = startProgress();
       const seen: Record<string, number> = {};
-      const reached: Record<string, { step: number; finished: boolean }> = {};
+      const reached: SavedProgress["journeys"] = {};
       let latest: string | undefined;
       let saved = start;
       for (const change of changes) {
@@ -107,24 +108,18 @@ await test("saved progress keeps every visit, the latest step and any completion
         if (journey && step) {
           latest = journey;
           const finished = !!reached[journey]?.finished || !!finish;
-          reached[journey] = { step, finished };
-          // A study returns to its topic if the order changes. Steps of Linked
-          // recognition have no topic.
-          if (journey !== "linked")
-            assert.equal(saved.journeys[journey]?.topic, topic);
+          reached[journey] = { step, ...(topic && { topic }), finished };
         }
       }
       assert.deepEqual(saved.seen, seen);
       assert.equal(saved.latest, latest);
-      assert.deepEqual(
-        Object.fromEntries(
-          Object.entries(saved.journeys).map(([id, { step, finished }]) => [
-            id,
-            { step, finished },
-          ]),
-        ),
-        reached,
-      );
+      // A study finds its place by topic if the order changes. Linked
+      // recognition has no topics, so compare only its step and completion.
+      const { linked, ...studied } = saved.journeys;
+      const { linked: expected, ...expectedStudies } = reached;
+      assert.deepEqual(studied, expectedStudies);
+      assert.equal(linked?.step, expected?.step);
+      assert.equal(linked?.finished, expected?.finished);
       assert.equal(saved.generation, start.generation);
       assert.equal(saved.baseline, start.baseline);
     }),
@@ -138,7 +133,7 @@ await test("loading adds only the journeys and quizzes that older progress impli
         (saved, change) => applyProgress(saved, change),
         startProgress(),
       );
-      // The older format recorded topics but no journeys or quizzes.
+      // Older progress has the same checkpoints, but only topics count as seen.
       const older = {
         ...current,
         seen: Object.fromEntries(
@@ -196,14 +191,16 @@ type Query = [string, string][];
 // The atlas keeps its whole view. Two pages keep one valid parameter.
 function kept(pathname: string, query: Query): Query {
   if (pathname === "/") return query.filter(([key]) => shared.includes(key));
-  const [name, valid] =
-    pathname === "/evidence"
-      ? ["claim", "C-001"]
-      : pathname === "/practice"
-        ? ["deck", "innate"]
-        : [];
-  const first = query.find(([key]) => key === name);
-  return first && first[1] === valid ? [first] : [];
+  const first = (name: string, valid: (value: string) => boolean) =>
+    query
+      .filter(([key]) => key === name)
+      .slice(0, 1)
+      .filter(([, value]) => valid(value));
+  if (pathname === "/evidence")
+    return first("claim", (id) => /^C-\d{3,}$/.test(id));
+  if (pathname === "/practice")
+    return first("deck", (id) => decks.some((deck) => deck.id === id));
+  return [];
 }
 
 const text = fc.string({ unit: "binary", maxLength: 20 });
@@ -216,11 +213,21 @@ const pairs: fc.Arbitrary<Query> = fc.array(
     ),
     fc.tuple(
       fc.constant("claim"),
-      fc.constantFrom("C-001", "C-12", "c-001", "//unrelated.invalid"),
+      fc.constantFrom(
+        "C-001",
+        "C-1234",
+        "C-12",
+        "c-001",
+        "//unrelated.invalid",
+      ),
     ),
     fc.tuple(
       fc.constant("deck"),
-      fc.constantFrom("innate", "Innate", "unknown", "//unrelated.invalid"),
+      fc.constantFrom(
+        ...decks.map(({ id }) => id),
+        "Innate",
+        "//unrelated.invalid",
+      ),
     ),
     fc.tuple(text, text),
   ),
