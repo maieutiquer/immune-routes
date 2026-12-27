@@ -17,6 +17,7 @@ const pause = () => Promise.resolve();
 
 // Trimmed from a Europe PMC answer recorded on 27 December 2026.
 const control = {
+  source: "MED",
   pmid: "9500320",
   doi: "10.1016/s0140-6736(97)11096-0",
   pubTypeList: { pubType: ["Retracted Publication", "Journal Article"] },
@@ -31,6 +32,7 @@ const control = {
 
 /** @param {string} pmid @param {string[]} types @param {string[]} [pubType] */
 const record = (pmid, types, pubType = ["Journal Article"]) => ({
+  source: "MED",
   pmid,
   pubTypeList: { pubType },
   commentCorrectionList: types.length
@@ -76,6 +78,11 @@ await test("an identifier is read only from an address that states one", () => {
       "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0030150",
       "doi:10.1371/journal.pbio.0030150",
     ],
+    ["https://doi.org/10.1155/2022/1254367", "doi:10.1155/2022/1254367"],
+    [
+      "https://example.org/article/10.1016/S0140-6736%2897%2911096-0?id=2",
+      "doi:10.1016/s0140-6736(97)11096-0",
+    ],
     [book, undefined],
     ["https://rupress.org/jem/article/208/1/167/40771/Title", undefined],
   ])
@@ -94,6 +101,7 @@ await test("only a missing page is broken, and a page for robots proves nothing"
     "https://g.test/": () => new Response("", { status: 203 }),
     "https://h.test/": () =>
       new Response("<title>Checking your browser - reCAPTCHA</title>"),
+    "https://j.test/": () => new Response("<title>Are you a robot?</title>"),
     "https://i.test/": () => {
       throw new DOMException("Timed out", "TimeoutError");
     },
@@ -112,7 +120,7 @@ await test("only a missing page is broken, and a page for robots proves nothing"
   );
   assert.deepEqual(
     Object.keys(answers).map((url) => links.get(url)?.state),
-    ["ok", "broken", "broken", ...Array(7).fill("unknown")],
+    ["ok", "broken", "broken", ...Array(8).fill("unknown")],
   );
   assert.equal(links.get("https://i.test/")?.detail, "timeout");
   const requests = (/** @type {string} */ url) =>
@@ -141,7 +149,7 @@ await test("a site receives one request at a time and recovers on the retry", as
 
 await test("retractions, concerns and corrections stay apart", async () => {
   const items = list(
-    ...["1", "2", "3", "4", "5", "6"].map((id) => pubmed + id),
+    ...["1", "2", "3", "4", "5", "6", "7"].map((id) => pubmed + id),
   );
   const papers = await checkPapers(
     items,
@@ -153,6 +161,8 @@ await test("retractions, concerns and corrections stay apart", async () => {
       // This record is the notice that retracts another paper.
       record("4", ["Retraction of", "Erratum for"]),
       record("5", [], ["Retracted Publication"]),
+      { source: "MED", pmid: "6" },
+      { ...record("7", []), source: "PPR" },
     ]),
     pause,
   );
@@ -167,8 +177,50 @@ await test("retractions, concerns and corrections stay apart", async () => {
     ["correction"],
     [],
     ["retraction"],
-    "not found in Europe PMC",
+    "no readable PubMed record in Europe PMC",
+    "no readable PubMed record in Europe PMC",
   ]);
+});
+
+await test("every identifier is asked for and matched, across batches and a retry", async () => {
+  const items = list(
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC77/",
+    "https://doi.org/10.1000/Ab/c",
+    ...Array.from({ length: 25 }, (_, i) => pubmed + (100 + i)),
+  );
+  /** @type {string[]} */
+  const queries = [];
+  const papers = await checkPapers(
+    items,
+    async (url, { headers, signal }) => {
+      assert.deepEqual(headers, { "User-Agent": "citation-link-check/1.0" });
+      assert.ok(signal);
+      const query = String(new URL(url).searchParams.get("query"));
+      queries.push(query);
+      if (queries.length === 1) return new Response("", { status: 503 });
+      const result = [
+        control,
+        { ...record("8", ["Retraction in"]), pmcid: "PMC77" },
+        { ...record("9", ["Erratum in"]), doi: "10.1000/aB/C" },
+        ...[...query.matchAll(/EXT_ID:(1\d\d) /g)].map(([, id]) =>
+          record(id, []),
+        ),
+      ];
+      return answering(result)();
+    },
+    pause,
+  );
+  assert.equal(queries.length, 3);
+  assert.equal(queries[0], queries[1]);
+  assert.match(
+    queries[0],
+    /^\(EXT_ID:9500320 AND SRC:MED\) OR PMCID:PMC77 OR DOI:"10\.1000\/ab\/c" OR \(EXT_ID:100 AND SRC:MED\)/,
+  );
+  assert.match(queries[2], /^\(EXT_ID:9500320 /);
+  assert.equal(papers.size, 27);
+  assert.ok([...papers.values()].every((paper) => "notices" in paper));
+  assert.match(JSON.stringify(papers.get("pmcid:pmc77")), /retraction/);
+  assert.match(JSON.stringify(papers.get("doi:10.1000/ab/c")), /correction/);
 });
 
 await test("an answer without the known retraction clears nothing", async () => {
@@ -177,7 +229,7 @@ await test("an answer without the known retraction clears nothing", async () => 
     [record("1", [])],
     [record("9500320", ["Retraction in"]), record("1", [])],
     [record("9500320", ["Expression of concern in"]), record("1", [])],
-    [control, { pmid: "1" }],
+    [control, { source: "MED", pmid: "1" }],
   ]) {
     const papers = await checkPapers(items, answering(result), pause);
     assert.match(JSON.stringify(papers.get("pmid:1")), /unchecked/);

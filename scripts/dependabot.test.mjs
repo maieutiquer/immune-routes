@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -116,6 +116,16 @@ await test("missing, pending, neutral, failed and lookalike checks fail closed",
     false,
   );
   assert.equal(green(release.slice(1), true), false);
+  // The weekly look at other people's websites can fail or still be running.
+  const name = "Check cited sources";
+  assert.match(
+    readFileSync(".github/workflows/citations.yml", "utf8"),
+    new RegExp("^    name: " + name + "$", "m"),
+  );
+  for (const conclusion of [null, "failure"]) {
+    assert.ok(green([...release, { name, conclusion }], true));
+    assert.equal(green([...ci, codeql, { name, conclusion }], false), false);
+  }
 });
 
 await test("dependency files and aligned pnpm versions are required even with passing CI", () => {

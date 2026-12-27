@@ -7,7 +7,7 @@ import { mechanismClaims } from "../packages/knowledge-base/src/mechanisms.ts";
 import { networkClaims } from "../packages/knowledge-base/src/network.ts";
 import { predictionClaims } from "../packages/knowledge-base/src/predictions.ts";
 import { siteClaims } from "../packages/knowledge-base/src/sites.ts";
-import { object, objects, text } from "./json.mjs";
+import { object, objects } from "./json.mjs";
 
 /** @typedef {{ url: string, claims: string[] }} Source */
 /** @typedef {(url: string, init: RequestInit) => Promise<Response>} Request */
@@ -20,8 +20,9 @@ const headers = { "User-Agent": "citation-link-check/1.0" };
 const service = "https://www.ebi.ac.uk/europepmc/webservices/rest/search";
 // These pages answer 200 for any address, so an answer proves nothing.
 const alwaysOk = "https://www.cancer.gov/publications/dictionaries/";
-// PMC answers 200 with this title when it wants to see a browser.
-const browserCheck = /<title[^>]*>\s*(checking your browser|just a moment)/i;
+// PMC and others can answer 200 with a page that wants to see a browser.
+const browserCheck =
+  /<title[^>]*>[^<]*(captcha|checking your browser|just a moment|are you a robot|attention required|access denied)/i;
 // Every query includes this paper, which has both a retraction and an
 // expression of concern. If they are missing, the answer cannot be trusted.
 const control = "pmid:9500320";
@@ -55,12 +56,15 @@ export function identify(address) {
     return pmcid && "pmcid:" + pmcid.toLowerCase();
   }
   if (hostname === "www.nature.com") {
-    const article = /^\/articles\/([\w.-]+)$/.exec(pathname)?.[1];
+    const article = /^\/articles\/([\w.-]+)\/?$/.exec(pathname)?.[1];
     return article && "doi:10.1038/" + article.toLowerCase();
   }
-  const doi = /(?:^|\/)(10\.\d{4,9}\/[\w.()-]+)/.exec(
-    searchParams.get("id") ?? pathname,
-  )?.[1];
+  const path = decodeURIComponent(pathname);
+  const whole = hostname === "doi.org" ? path.slice(1) : searchParams.get("id");
+  // A publisher's path can continue after the DOI, for example with /full.
+  const doi =
+    /^10\.\d{4,9}\/[^\s"\\]+$/.exec(whole ?? "")?.[0] ??
+    /\/(10\.\d{4,9}\/[\w.()-]+)/.exec(path)?.[1];
   return doi && "doi:" + doi.toLowerCase();
 }
 
@@ -146,7 +150,8 @@ export async function checkLinks(list, request = fetch, pause = sleep) {
 
 /** @param {string} id */
 function clause(id) {
-  const [kind, value] = id.split(":");
+  const kind = id.slice(0, id.indexOf(":"));
+  const value = id.slice(kind.length + 1);
   if (kind === "pmid") return `(EXT_ID:${value} AND SRC:MED)`;
   return kind === "pmcid" ? `PMCID:${value.toUpperCase()}` : `DOI:"${value}"`;
 }
@@ -169,7 +174,7 @@ function noticesOf(record) {
   const notices = [];
   for (const item of linked) {
     // "Retraction in" marks the paper itself. "Retraction of" marks a notice.
-    const type = text(item.type);
+    const type = String(item.type);
     const kind = kinds.find(([, pattern]) => pattern.test(type))?.[0];
     const detail = type + " " + String(item.reference ?? item.id);
     if (kind) notices.push({ kind, detail });
@@ -187,7 +192,14 @@ export function readAnswer(answer) {
   /** @type {Map<string, Notice[]>} */
   const found = new Map();
   for (const record of objects(object(object(answer).resultList).result)) {
-    const notices = noticesOf(record);
+    // Only PubMed records carry the linked notices. A preprint would look fine.
+    if (record.source !== "MED") continue;
+    let notices;
+    try {
+      notices = noticesOf(record);
+    } catch {
+      continue; // Report this paper as unchecked and keep the other answers.
+    }
     for (const kind of ["pmid", "pmcid", "doi"])
       if (typeof record[kind] === "string") {
         const id = kind + ":" + record[kind].toLowerCase();
@@ -238,7 +250,11 @@ export async function checkPapers(list, request = fetch, pause = sleep) {
         id,
         notices
           ? { notices }
-          : { unchecked: found ? "not found in Europe PMC" : reason },
+          : {
+              unchecked: found
+                ? "no readable PubMed record in Europe PMC"
+                : reason,
+            },
       );
     }
     await pause(1000);

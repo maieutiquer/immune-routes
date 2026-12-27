@@ -40,6 +40,8 @@ export function signed(commit) {
   );
 }
 
+// Weekly job in citations.yml. Other people's websites must not block merging.
+const citations = "Check cited sources";
 const jobs = ["Application", "Terraform", "Image and desktop Chrome"];
 /** @param {Record<string,unknown>[]} checks @param {boolean} main */
 export function green(checks, main) {
@@ -67,6 +69,7 @@ export function green(checks, main) {
         c.conclusion === "success" ||
         (main &&
           (c.conclusion === "skipped" ||
+            c.name === citations ||
             (text(c.name).startsWith("production / ") &&
               c.conclusion === null))),
     )
