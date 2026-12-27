@@ -81,7 +81,7 @@ test("the follicular dendritic cell marker lands on a branching support cell", a
   );
   const drawing = page.locator(".ir-sites");
   const dot = await drawing
-    .locator('[data-inspect="fdc"] circle[r="6"]')
+    .locator('.site-region:has([data-inspect="fdc"]) .site-pin[r="6"]')
     .boundingBox();
   const centres = await drawing
     .locator('[data-cell-shape="branch"]')

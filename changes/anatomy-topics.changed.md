@@ -1,1 +1,1 @@
-Anatomy now shows each topic beside its illustration. Choose a topic directly without opening a region menu. On phones, larger buttons are also available under In this drawing.
+Choose any illustrated topic in Anatomy directly from its region without opening a menu. Expand “In this drawing” for a list with larger buttons.

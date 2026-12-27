@@ -1220,6 +1220,27 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                       <ArrowRight />
                     </Button>
                   )}
+                  {visual.kind === "site" && (
+                    <details key={visual.place.id} className="my-4">
+                      <summary className="cursor-pointer rounded-lg border border-input bg-card p-3 font-semibold text-primary">
+                        In this drawing · {visual.place.topics.length} topics
+                      </summary>
+                      {visual.place.points.map(([region, , , topics]) => (
+                        <div key={region}>
+                          <h4 className="mt-4 mb-2 text-sm text-muted-foreground">
+                            {region}
+                          </h4>
+                          <Topics
+                            ids={topics}
+                            progress={visits}
+                            catalog={catalog}
+                            select={mapProps.inspect}
+                            hover={hover}
+                          />
+                        </div>
+                      ))}
+                    </details>
+                  )}
                   <div className="topic-heading flex flex-wrap items-center justify-between gap-2">
                     <h3>
                       {detail
@@ -1237,28 +1258,6 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     select={inspect}
                     hover={hover}
                   />
-                  {visual.kind === "site" && (
-                    <section
-                      className="hidden mobile:block"
-                      aria-label="Anatomy topics"
-                    >
-                      <h3 className="mt-5">In this drawing</h3>
-                      {visual.place.points.map(([region, , , topics]) => (
-                        <div key={region}>
-                          <h4 className="mt-4 mb-2 text-sm text-muted-foreground">
-                            {region}
-                          </h4>
-                          <Topics
-                            ids={topics}
-                            progress={visits}
-                            catalog={catalog}
-                            select={mapProps.inspect}
-                            hover={hover}
-                          />
-                        </div>
-                      ))}
-                    </section>
-                  )}
                 </>
               )}
             </div>
