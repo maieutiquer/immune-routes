@@ -4,6 +4,7 @@
   "useGitignore": true,
   "files": [
     "**/*.md",
+    ".github/**/*.md",
     "apps/web/app/**/*.{ts,tsx}",
     "packages/*/src/**/*.{ts,tsx}"
   ],
