@@ -361,18 +361,28 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     previous !== undefined
       ? readState(new URLSearchParams(previous), catalog, routes)
       : undefined;
-  const previousTopic = prior && (prior.topic || study?.topics[prior.step - 1]);
+  // A direct hop can advance the lesson. Remember the outgoing node for
+  // the return mark and animation without creating a detour or a public URL.
+  const diagramFrom =
+    isRecord(historyState) && typeof historyState.diagramFrom === "string"
+      ? historyState.diagramFrom
+      : undefined;
+  const previousTopic = prior
+    ? prior.topic || study?.topics[prior.step - 1]
+    : diagramFrom;
   const change = (
     next: Partial<AtlasState>,
     {
       replace = false,
       destination = "reading",
       path,
+      fromNode,
       stay = false,
     }: {
       replace?: boolean;
       destination?: Destination;
       path?: string[];
+      fromNode?: string | undefined;
       stay?: boolean;
     } = {},
   ) => {
@@ -404,6 +414,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         replace,
         state: {
           openedEvidence: next.evidence,
+          diagramFrom: fromNode,
           trail:
             path ??
             (next.step || next.map === "all"
@@ -569,7 +580,15 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             : undefined,
         topic: "",
       },
-      { stay: explicitStep === "diagram" },
+      {
+        stay: explicitStep === "diagram",
+        fromNode:
+          explicitStep === "diagram" &&
+          visual.kind === "network" &&
+          focus !== next
+            ? focus
+            : undefined,
+      },
     );
   };
   const selectStep = (n: number) => go(n, study, true);
