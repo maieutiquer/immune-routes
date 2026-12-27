@@ -24,7 +24,7 @@ Try the [engineering case study](https://www.immuneroutes.org/engineering) or se
 
 ### Following a connection
 
-The original four-link pages could hide the topic a reader just left. On the focused network the previous topic and its connecting phrase now stay visible. The drawing shows up to six neighbours. Open the count for the complete list. **Lesson links** emphasises nearby topics from the active journey. The [selection rule](./apps/web/app/neighbourhood.ts) uses only existing edges, in their published direction. [Graph tests](./apps/web/tests/neighbourhood.test.ts) exercise both directions of every link. A [browser test](./apps/web/tests/learning.spec.ts) retraces two hops and then resumes the original step.
+The original four-link pages could hide the topic a reader just left. On the focused network the previous topic and its connecting phrase now stay visible. The drawing shows up to six neighbours at a time so each arrow has room for its phrase. Page through the remaining connections with the previous topic pinned, or search the complete list. **Lesson links** emphasises nearby topics from the active journey. The [selection rule](./apps/web/app/neighbourhood.ts) uses only existing edges, in their published direction. [Graph tests](./apps/web/tests/neighbourhood.test.ts) exercise both directions of every link. A [browser test](./apps/web/tests/learning.spec.ts) retraces two hops and then resumes the original step.
 
 ### Returning to a lesson
 

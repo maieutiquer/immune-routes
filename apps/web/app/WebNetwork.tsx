@@ -3,7 +3,7 @@ import { edges } from "@repo/knowledge-base/network";
 import type { KeyboardEvent } from "react";
 
 import { requiredItem } from "./catalog";
-import { maxNeighbours, type Neighbours } from "./neighbourhood";
+import type { Neighbours } from "./neighbourhood";
 import { shortTitle, wrap } from "./topic-label";
 import { glyphColour, NetworkGlyph } from "./TopicGlyph";
 
@@ -448,10 +448,9 @@ export function WebNetwork({
   catalog,
   inspect,
   showEdge,
-  links,
+  links: visible,
   highlightLesson,
 }: NetworkProps) {
-  const visible = links.slice(0, maxNeighbours);
   const entry = requiredItem(catalog, focus);
   return (
     <svg
