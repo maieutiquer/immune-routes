@@ -224,9 +224,9 @@ export function DiagramDialog({
                 <span>
                   {item.title}
                   <small>
-                    {id === focus ? "Keep " : "Show "}
-                    {requiredItem(catalog, id).title}
-                    {status && " · " + status}
+                    {(id === focus ? "Keep " : "Show ") +
+                      requiredItem(catalog, id).title +
+                      (status ? " · " + status : "")}
                   </small>
                 </span>
                 <ChevronRight data-icon="inline-end" />

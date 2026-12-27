@@ -184,7 +184,7 @@ export function Quiz({
               {result.correct !== null && (
                 <strong>{result.correct ? "Correct! " : "Try again "}</strong>
               )}
-              {result.text}
+              <span>{result.text}</span>
             </>
           )}
         </output>

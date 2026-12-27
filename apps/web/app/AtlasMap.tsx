@@ -319,10 +319,10 @@ const DirectoryTopic = memo(function DirectoryTopic({
         <small>
           {degree(id)} {degree(id) === 1 ? "connection" : "connections"}
           {status && (
-            <>
+            <span>
               {" "}
               · <VisitLabel status={status} />
-            </>
+            </span>
           )}
         </small>
       </span>
@@ -440,11 +440,10 @@ export function Directory({
             <VisitLabel status="Unvisited" />
             <VisitLabel status="Visited" />
             <span className="text-xs text-muted-foreground">
-              {
+              {`${
                 all.filter(([id]) => discovery(id, progress) === "Visited")
                   .length
-              }{" "}
-              of {all.length} topics
+              } of ${all.length} topics`}
             </span>
           </div>
         )}

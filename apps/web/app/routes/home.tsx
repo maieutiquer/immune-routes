@@ -191,10 +191,7 @@ function Finish({
       <p className="finish-count">
         <Trophy aria-hidden="true" />
         <span>
-          <strong>
-            {solved} of {total}
-          </strong>{" "}
-          journeys solved this visit
+          <strong>{`${solved} of ${total}`}</strong> journeys solved this visit
         </span>
       </p>
       {line && (
@@ -866,17 +863,19 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         {!all && !expanded && (
           <div className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block">
             <div className="mb-0.5 text-caption font-semibold text-primary">
-              {topic ? "Exploring from " : ""}
-              {study?.title ?? "Linked recognition"}
+              {(topic ? "Exploring from " : "") +
+                (study?.title ?? "Linked recognition")}
             </div>
-            {topic
-              ? detail?.title
-              : last
-                ? "Time to see what stuck."
-                : (study?.question ??
-                  (step === 1
-                    ? "What do a B cell and a helper T cell each recognise?"
-                    : titles[step - 1]))}
+            <span>
+              {topic
+                ? detail?.title
+                : last
+                  ? "Time to see what stuck."
+                  : (study?.question ??
+                    (step === 1
+                      ? "What do a B cell and a helper T cell each recognise?"
+                      : titles[step - 1]))}
+            </span>
           </div>
         )}
         <Canvas
@@ -979,16 +978,15 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     onClick={() => selectStep(i + 1)}
                   />
                 ))}
-                <span>
-                  Step {step} of {titles.length}
-                </span>
+                <span>{`Step ${step} of ${titles.length}`}</span>
               </div>
             </div>
             <div ref={body} className="body">
               {selected && (
                 <div className="mb-2 text-caption text-secondary-foreground">
-                  Exploring from {study?.title ?? "Linked recognition"} ·{" "}
-                  {titles[step - 1]}
+                  <span>
+                    {`Exploring from ${study?.title ?? "Linked recognition"} · ${titles[step - 1]}`}
+                  </span>
                   {prior && previousTopic && (
                     <Button
                       variant="link"
@@ -1005,15 +1003,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         )
                       }
                     >
-                      <ArrowLeft /> Back to{" "}
-                      {requiredItem(catalog, previousTopic).title}
+                      <ArrowLeft />
+                      <span>
+                        {`Back to ${requiredItem(catalog, previousTopic).title}`}
+                      </span>
                     </Button>
                   )}
                 </div>
               )}
               {detail && (
                 <span className="eyebrow">
-                  {detail.kind}
+                  <span>{detail.kind}</span>
                   {focus && visits && (
                     <VisitLabel status={discovery(focus, visits)} />
                   )}
@@ -1022,7 +1022,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
               {!selected && alternateView && !last && (
                 <Button variant="action" onClick={() => go(step)}>
                   <CornerUpLeft />
-                  Return to step {step}
+                  <span>{`Return to step ${step}`}</span>
                 </Button>
               )}
               <div className="step-heading grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
@@ -1201,7 +1201,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         go(overview.topics.indexOf(topic) + 1, overview)
                       }
                     >
-                      <RouteIcon /> Join {overview.title} <ArrowRight />
+                      <RouteIcon /> <span>{`Join ${overview.title}`}</span>{" "}
+                      <ArrowRight />
                     </Button>
                   )}
                   {selected && !overview && !sceneVisible && (
@@ -1225,17 +1226,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         )
                       }
                     >
-                      {anatomy ? (
-                        <>
-                          <MapPin />
-                          See anatomy
-                        </>
-                      ) : (
-                        <>
-                          <Microscope />
-                          See mechanism
-                        </>
-                      )}
+                      {anatomy ? <MapPin /> : <Microscope />}
+                      <span>{anatomy ? "See anatomy" : "See mechanism"}</span>
                       <ArrowRight />
                     </Button>
                   )}
@@ -1282,7 +1274,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             </div>
             <div className="footer flex items-center gap-2.5">
               {selected ? (
-                <Button onClick={() => go(step)}>
+                <Button key="resume" onClick={() => go(step)}>
                   <CornerUpLeft />
                   Resume journey
                 </Button>
@@ -1303,7 +1295,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     aria-label={`Step ${step} of ${titles.length}, show the list`}
                     onClick={() => show("steps")}
                   >
-                    {step} of {titles.length}
+                    {`${step} of ${titles.length}`}
                   </Button>
                   {solved ? (
                     <Button
@@ -1326,7 +1318,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                       form={quizForm}
                       disabled={!outcome.ready}
                     >
-                      {outcome.retry ? "Retry" : "Check answer"}
+                      <span>{outcome.retry ? "Retry" : "Check answer"}</span>
                       <ArrowRight />
                     </Button>
                   ) : (

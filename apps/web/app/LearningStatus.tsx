@@ -28,15 +28,19 @@ export function ReadingStatus({
   }).length;
   return (
     <small className="mt-1 block text-caption font-medium text-secondary-foreground">
-      {saved?.finished
-        ? "Finished"
-        : saved
-          ? "Step " + saved.step + " of " + saved.count
-          : (study ? study.topics.length + 1 : steps.length) + " steps"}
-      {journey && (!saved || journey === "Updated") && " · " + journey}
-      {quiz && " · Quiz " + quiz.toLowerCase()}
+      <span>
+        {(saved?.finished
+          ? "Finished"
+          : saved
+            ? "Step " + saved.step + " of " + saved.count
+            : (study ? study.topics.length + 1 : steps.length) + " steps") +
+          (journey && (!saved || journey === "Updated")
+            ? " · " + journey
+            : "") +
+          (quiz ? " · Quiz " + quiz.toLowerCase() : "")}
+      </span>
       {!!changes && (
-        <span className="text-primary"> · {changes} new or updated</span>
+        <span className="text-primary">{` · ${changes} new or updated`}</span>
       )}
     </small>
   );
@@ -54,11 +58,7 @@ export function ContinueReading({
   const next = continueReading(data, studies);
   if (!next) return null;
   const { step, count, title, study } = next;
-  const content = (
-    <span>
-      Continue {title} · {step} of {count}
-    </span>
-  );
+  const content = <span>{`Continue ${title} · ${step} of ${count}`}</span>;
   if (resume)
     return (
       <Button

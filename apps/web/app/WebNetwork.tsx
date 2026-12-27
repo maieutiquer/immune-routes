@@ -529,8 +529,7 @@ function Name({
     <text className={className} fontSize={size}>
       {lines.map((line, n) => (
         <tspan key={n} x={x} y={y + n * step}>
-          {line}
-          {n < lines.length - 1 ? " " : ""}
+          {line + (n < lines.length - 1 ? " " : "")}
         </tspan>
       ))}
     </text>

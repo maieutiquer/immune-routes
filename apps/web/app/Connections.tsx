@@ -82,7 +82,10 @@ export function Connections({
       {children(visible, selection)}
       <div className="network-actions flex flex-wrap items-center justify-center gap-x-3 text-caption mobile:gap-x-2">
         {previous && (
-          <div className="hidden basis-full text-center text-sm text-secondary-foreground mobile:block">
+          <div
+            key={incomingLink.index}
+            className="hidden basis-full text-center text-sm text-secondary-foreground mobile:block"
+          >
             {/* The same mark as on the topic itself. */}
             <CornerUpLeft className="mr-1.5 inline size-4 text-[#ffce87]" />
             {requiredItem(catalog, previous.from).title}{" "}
@@ -105,7 +108,7 @@ export function Connections({
               <option value="">All ({links.length})</option>
               {[...groups].map(([name, group]) => (
                 <option key={name} value={name}>
-                  {name} ({group.length})
+                  {`${name} (${group.length})`}
                 </option>
               ))}
             </select>
