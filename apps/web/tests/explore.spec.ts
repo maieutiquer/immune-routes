@@ -803,57 +803,67 @@ test("playback follows the selected speed across Explore diagrams", async ({
   await expect(dial).toHaveCSS("animation-play-state", "paused");
 });
 
-test("every direct connection can be explored on the diagram", async ({
+test("the whole network can be filtered without changing the topic", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 680 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?topic=innate&map=focus");
+  await withAccountRefresh(page, () => page.goto("/?topic=innate&map=focus"));
   const direct = edges.flatMap(({ from, to }, index) =>
-    from === "innate" || to === "innate" ? [String(index)] : [],
+    from === "innate" || to === "innate" ? [index] : [],
   );
-  const next = page.getByRole("button", { name: "Next connections" });
-  const back = page.getByRole("button", { name: "Previous connections" });
+  const filter = page.getByRole("combobox", { name: "Filter map connections" });
   const links = page.locator(".wn-stage .wn-link");
-  const seen = [];
-  await expect(next).toBeInViewport({ ratio: 1 });
-  for (let i = 0; i < direct.length; i += 6) {
-    await expect(links).toHaveCount(Math.min(6, direct.length - i));
-    seen.push(
-      ...(await links.evaluateAll((items) =>
-        items.map((item) => item.getAttribute("data-edge")),
-      )),
+  const drawn = () =>
+    links.evaluateAll((items) =>
+      items.map((item) => Number(item.getAttribute("data-edge"))),
     );
-    await next.press("Enter");
-    await expect(next).toBeFocused();
+  expect(await drawn()).toEqual(direct);
+  for (const direction of ["Incoming", "Outgoing"]) {
+    await filter.selectOption(direction);
+    expect(await drawn()).toEqual(
+      direct.filter(
+        (i) => (edges[i]!.to === "innate") === (direction === "Incoming"),
+      ),
+    );
   }
-  expect(seen).toEqual(direct);
-  await expect(links.first()).toHaveAttribute("data-edge", seen[0]!);
-  await back.click();
-  await expect(links.last()).toHaveAttribute("data-edge", seen.at(-1)!);
+  await filter.selectOption("Cell");
+  expect(await drawn()).toEqual(
+    direct.filter((i) => {
+      const { from, to } = edges[i]!;
+      return entries[from === "innate" ? to : from]!.kind === "Cell";
+    }),
+  );
+  await filter.selectOption("");
+  expect(await drawn()).toEqual(direct);
+  await links.last().focus();
+  await expect(page.locator(".wn-preview")).toContainText("Eosinophil");
   await links.last().press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator('.wn-stage [data-inspect="eosinophil"]').press("Enter");
   await page.locator('.wn-stage [data-inspect="innate"]').press("Enter");
-  const previous = page.locator('.wn-stage [data-emphasis="Previous"]');
-  await expect(previous).toHaveAttribute("data-inspect", "eosinophil");
-  await next.click();
-  await expect(previous).toHaveAttribute("data-inspect", "eosinophil");
+  await expect(
+    page.locator('.wn-stage [data-emphasis="Previous"]'),
+  ).toHaveAttribute("data-inspect", "eosinophil");
+  await expect(links).toHaveCount(direct.length);
 });
 
-test("lesson highlighting is available only on pages with lesson links", async ({
+test("filtering to the lesson keeps its highlighting preference", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("/?journey=defences&step=1");
+  await withAccountRefresh(page, () => page.goto("/?journey=defences&step=1"));
   const lesson = page.getByRole("button", { name: "Lesson links" });
-  await expect(lesson).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Next connections" }).click();
+  const filter = page.getByRole("combobox", { name: "Filter map connections" });
+  await filter.selectOption("Incoming");
   await expect(lesson).toBeDisabled();
-  await expect(lesson).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: "Previous connections" }).click();
+  await filter.selectOption("Lesson");
   await expect(lesson).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".wn-link")).toHaveCount(1);
+  await expect(page.locator(".wn [data-inspect=adaptive]")).toHaveAttribute(
+    "data-emphasis",
+    "Lesson",
+  );
 });
 
 test("the complete neighbourhood is searchable on a phone", async ({
@@ -865,7 +875,7 @@ test("the complete neighbourhood is searchable on a phone", async ({
   const direct = edges.filter(
     (edge) => edge.from === "bcell" || edge.to === "bcell",
   );
-  await expect(page.locator(".wn-link")).toHaveCount(6);
+  await expect(page.locator(".wn-link")).toHaveCount(direct.length);
   const list = page.getByRole("button", {
     name: "List all " + direct.length + " connections",
   });

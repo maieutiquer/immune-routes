@@ -3,9 +3,9 @@ import { normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
 import {
   BookOpen,
-  ChevronLeft,
   ChevronRight,
   CornerUpLeft,
+  Filter,
   List,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 
 import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus } from "./Controls";
-import { maxNeighbours, type Neighbours } from "./neighbourhood";
+import { labelledLimit, type Neighbours } from "./neighbourhood";
 
 export function Connections({
   children,
@@ -26,7 +26,7 @@ export function Connections({
   highlight,
   toggle,
 }: {
-  children: (visible: Neighbours, page: number) => ReactNode;
+  children: (visible: Neighbours, selection: string) => ReactNode;
   links: Neighbours;
   catalog: Record<string, Entry>;
   focus: string;
@@ -43,20 +43,35 @@ export function Connections({
       normalizeLabel(text).includes(query),
     );
   });
-  const previous = links[0]?.previous ? edges[links[0].index] : undefined;
-  const [page, setPage] = useState(0);
-  // Keep the way back in slot one while the remaining spokes turn over.
-  const pinned = previous ? 1 : 0;
-  const size = maxNeighbours - pinned;
-  const pages = Math.ceil((links.length - pinned) / size);
-  const start = pinned + page * size;
-  const visible = links
-    .slice(0, pinned)
-    .concat(links.slice(start, start + size));
+
+  const [requested, select] = useState("");
+  const dense = links.length > labelledLimit;
+  const incoming = links.filter(({ index }) => edges[index]!.to === focus);
+  const outgoing = links.filter(({ index }) => edges[index]!.from === focus);
+  const lesson = links.filter((link) => link.lesson);
+  const groups = new Map<string, Neighbours>([
+    ["Incoming", incoming],
+    ["Outgoing", outgoing],
+    ["Lesson", lesson],
+  ]);
+  const kinds = new Set(links.map(({ id }) => requiredItem(catalog, id).kind));
+  for (const kind of [...kinds].sort()) {
+    groups.set(
+      kind,
+      links.filter(({ id }) => requiredItem(catalog, id).kind === kind),
+    );
+  }
+  // The same centre can survive a change of lesson.
+  for (const [name, group] of groups) {
+    if (!group.length || group.length === links.length) groups.delete(name);
+  }
+  const selection = groups.has(requested) ? requested : "";
+  const visible = groups.get(selection) ?? links;
+  const previous = visible[0]?.previous ? edges[visible[0].index] : undefined;
   const hasLesson = visible.some((link) => link.lesson && !link.previous);
   return (
     <>
-      {children(visible, page)}
+      {children(visible, selection)}
       <div className="network-actions flex flex-wrap items-center justify-center gap-x-3 text-caption">
         {previous && (
           <div className="hidden basis-full text-center text-sm text-secondary-foreground mobile:block">
@@ -67,31 +82,26 @@ export function Connections({
             {requiredItem(catalog, previous.to).title}
           </div>
         )}
-        {pages > 1 && (
-          <div className="flex items-center rounded-xl border border-border bg-card">
-            <Button
-              variant="icon"
-              aria-label="Previous connections"
-              onClick={() => setPage((page + pages - 1) % pages)}
+        {dense && (
+          <label className="relative flex items-center text-secondary-foreground">
+            <Filter
+              aria-hidden="true"
+              className="pointer-events-none absolute left-2.5 size-4"
+            />
+            <select
+              className="h-10 max-w-44 rounded-lg border border-input bg-card pr-1 pl-8 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring mobile:max-w-36"
+              aria-label="Filter map connections"
+              value={selection}
+              onChange={(event) => select(event.target.value)}
             >
-              <ChevronLeft />
-            </Button>
-            <output
-              aria-live="polite"
-              aria-atomic="true"
-              className="text-center font-semibold tabular-nums"
-            >
-              <span className="mobile:sr-only">Page </span>
-              {page + 1} of {pages}
-            </output>
-            <Button
-              variant="icon"
-              aria-label="Next connections"
-              onClick={() => setPage((page + 1) % pages)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
+              <option value="">All ({links.length})</option>
+              {[...groups].map(([name, group]) => (
+                <option key={name} value={name}>
+                  {name} ({group.length})
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <Button
           variant="link"
@@ -103,7 +113,7 @@ export function Connections({
           }}
         >
           <List data-icon="inline-start" />
-          {pages > 1 ? (
+          {dense ? (
             <span>
               List all {links.length}
               <span className="mobile:sr-only"> connections</span>
@@ -121,7 +131,7 @@ export function Connections({
             onClick={toggle}
           >
             <BookOpen className="hidden size-4 mobile:block" />
-            <span className={pages > 1 ? "mobile:sr-only" : undefined}>
+            <span className={dense ? "mobile:sr-only" : undefined}>
               Lesson links
             </span>
           </Button>
@@ -132,8 +142,8 @@ export function Connections({
             close={() => setOpen(false)}
           >
             <p>
-              Choose a connection to explore the other topic. Select the arrow
-              label on the map for evidence.
+              Choose a connection to explore the other topic. Select an arrow on
+              the map for evidence.
             </p>
             <Input
               type="search"

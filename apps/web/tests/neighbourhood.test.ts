@@ -5,7 +5,7 @@ import { entries } from "@repo/knowledge-base";
 import { edges } from "@repo/knowledge-base/network";
 
 import { layout } from "../app/graph-layout.server.ts";
-import { maxNeighbours, neighbourhood } from "../app/neighbourhood.ts";
+import { labelledLimit, neighbourhood } from "../app/neighbourhood.ts";
 import { wrap } from "../app/topic-label.ts";
 
 await test("every hop keeps the published relationship visible in either direction", () => {
@@ -32,7 +32,7 @@ await test("every hop keeps the published relationship visible in either directi
 
 await test("lesson links follow the incoming edge without inventing adjacency", () => {
   const links = neighbourhood("bcell", "scid", ["plasma", "memory-b", "c3b"]);
-  assert.ok(links.length > maxNeighbours);
+  assert.ok(links.length > labelledLimit);
   assert.deepEqual(
     links.slice(0, 3).map((link) => link.id),
     ["scid", "plasma", "memory-b"],
