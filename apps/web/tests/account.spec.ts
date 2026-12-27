@@ -433,85 +433,6 @@ test("signing out clears both tabs even if the account service fails", async ({
   }
 });
 
-test("open dialogs cannot save after sign-out or an account switch", async ({
-  page,
-  context,
-}) => {
-  await page.goto("/");
-  await createAccount(page, "Riley");
-  await savePlace(page);
-  // Exercise server-side races even when the session notification was missed.
-  await context.addInitScript(() => {
-    Reflect.deleteProperty(window, "BroadcastChannel");
-  });
-  const second = await context.newPage();
-  await second.goto("/?step=4&view=anatomy");
-  await second.getByRole("button", { name: "Account", exact: true }).click();
-  const account = second.getByRole("dialog", { name: "Your account" });
-  await expect(account).toBeVisible();
-  const third = await context.newPage();
-  await third.goto("/?step=3");
-  await third.getByRole("button", { name: "Account", exact: true }).click();
-  const stale = third.getByRole("dialog", { name: "Your account" });
-  await expect(stale.getByText("Riley")).toBeVisible();
-  const fourth = await context.newPage();
-  await fourth.goto("/?step=5");
-  await fourth.getByRole("button", { name: "Account", exact: true }).click();
-  const resume = fourth.getByRole("button", { name: "Resume saved view" });
-  await expect(resume).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-
-  const saving = second.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      new URL(response.url()).pathname === endpoint,
-  );
-  await account.getByRole("button", { name: "Save my place" }).click();
-  expect((await saving).status()).toBe(401);
-  const login = second.getByRole("dialog", { name: "Sign in" });
-  await expect(login.getByRole("alert")).toContainText("session changed");
-  await login.getByRole("button", { name: "Close" }).click();
-  await expect(login).toBeHidden();
-  await expect(
-    second.getByRole("button", { name: "Sign in", exact: true }),
-  ).toBeVisible();
-  await expect(second).toHaveURL("/?step=4&view=anatomy");
-
-  const replacement = await createAccount(page, "Jordan");
-  await savePlace(page);
-  const switched = third.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      new URL(response.url()).pathname === endpoint,
-  );
-  await stale.getByRole("button", { name: "Save my place" }).click();
-  expect((await switched).status()).toBe(412);
-  await expect(stale.getByRole("alert")).toContainText("session changed");
-  await expect(stale.getByText("Jordan")).toBeVisible();
-  await expect(readAccount(page)).resolves.toMatchObject({
-    user: { email: replacement.email },
-    place: "",
-  });
-  await expect(third).toHaveURL("/?step=3");
-
-  await resume.click();
-  await expect(fourth.getByRole("alert")).toContainText("session changed");
-  await expect(fourth.getByText("Jordan")).toBeVisible();
-  await expect(fourth).toHaveURL("/?step=5");
-
-  // If the browser restores a frozen page, recheck even without a message.
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await third.evaluate(() => {
-    window.dispatchEvent(
-      new PageTransitionEvent("pageshow", { persisted: true }),
-    );
-  });
-  await expect(third.getByRole("dialog", { name: "Sign in" })).toBeVisible();
-  await expect(stale.getByText("Jordan")).toHaveCount(0);
-});
-
 test("an unavailable account service leaves the atlas usable", async ({
   page,
 }) => {
@@ -847,4 +768,83 @@ test("an explicit step survives a slow opt-in read for the same account", async 
   await expect(page).toHaveURL("/?journey=complement&step=4");
   release();
   await expect.poll(() => steps).toEqual([4]);
+});
+
+test("open dialogs cannot save after sign-out or an account switch", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await createAccount(page, "Riley");
+  await savePlace(page);
+  // Exercise server-side races even when the session notification was missed.
+  await context.addInitScript(() => {
+    Reflect.deleteProperty(window, "BroadcastChannel");
+  });
+  const second = await context.newPage();
+  await second.goto("/?step=4&view=anatomy");
+  await second.getByRole("button", { name: "Account", exact: true }).click();
+  const account = second.getByRole("dialog", { name: "Your account" });
+  await expect(account).toBeVisible();
+  const third = await context.newPage();
+  await third.goto("/?step=3");
+  await third.getByRole("button", { name: "Account", exact: true }).click();
+  const stale = third.getByRole("dialog", { name: "Your account" });
+  await expect(stale.getByText("Riley")).toBeVisible();
+  const fourth = await context.newPage();
+  await fourth.goto("/?step=5");
+  await fourth.getByRole("button", { name: "Account", exact: true }).click();
+  const resume = fourth.getByRole("button", { name: "Resume saved view" });
+  await expect(resume).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  const saving = second.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === endpoint,
+  );
+  await account.getByRole("button", { name: "Save my place" }).click();
+  expect((await saving).status()).toBe(401);
+  const login = second.getByRole("dialog", { name: "Sign in" });
+  await expect(login.getByRole("alert")).toContainText("session changed");
+  await login.getByRole("button", { name: "Close" }).click();
+  await expect(login).toBeHidden();
+  await expect(
+    second.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await expect(second).toHaveURL("/?step=4&view=anatomy");
+
+  const replacement = await createAccount(page, "Jordan");
+  await savePlace(page);
+  const switched = third.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === endpoint,
+  );
+  await stale.getByRole("button", { name: "Save my place" }).click();
+  expect((await switched).status()).toBe(412);
+  await expect(stale.getByRole("alert")).toContainText("session changed");
+  await expect(stale.getByText("Jordan")).toBeVisible();
+  await expect(readAccount(page)).resolves.toMatchObject({
+    user: { email: replacement.email },
+    place: "",
+  });
+  await expect(third).toHaveURL("/?step=3");
+
+  await resume.click();
+  await expect(fourth.getByRole("alert")).toContainText("session changed");
+  await expect(fourth.getByText("Jordan")).toBeVisible();
+  await expect(fourth).toHaveURL("/?step=5");
+
+  // If the browser restores a frozen page, recheck even without a message.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await third.evaluate(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+  });
+  await expect(third.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(stale.getByText("Jordan")).toHaveCount(0);
 });

@@ -22,7 +22,7 @@ COPY packages/visualisations/package.json packages/visualisations/
 COPY packages/typescript-config/package.json packages/typescript-config/
 
 # Reuse downloaded packages while allowing deploy to verify registry metadata.
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter web...
 
 FROM dependencies AS build
 COPY packages/ packages/

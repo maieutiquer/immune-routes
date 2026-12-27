@@ -7,6 +7,25 @@ import { localDatabase } from "./local-db.mjs";
 import { testResponses } from "./test-response.mjs";
 import { freePort, worktreeId } from "./worktree.mjs";
 
+const rawArgs = process.argv.slice(2);
+const separator = rawArgs.indexOf("--");
+const scriptArgs = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
+const playwrightArgs = separator === -1 ? [] : rawArgs.slice(separator + 1);
+let browser = false;
+let suite = "all";
+for (const arg of scriptArgs) {
+  if (arg === "--browser") browser = true;
+  else if (
+    arg === "--suite=all" ||
+    arg === "--suite=smoke" ||
+    arg === "--suite=browser"
+  )
+    suite = arg.slice("--suite=".length);
+  else assert.fail("Unknown option: " + arg);
+}
+if (suite === "browser")
+  assert.ok(browser, "--suite=browser requires --browser");
+
 const image =
   process.env.IMAGE || "immune-routes:" + (worktreeId() || "local") + "-amd64";
 const platform = "linux/amd64";
@@ -45,14 +64,15 @@ try {
         env: { ...process.env, ...config },
       },
     );
-  // The two different shutdown signals can arrive while a request drains.
-  // Exercise the real image entry point with a counted pool shutdown.
-  start(
-    { APP_ENV: "local" },
-    image,
-    "--input-type=module",
-    "--eval",
-    `import assert from "node:assert/strict";
+  if (suite !== "browser") {
+    // The two different shutdown signals can arrive while a request drains.
+    // Exercise the real image entry point with a counted pool shutdown.
+    start(
+      { APP_ENV: "local" },
+      image,
+      "--input-type=module",
+      "--eval",
+      `import assert from "node:assert/strict";
      import { entry } from "./build/server/index.js";
      let closes = 0;
      entry.module.httpRuntime.closeServices = async () => { closes++; };
@@ -62,45 +82,50 @@ try {
        process.emit("SIGINT");
      });
      process.once("beforeExit", () => assert.equal(closes, 1));`,
-  );
-  // Both failure paths must write only the fixed incident and exit promptly.
-  for (const failure of [
-    'setImmediate(() => { throw new Error("private diagnostic") });',
-    'Promise.reject(new Error("private diagnostic"));',
-  ]) {
-    const crash = spawnSync(
-      "docker",
-      [
-        ...args,
-        "-e",
-        "APP_ENV=local",
-        image,
-        "--input-type=module",
-        "--eval",
-        'await import("./server.mjs");' + failure,
-      ],
-      { encoding: "utf8", timeout: 30000 },
     );
-    assert.equal(crash.status, 1);
-    assert.deepEqual(JSON.parse(crash.stderr), {
-      severity: "ERROR",
-      "@type":
-        "type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent",
-      event: "atlas_error",
-      message: "Fatal server error",
-      operation: "http",
-    });
+    // Both failure paths must write only the fixed incident and exit promptly.
+    for (const failure of [
+      'setImmediate(() => { throw new Error("private diagnostic") });',
+      'Promise.reject(new Error("private diagnostic"));',
+    ]) {
+      const crash = spawnSync(
+        "docker",
+        [
+          ...args,
+          "-e",
+          "APP_ENV=local",
+          image,
+          "--input-type=module",
+          "--eval",
+          'await import("./server.mjs");' + failure,
+        ],
+        { encoding: "utf8", timeout: 30000 },
+      );
+      assert.equal(crash.status, 1);
+      assert.deepEqual(JSON.parse(crash.stderr), {
+        severity: "ERROR",
+        "@type":
+          "type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent",
+        event: "atlas_error",
+        message: "Fatal server error",
+        operation: "http",
+      });
+    }
   }
   // Exercise the migration files baked into the release image.
   start(migration, image, "./scripts/migrate.ts", "local");
   // Check both hosted origins with the exact same image. Never pass hosted
   // credentials to tests. Exercise real database and browser flows locally.
-  for (const [environment, host, commentary] of [
-    ["staging", "staging.immuneroutes.org"],
-    ["production", "www.immuneroutes.org"],
-    ["local", "", "false"],
-    ["local", "", "true"],
-  ]) {
+  const environments =
+    suite === "browser"
+      ? [["local", "", "true"]]
+      : [
+          ["staging", "staging.immuneroutes.org"],
+          ["production", "www.immuneroutes.org"],
+          ["local", "", "false"],
+          ["local", "", "true"],
+        ];
+  for (const [environment, host, commentary] of environments) {
     // Docker may still be removing the previous --rm container after stop.
     const name = "immune-routes-test-" + randomUUID();
     start(
@@ -133,17 +158,32 @@ try {
       execFileSync(process.execPath, ["scripts/smoke.mjs", origin, host], {
         stdio: "inherit",
       });
-      await testResponses(origin, host, name, commentary === "true");
-      if (!host && process.argv.includes("--browser")) {
-        execFileSync("pnpm", ["--filter", "web", "run", "test:e2e"], {
-          stdio: "inherit",
-          env: {
-            ...process.env,
-            COMMENTARY_ENABLED: commentary,
-            CONTAINER_PORT: String(port),
-            TEST_DATABASE: "1",
+      if (suite !== "browser")
+        await testResponses(origin, host, name, commentary === "true");
+      const runPlaywright =
+        !host &&
+        browser &&
+        (suite !== "smoke" ||
+          commentary === "false" ||
+          playwrightArgs.length > 0);
+      if (runPlaywright) {
+        const extra =
+          commentary === "true" && playwrightArgs.length > 0
+            ? playwrightArgs
+            : [];
+        execFileSync(
+          "pnpm",
+          ["--filter", "web", "exec", "playwright", "test", ...extra],
+          {
+            stdio: "inherit",
+            env: {
+              ...process.env,
+              COMMENTARY_ENABLED: commentary,
+              CONTAINER_PORT: String(port),
+              TEST_DATABASE: "1",
+            },
           },
-        });
+        );
       }
     } finally {
       run("stop", name);
