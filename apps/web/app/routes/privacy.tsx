@@ -106,10 +106,10 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         <dt>Local storage</dt>
         <dd>
           Your guest commentary preference stays in this browser until changed
-          or cleared. If you turn on saving as a guest, your learning progress
-          stays until you erase it or clear site data. If you opt in to
-          analytics, this browser saves that choice until you turn it off, clear
-          site data or a recognised privacy signal withdraws it.
+          or cleared. If you turn on saving as a guest, this browser stores your
+          learning progress. Erase it in Study guide or clear site data. If you
+          opt in to analytics, this browser saves that choice until you turn it
+          off, clear site data or a recognised privacy signal withdraws it.
         </dd>
       </dl>
       <Card id="storage" className="my-6 p-5">
