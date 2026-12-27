@@ -141,7 +141,7 @@ Run `pnpm run docs` to refresh this section from the workspace manifests, routes
 
 | Command | What it checks |
 | --- | --- |
-| `pnpm run check` | Formatting, spelling, README architecture, lint, imports, types, unit tests and production build |
+| `pnpm run check` | Formatting, spelling, README architecture, Markdown links, migrations, lint, imports, types, unit tests and production build. Runs every step and lists the failures at the end. |
 | `pnpm run check:spelling` | CSpell checks English spelling in the web app, atlas packages, Markdown docs and release notes. Verify unfamiliar terms against the cited source before adding them to [cspell.json](./cspell.json). Keep author names scoped to the knowledge base. |
 | `pnpm run lint` | Type-aware Oxlint rules and Fallow import checks. Use `pnpm run lint:fix` for automatic fixes and Oxfmt formatting. |
 | `pnpm run test:e2e` | A preview on a free loopback port with disposable Postgres and the email integration test. Playwright uses installed Google Chrome Stable at 1280 × 720. |
