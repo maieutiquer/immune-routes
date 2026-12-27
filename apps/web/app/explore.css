@@ -103,7 +103,7 @@ body:has(dialog[open]) .canvas .diagram,
   opacity: 1;
 }
 .mech-target[data-lit] .mech-label,
-.site-key[data-lit] rect,
+.site-key[data-lit] > rect,
 .target[data-lit] rect,
 .ir-callout[data-lit] rect {
   fill: #1b3148;
@@ -111,7 +111,7 @@ body:has(dialog[open]) .canvas .diagram,
   stroke-opacity: 1;
   stroke-width: 3;
 }
-.site-key[data-lit] path,
+
 .target[data-lit] .wire {
   stroke-opacity: 1;
   stroke-width: 3;

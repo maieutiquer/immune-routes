@@ -38,26 +38,66 @@ test("selecting a lymphatic marker updates the topic without replaying or resett
   await expect(page).toHaveURL(original);
 });
 
-test("a region with several topics offers a choice instead of opening the first topic", async ({
+test("blood topics sharing one marker can be selected individually", async ({
   page,
 }) => {
   const original = "/?view=anatomy&topic=cdc2&site=blood";
   await withAccountRefresh(page, () => page.goto(original));
-  const region = page
-    .locator(".ir-sites")
-    .getByRole("button", { name: /^Dendritic cell/ });
-  await region.press("Enter");
-  const chooser = page.getByRole("dialog", { name: "Dendritic cell" });
-  await expect(chooser.locator(".topics button")).toHaveCount(3);
-  await expect(page).toHaveURL(original);
-  await chooser
-    .getByRole("button", { name: /Type 1 conventional dendritic cell/ })
-    .click();
+  const map = page.locator(".ir-sites");
+  const region = map.getByRole("group", {
+    name: "Dendritic cell",
+    exact: true,
+  });
+  await expect(region.getByRole("button")).toHaveCount(3);
+  await expect(
+    map
+      .getByRole("group", { name: "Lymphocyte", exact: true })
+      .getByRole("button"),
+  ).toHaveCount(14);
+  const target = region.getByRole("button", {
+    name: /Type 1 conventional dendritic cell/,
+  });
+  await target.press("Enter");
   await expect(page).toHaveURL(original.replace("cdc2", "cdc1"));
-  await expect(region).toHaveAttribute("aria-current", "true");
-  await expect(page.locator(".step-heading h2")).toHaveText(
+  await expect(target).toHaveAttribute("aria-current", "true");
+  await expect(target).toBeFocused();
+  await expect(page.locator("#reading")).toHaveText(
     "Type 1 conventional dendritic cell",
   );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Skin shows all three mast cell topics with icons and one shared line", async ({
+  page,
+}) => {
+  const original =
+    "/?journey=defences&step=2&view=anatomy&topic=ilc2&site=skin";
+  await withAccountRefresh(page, () => page.goto(original));
+  const group = page
+    .locator(".ir-sites")
+    .getByRole("group", { name: "Mast cell", exact: true });
+  await expect(group.getByRole("button")).toHaveCount(3);
+  await expect(group.locator("[data-glyph]")).toHaveCount(3);
+  await expect(group).toContainText("can bind");
+  await expect(group).toContainText("can mediate");
+  for (const [id, title] of [
+    ["mast-cell", "Mast cell"],
+    ["ige", "IgE"],
+    ["immediate-allergy", "Type I hypersensitivity"],
+  ] as const) {
+    const row = group.getByRole("button", { name: title, exact: true });
+    await row.click();
+    await expect(page).toHaveURL(original.replace("ilc2", id));
+    await expect(row).toHaveAttribute("aria-current", "true");
+    await expect(page.locator("#reading")).toHaveText(title);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await page.goBack();
+  await expect(page.locator("#reading")).toHaveText("IgE");
+  await page.getByRole("button", { name: "Diagram sources" }).click();
+  await expect(
+    page.getByRole("dialog").getByText("C-309", { exact: true }),
+  ).toBeVisible();
 });
 
 test("the lymph node and follicle do not open the border topic", async ({

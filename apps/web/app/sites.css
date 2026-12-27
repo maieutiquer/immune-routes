@@ -2,13 +2,13 @@
   cursor: pointer;
   outline: none;
 }
-.site-key:is(:hover, :focus-visible) rect {
+.site-key:is(:hover, :focus-visible) > rect {
   fill: #28415c;
   stroke: #f7fbff;
   stroke-width: 3;
   stroke-opacity: 1;
 }
-.site-key:is(:hover, :focus-visible) circle {
+.site-key:is(:hover, :focus-visible) > circle {
   stroke: white;
   stroke-width: 2;
 }

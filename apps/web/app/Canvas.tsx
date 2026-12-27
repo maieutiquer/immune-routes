@@ -83,7 +83,6 @@ type CanvasProps = {
   hover: (id: string) => void;
   inspect: (id: string) => void;
   showEdge: (index: number) => void;
-  showRegion: (label: string, ids: string[]) => void;
   switchView: (view: View) => void;
   browse: () => void;
   sources: () => void;
@@ -417,7 +416,6 @@ function Illustration({
   hover,
   inspect,
   showEdge,
-  showRegion,
 }: DrawingProps) {
   switch (visual.kind) {
     case "all":
@@ -438,10 +436,7 @@ function Illustration({
       );
     case "site":
       return (
-        <Sites
-          {...{ catalog, focus, inspect, showRegion }}
-          site={visual.place}
-        />
+        <Sites {...{ catalog, focus, inspect, progress }} site={visual.place} />
       );
     case "mechanism":
       return <Mechanisms {...{ catalog, focus, inspect }} />;
@@ -521,12 +516,7 @@ function drawnTopic(art: Element, visual: Visual, id: string) {
           ".mech-target",
           visual.mechanism.actors.findIndex(([topic]) => topic === id),
         ]
-      : visual.kind === "site"
-        ? [
-            ".site-key",
-            visual.place.points.findIndex(([, , , ids]) => ids.includes(id)),
-          ]
-        : [`:is([data-inspect="${id}"], [data-concept="${id}"])`, 0];
+      : [`:is([data-inspect="${id}"], [data-concept="${id}"])`, 0];
   return art.querySelectorAll(selector)[index];
 }
 

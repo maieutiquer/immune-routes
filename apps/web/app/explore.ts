@@ -1,4 +1,5 @@
 import { mechanismFor } from "@repo/knowledge-base/mechanisms";
+import { edges } from "@repo/knowledge-base/network";
 import { siteFor, sites } from "@repo/knowledge-base/sites";
 
 import type { AtlasState } from "./journey.ts";
@@ -59,6 +60,27 @@ export function visualFor(state: AtlasState, focus: string) {
 }
 
 export type Visual = ReturnType<typeof visualFor>;
+
+// A shared position alone says nothing about a relationship. Only show
+// a phrase when the named topic has a published edge to each other row.
+export function regionLinks(
+  label: string,
+  ids: string[],
+  catalog: Record<string, { title: string }>,
+) {
+  const [first, ...others] = ids;
+  if (
+    !first ||
+    catalog[first]?.title !== label ||
+    !others.length ||
+    others.length > 2
+  )
+    return [];
+  const links = edges.filter(
+    (edge) => edge.from === first && others.includes(edge.to),
+  );
+  return links.length === others.length ? links : [];
+}
 
 export function diagramClaims(visual: Visual) {
   switch (visual.kind) {

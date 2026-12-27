@@ -4,6 +4,12 @@ import type { sites } from "@repo/knowledge-base/sites";
 import { useId } from "react";
 
 import { requiredItem } from "./catalog";
+import { regionLinks } from "./explore";
+import { discovery } from "./learning";
+import type { Progress } from "./progress";
+import { shortTitle, wrap } from "./topic-label";
+import { NetworkGlyph } from "./TopicGlyph";
+import { VisitMark } from "./VisitMark";
 
 const sea = "#52e5cf";
 const violet = "#bb9dff";
@@ -1094,17 +1100,219 @@ type Props = {
   site: (typeof sites)[number];
   catalog: Record<string, Entry>;
   inspect: (id: string) => void;
-  showRegion: (label: string, ids: string[]) => void;
+  progress: Progress | null;
 };
 
-function wrapLabel(label: string) {
-  const split = label.indexOf(" ");
-  return label.length > 12 && split > 0
-    ? [label.slice(0, split), label.slice(split + 1)]
-    : [label];
+// Keep each column in anatomical order. Allocate height by topic count so
+// the two longest lists (blood and lymph node) still fit without scrolling.
+function regions(
+  site: Props["site"],
+  left: boolean,
+  catalog: Props["catalog"],
+) {
+  const points = site.points
+    .filter(([, x]) => x < 420 === left)
+    .sort((a, b) => a[2] - b[2]);
+  const gap = 14;
+  const rows = points.reduce((n, [, , , ids]) => n + ids.length, 0);
+  const needsHeading = ([label, , , ids]: Props["site"]["points"][number]) =>
+    ids.length > 1 && requiredItem(catalog, ids[0]!).title !== label;
+  const headers = points.filter(needsHeading).length;
+  const fixed = headers * 27 + (points.length - 1) * gap;
+  const height = Math.min(64, (446 - fixed) / rows);
+  let top = 260 - (fixed + rows * height) / 2;
+  return points.map((point) => {
+    const [label, x, y, ids] = point;
+    const header = needsHeading(point) ? 27 : 0;
+    const total = header + height * ids.length;
+    const region = { label, x, y, ids, header, top, total, height, left };
+    top += total + gap;
+    return region;
+  });
 }
 
-export function Sites({ focus, site, catalog, inspect, showRegion }: Props) {
+function Region({
+  region,
+  focus,
+  catalog,
+  inspect,
+  progress,
+}: Omit<Props, "site"> & { region: ReturnType<typeof regions>[number] }) {
+  const { label, x, y, ids, header, top, total, height, left } = region;
+  const selected = ids.includes(focus);
+  const group = ids.length > 1;
+  const links = regionLinks(label, ids, catalog);
+  const prefix = useId();
+  const colour = selected ? sea : "#b9cddd";
+  const bx = left ? 14 : 626;
+  const by = top + total / 2;
+  const path = `M${left ? bx + 200 : bx} ${by}H${left ? 225 : 615}L${x} ${y}`;
+  return (
+    <g role="group" aria-label={label}>
+      <g pointerEvents="none" aria-hidden="true">
+        <path
+          d={path}
+          stroke="#061021"
+          opacity=".8"
+          strokeWidth="5"
+          fill="none"
+        />
+        <path
+          d={path}
+          stroke={colour}
+          strokeOpacity={selected ? 1 : 0.8}
+          strokeWidth={selected ? 2.75 : 1.75}
+          fill="none"
+        />
+        {group && (
+          <>
+            <rect
+              x={bx}
+              y={top}
+              width="200"
+              height={total}
+              rx="13"
+              fill="#101d30"
+              stroke={colour}
+              strokeOpacity={selected ? 0.9 : 0.5}
+            />
+            {header > 0 && (
+              <text
+                x={bx + 100}
+                y={top + 19}
+                textAnchor="middle"
+                fill={colour}
+                fontSize="16"
+                fontWeight="650"
+              >
+                {label}
+              </text>
+            )}
+          </>
+        )}
+      </g>
+      {ids.map((id, i) => {
+        const entry = requiredItem(catalog, id);
+        const title = shortTitle(id, entry.title);
+        const name = group ? title : label;
+        const link = links.find((edge) => edge.to === id);
+        const active = focus === id;
+        const open = () => inspect(id);
+        const cy = top + header + (i + 0.5) * height;
+        const lines = height >= 42 ? wrap(name, 17) : [name];
+        const size = Math.min(
+          link ? 15 : height >= 50 ? 18 : height >= 38 ? 16 : 14,
+          158 / (Math.max(...lines.map((line) => line.length)) * 0.57),
+        );
+        const icon = Math.min(30, height - 5);
+        const status = discovery(id, progress);
+        return (
+          <g
+            key={id}
+            role="button"
+            className="site-key"
+            data-inspect={id}
+            aria-current={active || undefined}
+            aria-label={
+              name === entry.title ? name : name + " · " + entry.title
+            }
+            aria-describedby={status || link ? prefix + id : undefined}
+            tabIndex={0}
+            onClick={open}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                open();
+              }
+            }}
+          >
+            {(status || link) && (
+              <desc id={prefix + id}>
+                {[link && label + " " + link.label + " " + entry.title, status]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </desc>
+            )}
+            {i === 0 && (
+              <circle
+                cx={x}
+                cy={y}
+                r={selected ? 6 : 5}
+                fill={colour}
+                stroke="#0a1121"
+                strokeWidth={2}
+                pointerEvents={header ? "none" : "auto"}
+              />
+            )}
+            {!header && i === 0 && (
+              <circle cx={x} cy={y} r={25} fill="transparent" />
+            )}
+            <rect
+              x={bx + (group ? 3 : 0)}
+              y={cy - height / 2 + 1}
+              width={group ? 194 : 200}
+              height={height - 2}
+              rx={group ? 9 : 13}
+              fill={active ? "#133b42" : "#101d30"}
+              stroke={active ? sea : "#b9cddd"}
+              strokeOpacity={active ? 1 : group ? 0.12 : 0.5}
+              strokeWidth={active ? 2 : 1.5}
+            />
+            <g
+              data-glyph={id}
+              transform={`translate(${bx + 22} ${cy}) scale(${icon / 108})`}
+              aria-hidden="true"
+            >
+              <NetworkGlyph id={id} kind={entry.kind} small />
+            </g>
+            <VisitMark
+              status={status}
+              x={bx + 22 - icon * 0.33}
+              y={cy - icon * 0.33}
+              size={icon * 0.49}
+            />
+            {link && (
+              <text
+                aria-hidden="true"
+                x={bx + 42}
+                y={cy - (lines.length === 1 ? 4 : 12)}
+                fill={sea}
+                fontWeight="550"
+                fontSize="13"
+              >
+                {link.label}
+              </text>
+            )}
+            <text
+              x={bx + 42}
+              fontSize={size}
+              fontWeight="600"
+              fill={active ? "#93fff1" : "#eff6ff"}
+            >
+              {lines.map((line, n) => (
+                <tspan
+                  key={n}
+                  x={bx + 42}
+                  y={
+                    cy +
+                    (link ? 8 : 0) +
+                    size * 0.35 +
+                    (n - (lines.length - 1) / 2) * (size + 1)
+                  }
+                >
+                  {n ? " " : ""}
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export function Sites({ focus, site, catalog, inspect, progress }: Props) {
   const prefix = useId();
   const fill = (id: string) => "url(#" + prefix + id + ")";
   const index = site.points.findIndex(([, , , ids]) => ids.includes(focus));
@@ -1114,7 +1322,7 @@ export function Sites({ focus, site, catalog, inspect, showRegion }: Props) {
   return (
     <svg
       className="ir-sites"
-      viewBox="0 0 840 560"
+      viewBox="-50 0 940 560"
       width="100%"
       height="100%"
       role="group"
@@ -1143,119 +1351,14 @@ export function Sites({ focus, site, catalog, inspect, showRegion }: Props) {
         </text>
         <Illustration id={site.id} fill={fill} />
       </g>
-      {site.points.map(([label, x, y, ids], i) => {
-        const id = ids[0]!;
-        const group = ids.length > 1;
-        const open = () => (group ? showRegion(label, ids) : inspect(id));
-        const lines = wrapLabel(label);
-        // Keep leader lines in vertical order on each side of the cutaway.
-        const left = x < 420;
-        const side = site.points.filter((point) => point[1] < 420 === left);
-        const row = side.filter((point) => point[2] < y).length;
-        const bx = left ? 126 : 714;
-        const by =
-          258 + (row - (side.length - 1) / 2) * (side.length > 2 ? 116 : 200);
-        const selected = i === index;
-        const colour = selected ? sea : "#b9cddd";
-        const title = requiredItem(catalog, id).title;
-        return (
-          <g
-            key={label}
-            role="button"
-            className="site-key"
-            aria-current={selected || undefined}
-            aria-label={
-              group
-                ? label + " " + ids.length + " topics"
-                : label === title
-                  ? title
-                  : label + " · Explore " + title
-            }
-            aria-haspopup={group ? "dialog" : undefined}
-            tabIndex={0}
-            data-inspect={group ? undefined : id}
-            onClick={open}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                open();
-              }
-            }}
-          >
-            <path
-              d={`M${bx + (left ? 81 : -81)} ${by}H${left ? 221 : 619}L${x} ${y}`}
-              stroke="#061021"
-              opacity=".8"
-              strokeWidth="5"
-              fill="none"
-              pointerEvents="none"
-            />
-            <path
-              d={`M${bx + (left ? 81 : -81)} ${by}H${left ? 221 : 619}L${x} ${y}`}
-              stroke={colour}
-              strokeOpacity={selected ? 1 : 0.8}
-              strokeWidth={selected ? 2.75 : 1.75}
-              fill="none"
-              pointerEvents="none"
-            />
-            <circle cx={x} cy={y} r={25} fill="transparent" />
-            <circle
-              cx={x}
-              cy={y}
-              r={selected ? 6 : 5}
-              fill={colour}
-              stroke="#0a1121"
-              strokeWidth={2}
-            />
-            <rect
-              x={bx - 81}
-              y={by - 33}
-              width="162"
-              height="66"
-              rx="15"
-              fill={selected ? "#133b42" : "#101d30"}
-              stroke={colour}
-              strokeWidth={selected ? 2 : 1.5}
-              strokeOpacity={selected ? 0.9 : 0.5}
-            />
-            {lines.map((line, j) => (
-              <text
-                key={line}
-                textAnchor="middle"
-                x={bx}
-                y={by + 7 + j * 24 - (lines.length - 1) * 12}
-                fontWeight="600"
-                fontSize={line.length > 11 ? 19 : 21}
-                fill={selected ? "#93fff1" : "#eff6ff"}
-              >
-                {j > 0 ? " " : ""}
-                {line}
-              </text>
-            ))}
-            {group && (
-              <g aria-hidden="true" fill={colour}>
-                <circle
-                  cx={bx + 60}
-                  cy={by - 31}
-                  r="13"
-                  fill="#152938"
-                  stroke={colour}
-                />
-                <text
-                  x={bx + 60}
-                  y={by - 26}
-                  fontSize="14"
-                  fontWeight="650"
-                  textAnchor="middle"
-                >
-                  {" "}
-                  {ids.length}
-                </text>
-              </g>
-            )}
-          </g>
-        );
-      })}
+      {[...regions(site, true, catalog), ...regions(site, false, catalog)].map(
+        (region) => (
+          <Region
+            key={region.label}
+            {...{ region, focus, catalog, inspect, progress }}
+          />
+        ),
+      )}
       <g
         data-focus={focus}
         transform={`translate(${active[1]} ${active[2]})`}
