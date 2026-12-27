@@ -156,9 +156,10 @@ export function applyProgress(
     let place = topic;
     if (journey === "linked") {
       // An open page can still count the steps of an earlier lesson. Save the
-      // quiz only if the page names it. Otherwise keep the number on its own.
-      if (opensQuiz(change)) place = "quiz";
-      else if (places[step - 1] !== "quiz") place = places[step - 1];
+      // quiz only if the page names it, never because of the number.
+      const last = places.length - 1;
+      place =
+        finish || opensQuiz(change) ? "quiz" : places[Math.min(step, last) - 1];
     }
     const finished = previous?.finished || finish === true;
     if (
