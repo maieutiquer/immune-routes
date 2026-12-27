@@ -1,8 +1,13 @@
 import { posix } from "node:path";
 
+const codeSpan = /(?<!`)(`+)(?!`)(?:.|\n(?!\s*\n))*?(?<!`)\1(?!`)/;
+
+/** Blank text but keep line numbers. @param {string} source */
+const blank = (source) => source.replace(/[^\n]/g, " ");
+
 /**
- * Match GitHub's heading IDs, including suffixes for repeated headings.
- * @param {string} source Markdown without fenced code
+ * Match GitHub's IDs for "#" headings, including suffixes for repeated ones.
+ * @param {string} source Markdown without fenced code or comments
  */
 function anchors(source) {
   /** @type {Map<string, number>} */
@@ -13,7 +18,11 @@ function anchors(source) {
     const base = heading
       .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/(?<!\w)(_+)(\S|\S.*?\S)\1(?!\w)/g, "$2")
+      // Emphasis loses its underscores. Code keeps them.
+      .replace(
+        /(`+)(.*?)\1|(?<!\w)(_+)(\S|\S.*?\S)\3(?!\w)/g,
+        (_match, _ticks, code, _marks, emphasis) => code ?? emphasis,
+      )
       .toLowerCase()
       .replace(/[^\p{L}\p{M}\p{Nd}\p{Pc}\- ]/gu, "")
       .replaceAll(" ", "-");
@@ -36,44 +45,60 @@ export function brokenLinks(files, read) {
   const paths = new Set(files);
   for (const file of files)
     for (let dir = posix.dirname(file); ; dir = posix.dirname(dir)) {
-      paths.add(dir);
+      paths.add(dir).add(`${dir}/`);
       if (dir === ".") break;
     }
   const documents = new Map(
     files
       .filter((file) => file.endsWith(".md"))
       .map((file) => {
-        const source = read(file).replace(
-          /^([ \t]*)(`{3,}|~{3,})[^`\n]*\n(?:[^]*?\n)??[ \t]*\2[`~]*[ \t]*$/gm,
-          (block) => block.replace(/[^\n]/g, ""),
-        );
+        const source = read(file)
+          .replaceAll("\r\n", "\n")
+          .replace(
+            /^([ \t]*)(`{3,}|~{3,})[^`\n]*\n(?:[^]*?\n)??[ \t]*\2[`~]*[ \t]*$/gm,
+            blank,
+          )
+          .replace(
+            new RegExp(`${codeSpan.source}|<!--[^]*?-->`, "g"),
+            (match) => (match.startsWith("<") ? blank(match) : match),
+          );
         return [file, { source, ids: anchors(source) }];
       }),
   );
 
+  /** @param {string} file @param {string} link */
+  const resolves = (file, link) => {
+    const [, target = "", query, fragment = ""] =
+      /^([^?#]*)(\?[^#]*)?(?:#(.*))?$/.exec(link) ?? [];
+    let path, hash;
+    try {
+      path = decodeURIComponent(target);
+      hash = decodeURIComponent(fragment);
+    } catch {
+      return false;
+    }
+    // GitHub reads a leading slash as the repository root.
+    const resolved = !path
+      ? file
+      : path.startsWith("/")
+        ? posix.join(".", path)
+        : posix.join(posix.dirname(file), path);
+    if (!paths.has(resolved)) return false;
+    if (!hash) return true;
+    // The ?plain=1 view has line numbers instead of headings.
+    const ids = query ? undefined : documents.get(resolved)?.ids;
+    return ids ? ids.has(hash) : /^L\d+(?:-L\d+)?$/.test(hash);
+  };
+
   const broken = [];
   for (const [file, { source }] of documents) {
-    const prose = source.replace(
-      /(?<!`)(`+)(?!`)(?:.|\n(?!\s*\n))*?(?<!`)\1(?!`)/g,
-      (code) => code.replace(/[^\n]/g, " "),
-    );
+    const prose = source.replace(new RegExp(codeSpan, "g"), blank);
     for (const match of prose.matchAll(
-      /(?:\]\(\s*|^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*)(?:<([^>\n]*)>|((?:[^\s()]|\([^\s()]*\))+))/gm,
+      /(?:\]\(\s*|^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?=(?:<[^>\n]*>|\S+)[ \t]*(?:["'(].*)?$))(?:<([^>\n]*)>|((?:[^\s()]|\([^\s()]*\))+))/gm,
     )) {
       const link = match[1] ?? match[2] ?? "";
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(link)) continue;
-      const [target = "", hash] = decodeURI(link).split("#", 2);
-      const path = target.split("?", 1)[0] ?? "";
-      const resolved = !path
-        ? file
-        : path.startsWith("/")
-          ? posix.join(".", path)
-          : posix.join(posix.dirname(file), path);
-      const ids = documents.get(resolved)?.ids;
-      if (
-        !paths.has(resolved.replace(/(?<=.)\/$/, "")) ||
-        (hash && !(ids ? ids.has(hash) : /^L\d+(?:-L\d+)?$/.test(hash)))
-      ) {
+      if (!resolves(file, link)) {
         const line = prose.slice(0, match.index).split("\n").length;
         broken.push(`${file}:${line} ${link}`);
       }

@@ -46,6 +46,7 @@ export async function check(steps) {
     try {
       const [code, signal] = await once(child, "exit");
       if (code !== 0) failure = signal ?? `exit ${code}`;
+      if (signal === "SIGINT") stopped = signal;
     } catch (error) {
       failure = String(error);
     }
