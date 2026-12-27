@@ -331,7 +331,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     pendingFocus.current = null;
     document.getElementById(target.id)?.focus();
   }, [params, panel, sheet, expanded]);
-  const { visit, setting } = useUsage(
+  const { visit, setting, reportFailure } = useUsage(
     loaderData.features.analytics,
     panel === "account",
     last &&
@@ -906,6 +906,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           state={answerTopic ? { ...state, view: "mechanism" } : state}
           expanded={expanded}
           toggle={() => setExpanded(!expanded)}
+          reportFailure={reportFailure}
           sources={() => setSheet("sources")}
           browse={() =>
             answerTopic

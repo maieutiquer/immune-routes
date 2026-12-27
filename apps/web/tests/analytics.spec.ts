@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+import { consentKey } from "../app/analytics";
 import { withAccountRefresh } from "./account-refresh";
+import { breakDrawings } from "./break-drawings";
 
 test.use({ trace: "off", serviceWorkers: "block" });
 test.skip(
@@ -137,4 +139,61 @@ test("cookie settings share the Help preference without tracking notice views", 
   await atlas.getByRole("button", { name: "Next step" }).click();
   await atlas.close();
   expect(events).toEqual(["atlas_opened"]);
+});
+
+test("a failed drawing and the error page share one event, only with consent", async ({
+  page,
+}) => {
+  const events: string[] = [];
+  await page.context().route("https://us.i.posthog.com/**", async (route) => {
+    events.push(route.request().postDataJSON().event);
+    await route.abort();
+  });
+  const next = page.getByRole("button", { name: "Next step" });
+  const alert = page
+    .getByRole("region", { name: "Interactive atlas" })
+    .getByRole("alert");
+  await withAccountRefresh(page, () => page.goto("/"));
+  await breakDrawings(page);
+  await next.click();
+  await expect(alert).toBeVisible();
+  await page.getByRole("button", { name: "Help and about" }).click();
+  await page.getByRole("switch", { name: "Share usage data" }).click();
+  // Opting in does not report what happened before.
+  await expect.poll(() => events).toEqual(["atlas_opened"]);
+  await page.keyboard.press("Escape");
+  await next.click();
+  await expect(alert).toBeVisible();
+  await expect
+    .poll(() => events)
+    .toEqual(["atlas_opened", "journey_started", "browser_error"]);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(alert).toContainText("still won’t open");
+
+  // Fail the first drawing of a visit, then the canvas around it.
+  await page.addInitScript(() => {
+    for (const name of ["ResizeObserver", "IntersectionObserver"] as const)
+      Object.defineProperty(window, name, {
+        value: class {
+          constructor() {
+            throw new Error("private");
+          }
+        },
+      });
+  });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Couldn’t load the atlas" }),
+  ).toBeVisible();
+  await expect
+    .poll(() => events.filter((event) => event === "browser_error"))
+    .toHaveLength(2);
+
+  await page.evaluate((key) => localStorage.removeItem(key), consentKey);
+  const sent = events.length;
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Couldn’t load the atlas" }),
+  ).toBeVisible();
+  expect(events).toHaveLength(sent);
 });

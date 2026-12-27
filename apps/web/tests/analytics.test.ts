@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { consentKey, createVisit } from "../app/analytics.ts";
+import { consentKey, createVisit, currentVisit } from "../app/analytics.ts";
 
 await test("each dispatch rechecks consent, browser privacy signals and storage access", (t) => {
   const prefs = { doNotTrack: "0", globalPrivacyControl: false };
@@ -61,4 +61,21 @@ await test("each dispatch rechecks consent, browser privacy signals and storage 
   assert.equal(init?.credentials, "omit");
   assert.equal(init?.referrerPolicy, "no-referrer");
   assert.equal(init?.redirect, "error");
+
+  // Every caller shares a visit until the reader withdraws consent.
+  const config = {
+    token: "phc_" + "b".repeat(40),
+    environment: "staging",
+  } as const;
+  assert.equal(currentVisit(config), null);
+  saved = "true";
+  assert.equal(currentVisit(null), null);
+  const visit = currentVisit(config);
+  visit?.("browser_error");
+  currentVisit(config)?.("browser_error");
+  assert.equal(send.mock.callCount(), 2);
+  saved = null;
+  assert.equal(currentVisit(config), null);
+  saved = "true";
+  assert.notEqual(currentVisit(config), visit);
 });

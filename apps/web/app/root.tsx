@@ -1,6 +1,7 @@
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import manropeFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import { ArtworkProvider } from "@repo/visualisations/Artwork";
+import { useEffect } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -8,10 +9,15 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
 } from "react-router";
 
+import { Button } from "@/components/ui/button";
+
 import type { Route } from "./+types/root";
+import { currentVisit } from "./analytics";
 import { PlaybackSettings } from "./Playback";
+import type { loader as atlasLoader } from "./routes/home";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 
@@ -72,16 +78,37 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const missing = isRouteErrorResponse(error) && error.status === 404;
+  const response = isRouteErrorResponse(error);
+  const missing = response && error.status === 404;
+  // Only the atlas offers usage sharing. Other pages have no settings here.
+  const analytics =
+    useRouteLoaderData<typeof atlasLoader>("routes/home")?.features.analytics ??
+    null;
+  useEffect(() => {
+    if (!response) currentVisit(analytics)?.("browser_error");
+  }, [response, analytics]);
   return (
     <main className="error-view">
-      <h1>{missing ? "View not found" : "Couldn’t load the atlas"}</h1>
-      <p>
-        {missing
-          ? "Check the link or start from the first view."
-          : "Try reloading the page."}
-      </p>
-      <a href="/">Open Immune Routes</a>
+      <div role={missing ? undefined : "alert"}>
+        <h1>{missing ? "View not found" : "Couldn’t load the atlas"}</h1>
+        <p>
+          {missing
+            ? "Check the link or start from the first view."
+            : "Try reloading the page."}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {!missing && (
+          <Button
+            variant="outline"
+            className="w-auto px-5"
+            onClick={() => window.location.reload()}
+          >
+            Reload
+          </Button>
+        )}
+        <a href="/">Open Immune Routes</a>
+      </div>
     </main>
   );
 }
