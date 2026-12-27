@@ -196,7 +196,7 @@ export function Connections({
                       {edge.to === id ? topic : title}
                       {progress && (
                         <small>
-                          {neighbour.title} · {discovery(id, progress)}
+                          {`${neighbour.title} · ${discovery(id, progress)}`}
                         </small>
                       )}
                     </span>

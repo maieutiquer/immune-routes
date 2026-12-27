@@ -1321,8 +1321,7 @@ function Region({
                     (n - (lines.length - 1) / 2) * (size + 1)
                   }
                 >
-                  {n ? " " : ""}
-                  {line}
+                  {(n ? " " : "") + line}
                 </tspan>
               ))}
             </text>
@@ -1354,8 +1353,7 @@ export function Sites({ focus, site, catalog, inspect, progress }: Props) {
         {site.title === name ? name : site.title + " · " + name}
       </title>
       <desc id={prefix + "description"}>
-        {site.description} The ring marks the region relevant to {name}. This is
-        one example setting. Positions and cell counts are schematic.
+        {`${site.description} The ring marks the region relevant to ${name}. This is one example setting. Positions and cell counts are schematic.`}
       </desc>
       <Paint prefix={prefix} />
       <g aria-hidden="true">
@@ -1368,7 +1366,7 @@ export function Sites({ focus, site, catalog, inspect, progress }: Props) {
           fontSize="21"
           fontWeight="550"
         >
-          Example setting · {site.title}
+          {`Example setting · ${site.title}`}
         </text>
         <Illustration id={site.id} fill={fill} />
       </g>

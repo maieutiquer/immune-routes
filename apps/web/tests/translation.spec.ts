@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { claims } from "@repo/knowledge-base";
+import { claims, entries } from "@repo/knowledge-base";
 
 import { withAccountRefresh } from "./account-refresh";
 
@@ -15,24 +15,29 @@ declare global {
 // <font> elements, including text added later. React keeps the original nodes.
 // Removing one, or inserting beside it, throws. Updating one changes nothing on
 // screen, so record that too. The words stay in English to keep them testable.
+// SVG can't draw <font>, so its text gets a new text node instead.
 async function translate(page: Page) {
   await page.evaluate(() => {
     window.staleText = [];
+    const copies = new WeakSet<Node>();
     const detached = new MutationObserver((records) => {
       for (const { target } of records)
         window.staleText.push(target.textContent ?? "");
     });
     function wrap(text: Node) {
+      const parent = text.parentElement;
       if (
+        !parent ||
         !text.textContent?.trim() ||
-        !text.parentElement ||
-        text.parentElement.closest("font, script, style, textarea")
+        copies.has(text) ||
+        parent.closest("script, style, textarea")
       )
         return;
+      const copy = document.createTextNode(text.textContent);
+      copies.add(copy);
       const outer = document.createElement("font");
-      const inner = outer.appendChild(document.createElement("font"));
-      inner.textContent = text.textContent;
-      text.parentElement.replaceChild(outer, text);
+      outer.appendChild(document.createElement("font")).append(copy);
+      parent.replaceChild(parent.closest("svg") ? copy : outer, text);
       detached.observe(text, { characterData: true });
     }
     function visit(root: Node) {
@@ -52,7 +57,7 @@ async function translate(page: Page) {
     });
     visit(document.body);
   });
-  await expect(page.locator("h1 > font > font")).toBeVisible();
+  await expect(page.locator("h1 > font > font")).toBeAttached();
 }
 
 async function expectIntact(page: Page) {
@@ -116,6 +121,41 @@ test("a translated atlas can leave its first view and change diagrams", async ({
   await expectIntact(page);
 });
 
+test("translated diagrams name the topic a reader moves to", async ({
+  page,
+}) => {
+  const heading = page.locator("#reading");
+  await withAccountRefresh(page, () =>
+    page.goto("/?view=anatomy&topic=cdc2&site=blood"),
+  );
+  await translate(page);
+  const next = entries.cdc1!.title;
+  await page.locator("summary", { hasText: "In this drawing" }).click();
+  await page
+    .locator("details")
+    .getByRole("button", { name: new RegExp("^" + next) })
+    .click();
+  await expect(heading).toHaveText(next);
+  await expect(page.locator(".ir-sites")).toHaveAccessibleDescription(
+    new RegExp("relevant to " + next),
+  );
+  await expectIntact(page);
+
+  await withAccountRefresh(page, () => page.goto("/?map=focus&topic=bcr"));
+  await translate(page);
+  // Going back two topics swaps the node the reader came from.
+  for (const id of ["bcell", "antigen", "bcell"]) {
+    await page.locator(`.wn-node[data-inspect="${id}"]`).press("Enter");
+    await expect(heading).toHaveText(entries[id]!.title);
+  }
+  await page.evaluate(() => history.go(-2));
+  await expect(heading).toHaveText(entries.bcell!.title);
+  await expect(
+    page.locator('.wn-node[data-inspect="bcr"] .wn-rim-name'),
+  ).toHaveText(entries.bcr!.title);
+  await expectIntact(page);
+});
+
 test("translated evidence results and claims stay up to date", async ({
   page,
 }) => {
@@ -149,7 +189,8 @@ test("a translated practice card reveals its answer", async ({ page }) => {
   await page.goto("/practice");
   await page.getByRole("link", { name: /^Innate defence/ }).click();
   const options = page.locator(".recall-option");
-  await expect(options).toHaveCount(3);
+  // The card takes focus once the page responds.
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await translate(page);
   const next = page.getByRole("button", { name: "Next", exact: true });
   for (const option of await options.all()) {

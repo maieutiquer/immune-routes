@@ -866,21 +866,22 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       </header>
       <main className={canvasExpanded ? "expanded" : ""} data-quiz={quizzing}>
         {!all && !expanded && (
-          <div className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block">
+          <div
+            key={[study?.id, step, topic].join()}
+            className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block"
+          >
             <div className="mb-0.5 text-caption font-semibold text-primary">
-              {(topic ? "Exploring from " : "") +
-                (study?.title ?? "Linked recognition")}
+              {topic ? "Exploring from " : ""}
+              {study?.title ?? "Linked recognition"}
             </div>
-            <span>
-              {topic
-                ? detail?.title
-                : last
-                  ? "Time to see what stuck."
-                  : (study?.question ??
-                    (step === 1
-                      ? "What do a B cell and a helper T cell each recognise?"
-                      : titles[step - 1]))}
-            </span>
+            {topic
+              ? detail?.title
+              : last
+                ? "Time to see what stuck."
+                : (study?.question ??
+                  (step === 1
+                    ? "What do a B cell and a helper T cell each recognise?"
+                    : titles[step - 1]))}
           </div>
         )}
         <Canvas
