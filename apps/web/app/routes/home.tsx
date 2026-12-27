@@ -45,6 +45,7 @@ import {
   pageMeta,
   publicOrigin,
 } from "../discovery";
+import { DrawingBoundary } from "../DrawingBoundary";
 import { isLinked, visualFor } from "../explore";
 import { features } from "../features.server";
 import { layout } from "../graph-layout.server";
@@ -1178,11 +1179,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   )}
                   {overview && focus && (
                     <div className="study">
-                      <Example
-                        id={focus}
-                        catalog={catalog}
-                        inspecting={!!topic}
-                      />
+                      <DrawingBoundary
+                        place="reading"
+                        scene={focus}
+                        report={reportFailure}
+                      >
+                        <Example
+                          id={focus}
+                          catalog={catalog}
+                          inspecting={!!topic}
+                        />
+                      </DrawingBoundary>
                     </div>
                   )}
                   {!study &&

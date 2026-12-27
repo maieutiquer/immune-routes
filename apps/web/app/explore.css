@@ -58,6 +58,12 @@
 .canvas:has(.expand .book-icon) .playback {
   right: calc(var(--inset) + 78px);
 }
+/* Enlarged text can need more room than a drawing. */
+.canvas .viewport[data-view="error"] {
+  container-type: normal;
+  overflow: auto;
+  place-items: safe center;
+}
 /* These describe or move a drawing that is not there. */
 .canvas:has(> [data-view="error"]) :is(.playback, .map-key) {
   display: none;

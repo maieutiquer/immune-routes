@@ -23,6 +23,7 @@ export function privacySignal() {
   );
 }
 
+// Undefined when the browser blocks storage. Nothing is sent then either.
 function optedIn() {
   try {
     if (privacySignal()) {
@@ -32,7 +33,7 @@ function optedIn() {
     }
     return localStorage.getItem(consentKey) === "true";
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -73,8 +74,10 @@ export type Visit = ReturnType<typeof createVisit>;
 let current: Visit | null = null;
 
 // The atlas, a failed drawing and the error page share one visit, so an event
-// still leaves at most once per opt-in. Withdrawing consent ends it.
+// still leaves at most once per opt-in. Withdrawing consent ends it. Storage
+// that fails for a moment does not.
 export function currentVisit(config: Analytics | null) {
-  if (!config || !optedIn()) return (current = null);
-  return (current ??= createVisit(config));
+  const allowed = optedIn();
+  if (allowed === false) current = null;
+  return config && allowed ? (current ??= createVisit(config)) : null;
 }

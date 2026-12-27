@@ -1,9 +1,10 @@
-import { Component, type ReactNode, type RefObject } from "react";
+import { Component, createRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
 type Props = {
-  root: RefObject<HTMLElement | null>;
+  // Where the drawing sits, by the ID that takes focus after a recovery.
+  place: "atlas" | "reading";
   // Names what is drawn. A failed drawing gets a fresh start when it changes.
   scene: string;
   report: () => void;
@@ -24,6 +25,7 @@ export class DrawingBoundary extends Component<Props, State> {
     scene: undefined,
     retried: undefined,
   };
+  private button = createRef<HTMLButtonElement>();
 
   static getDerivedStateFromError() {
     return { failed: true, scene: undefined };
@@ -45,33 +47,46 @@ export class DrawingBoundary extends Component<Props, State> {
     this.props.report();
   }
 
-  override componentDidUpdate(_last: Props, before: State) {
-    // The button that was pressed is gone.
-    if (
-      before.failed &&
-      !this.state.failed &&
-      this.state.retried &&
-      document.activeElement === document.body
-    )
-      this.props.root.current?.focus({ preventScroll: true });
-  }
+  private retry = () => {
+    this.setState({ failed: false, retried: this.props.scene }, this.settle);
+  };
+
+  // Runs once the drawing is back or has failed again.
+  private settle = () => {
+    this.setState(
+      // A later failure after a recovery is a new one.
+      ({ failed }) => (failed ? null : { retried: undefined }),
+      () => {
+        // React replaced the button that was pressed.
+        if (document.activeElement !== document.body) return;
+        const next =
+          this.button.current ?? document.getElementById(this.props.place);
+        next?.focus({ preventScroll: true });
+      },
+    );
+  };
 
   override render() {
-    const { scene, children } = this.props;
+    const { place, children } = this.props;
     const { failed, retried } = this.state;
     if (!failed) return children;
     return (
-      <div className="viewport" data-view="error">
-        <div className="grid max-w-80 justify-items-center gap-3 px-4 text-center">
+      <div
+        className={place === "atlas" ? "viewport" : "my-4 grid"}
+        data-view="error"
+      >
+        <div className="grid max-w-80 justify-items-center gap-3 justify-self-center px-4 text-center">
           <p role="alert" className="m-0">
             {retried
               ? "The picture still won’t open. You can carry on without it."
               : "We couldn’t show this picture. The rest of the page still works."}
           </p>
           <Button
+            ref={this.button}
+            type="button"
             variant="outline"
             className="w-auto px-5"
-            onClick={() => this.setState({ failed: false, retried: scene })}
+            onClick={this.retry}
           >
             Try again
           </Button>
