@@ -199,11 +199,15 @@ DO $$ BEGIN
   THEN RAISE EXCEPTION 'Replacement fixture mismatch'; END IF;
 END $$;
 INSERT INTO "user" (id,name,email,"emailVerified") VALUES
+  ('b','Both','b@example.org',true), ('c','Clear','c@example.org',true),
   ('d','Delete','d@example.org',true), ('r','Reset','r@example.org',true);
+UPDATE "user" SET "savedPlace"='step=3', commentary=false,
+  "studyProgress"='{"generation":"old","baseline":1,"seen":{"mhc":1},"journeys":{}}';
+CREATE TEMP TABLE restored ON COMMIT DROP AS SELECT * FROM "user";
 INSERT INTO account (id,"accountId","providerId","userId",password,"updatedAt")
-  SELECT id,id,'credential',id,'retired',now() FROM "user" WHERE id IN ('d','r');
+  SELECT id,id,'credential',id,'retired',now() FROM "user" WHERE id <> 'u';
 INSERT INTO passkey (id,"userId","publicKey","credentialID",counter,"deviceType","backedUp")
-  SELECT id,id,'test',id,1,'singleDevice',false FROM "user" WHERE id IN ('d','r');
+  SELECT id,id,'test',id,1,'singleDevice',false FROM "user" WHERE id <> 'u';
 INSERT INTO session (id,"expiresAt",token,"updatedAt","userId") VALUES ('s',now(),'old',now(),'r');
 INSERT INTO verification (id,identifier,value,"expiresAt") VALUES ('v','test','old',now());
 INSERT INTO "rateLimit" (id,key,count,"lastRequest") VALUES ('l','test',1,1);
@@ -216,16 +220,25 @@ DO $$ BEGIN
     OR current_setting('lock_timeout')::interval <> interval '4 seconds'
   THEN RAISE EXCEPTION 'Unexpected reconciliation limits'; END IF;
 END $$;
-INSERT INTO recovery_actions VALUES ('r','retire-credentials'),('d','delete-user');
+INSERT INTO recovery_actions VALUES
+  ('r','retire-credentials'), ('c','clear-progress'),
+  ('b','clear-progress'), ('b','retire-credentials'),
+  ('d','clear-progress'), ('d','retire-credentials'), ('d','delete-user');
 SQL
   cat scripts/recovery/reconcile.sql
   cat <<'SQL'
 DO $$ BEGIN
   IF EXISTS (SELECT FROM session) OR EXISTS (SELECT FROM verification) OR EXISTS (SELECT FROM "rateLimit")
-    OR (SELECT array_agg(id ORDER BY id) FROM "user") IS DISTINCT FROM ARRAY['r','u']
-    OR (SELECT array_agg(id) FROM account) IS DISTINCT FROM ARRAY['a']
-    OR (SELECT array_agg(id) FROM passkey) IS DISTINCT FROM ARRAY['k']
+    OR (SELECT array_agg(id ORDER BY id) FROM "user") IS DISTINCT FROM ARRAY['b','c','r','u']
+    OR (SELECT array_agg(id ORDER BY id) FROM account) IS DISTINCT FROM ARRAY['a','c']
+    OR (SELECT array_agg(id ORDER BY id) FROM passkey) IS DISTINCT FROM ARRAY['c','k']
   THEN RAISE EXCEPTION 'Recovery reconciliation failed'; END IF;
+  -- Only the selected histories change. Everything else on the row survives.
+  UPDATE restored SET "studyProgress" = NULL WHERE id IN ('b','c');
+  IF EXISTS (
+    (SELECT * FROM "user" EXCEPT SELECT * FROM restored)
+    UNION ALL (SELECT * FROM restored WHERE id <> 'd' EXCEPT SELECT * FROM "user")
+  ) THEN RAISE EXCEPTION 'Unexpected change to a restored user'; END IF;
 END $$;
 SQL
 } | docker exec -i "$db" psql -X -1 -U immune_routes_app -d postgres -v ON_ERROR_STOP=1

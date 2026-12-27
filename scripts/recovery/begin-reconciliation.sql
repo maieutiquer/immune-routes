@@ -3,6 +3,7 @@
 SET LOCAL statement_timeout = '5min';
 SET LOCAL idle_in_transaction_session_timeout = '15min';
 CREATE TEMP TABLE recovery_actions (
-  user_id text PRIMARY KEY,
-  action text NOT NULL
+  user_id text,
+  action text,
+  PRIMARY KEY (user_id, action)
 ) ON COMMIT DROP;
