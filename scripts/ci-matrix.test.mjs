@@ -11,20 +11,30 @@ await test("CI browser matrix covers every Playwright CI project and fails close
 
   const entries = [
     ...matrixBlock.matchAll(
-      /- name: (\S+)\n\s+suite: (\S+)\n\s+install: '?(.*?)'?\n\s+project: (\S+)\n\s+shard: '?(.*?)'?(?=\n|$)/g,
+      /- name: (\S+)\n\s+suite: (\S+)\n\s+needs_db: (true|false)\n\s+install: '?(.*?)'?\n\s+project: (\S+)\n\s+shard: '?(.*?)'?(?=\n|$)/g,
     ),
   ].map((m) => ({
     name: m[1] ?? "",
     suite: m[2] ?? "",
-    install: m[3] ?? "",
-    project: m[4] ?? "",
-    shard: m[5] ?? "",
+    needsDb: m[3] === "true",
+    install: m[4] ?? "",
+    project: m[5] ?? "",
+    shard: m[6] ?? "",
   }));
   assert.ok(entries.length > 0, "Expected at least one browser matrix entry");
   assert.ok(
     entries.some((e) => e.suite === "smoke"),
     "CI browser matrix must include a smoke suite entry",
   );
+  for (const entry of entries) {
+    if (entry.suite === "smoke" || entry.project === "chrome-accounts") {
+      assert.equal(
+        entry.needsDb,
+        true,
+        `${entry.name} must run against disposable Postgres`,
+      );
+    }
+  }
 
   // Evaluate apps/web/playwright.config.ts under CI=true, TEST_DATABASE=1, COMMENTARY_ENABLED=true.
   const prevCI = process.env.CI;
