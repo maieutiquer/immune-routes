@@ -842,6 +842,67 @@ test("playback follows the selected speed across Explore diagrams", async ({
   await expect(dial).toHaveCSS("animation-play-state", "paused");
 });
 
+test("class switching phrases bisect the visible straight arrows", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await withAccountRefresh(page, () =>
+    page.goto("/?topic=switching&map=focus"),
+  );
+  const arrows = page
+    .locator(".wn-stage .wn-wide:visible")
+    .filter({ has: page.locator(".wn-phrase") });
+  await expect(arrows).toHaveCount(3);
+  const offsets = await arrows.evaluateAll((groups) =>
+    groups.map((group) => {
+      const line = group.querySelector(".wn-line")!.getBoundingClientRect();
+      const label = group.querySelector(".wn-phrase")!.getBoundingClientRect();
+      return Math.hypot(
+        (line.left + line.right - label.left - label.right) / 2,
+        (line.top + line.bottom - label.top - label.bottom) / 2,
+      );
+    }),
+  );
+  expect(Math.max(...offsets)).toBeLessThan(1);
+});
+
+test("dense arrows retain every published phrase without stretching names", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const topic of ["dendritic", "bcell"]) {
+    await withAccountRefresh(page, () =>
+      page.goto("/?topic=" + topic + "&map=focus"),
+    );
+    const labels = page.locator(".wn-stage .wn-spoke-label:visible text");
+    const direct = edges.filter(
+      (edge) => edge.from === topic || edge.to === topic,
+    );
+    await expect(labels).toHaveText(direct.map((edge) => edge.label));
+    await expect(
+      page.locator(".wn [textLength], .wn [lengthAdjust]"),
+    ).toHaveCount(0);
+    if (topic === "dendritic") {
+      const phrase = labels.filter({ hasText: "can supply" });
+      await phrase.click();
+      await expect(
+        page.getByRole("dialog", { name: "Connection evidence" }),
+      ).toHaveAccessibleDescription("Dendritic cell can supply Co-stimulation");
+      await page.keyboard.press("Escape");
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(labels).toHaveCount(direct.length);
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  const labels = page.locator(".wn-spoke-label:visible");
+  await expect(labels).toHaveCount(0);
+  const zoom = page.getByTitle("Zoom in");
+  await zoom.click();
+  await zoom.click();
+  await expect(labels).toHaveCount(await page.locator(".wn-link").count());
+});
+
 test("the whole network can be filtered without changing the topic", async ({
   page,
 }) => {
@@ -875,7 +936,8 @@ test("the whole network can be filtered without changing the topic", async ({
   await filter.selectOption("");
   expect(await drawn()).toEqual(direct);
   await links.last().focus();
-  await expect(page.locator(".wn-preview")).toContainText("Eosinophil");
+  await expect(links.last().locator(".wn-verb")).toBeVisible();
+  await expect(page.locator(".wn-preview")).toBeHidden();
   await links.last().press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

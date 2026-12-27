@@ -822,6 +822,7 @@ function Viewport({
           className="diagram"
           data-topic={focus || undefined}
           data-closeup={automatic && !camera}
+          data-show-phrases={(dense && zoom >= 150) || undefined}
           data-zoom={
             // Larger steps show more names. See the map rules in explore.css.
             overview && zoom >= 200

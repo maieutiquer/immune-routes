@@ -84,7 +84,7 @@ type Stroke = {
   label: Point;
 };
 
-function wideStroke(neighbour: Point, outgoing: boolean, rows: number): Stroke {
+function wideStroke(neighbour: Point, outgoing: boolean): Stroke {
   const dx = neighbour.x - centre.x,
     dy = neighbour.y - centre.y;
   const length = Math.sqrt(dx * dx + dy * dy);
@@ -93,20 +93,13 @@ function wideStroke(neighbour: Point, outgoing: boolean, rows: number): Stroke {
   const near = [centre.x + unitX * 84, centre.y + unitY * 84] as const;
   const far = [neighbour.x - unitX * 59, neighbour.y - unitY * 59] as const;
   const [start, end] = outgoing ? [near, far] : [far, near];
-  // Centre the phrase in the visible stroke, leaving room at either end for
-  // the arrowhead. A sloping link passes the neighbour's name on one side and
-  // the centre's on the other, so its phrase sits between them.
-  const position =
-    Math.abs(dy) < 40
-      ? (length + 84 - 59) / (length * 2)
-      : dy > 0 && rows > 1
-        ? 0.44
-        : 0.47;
+  // The centre and neighbour have different radii. Bisect the visible
+  // segment, so reversing the arrow cannot move the phrase.
   return {
     d: "M" + start.join(" ") + "L" + end.join(" "),
     end,
     angle: (Math.atan2(dy, dx) * 180) / Math.PI + (outgoing ? 0 : 180),
-    label: { x: centre.x + dx * position, y: centre.y + dy * position },
+    label: { x: (near[0] + far[0]) / 2, y: (near[1] + far[1]) / 2 },
   };
 }
 
@@ -156,9 +149,15 @@ function Phrase({
   emphasis: Emphasis;
 }) {
   const lines = wrap(text, limit);
+  // Keep the centred pill clear of the names under the neighbouring nodes.
+  const longest = Math.max(...lines.map(emWidth));
+  if (className === "wn-wide") size = Math.min(size, 86 / longest);
   const step = size + 2;
   const half = (lines.length * step) / 2 + 5;
-  const width = Math.max(...lines.map((line) => line.length)) * size * 0.56;
+  const width =
+    className === "wn-wide"
+      ? longest * size
+      : Math.max(...lines.map((line) => line.length)) * size * 0.56;
   return (
     <g className={className}>
       <path d={d} stroke="transparent" strokeWidth="38" fill="none" />
@@ -252,37 +251,118 @@ function Spoke({
   count,
   outgoing,
   emphasis,
+  text,
 }: {
   i: number;
   count: number;
   outgoing: boolean;
   emphasis: Emphasis;
+  text: string;
 }) {
-  const { x, y, radius } = rim(i, count);
+  const { x, y, radius, side, across } = rim(i, count);
   const dx = x - middle.x,
     dy = y - middle.y;
   const length = Math.hypot(dx, dy);
   const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
   const start = 88,
     end = length - radius - 13;
+  // Keep the phrase centred unless it needs to clear the arrowhead.
+  const limit = side ? 10 : across > 4 ? 8 : 11;
+  const lines = wrap(text, limit);
+  const padding = count > 18 ? 4 : 7;
+  const axis = Math.abs(side ? dx : dy);
+  const tip = 14;
+  const gap = 3;
+  const space = ((end - start - tip) * axis) / length - 2 * gap;
+  const maxWidth = side
+    ? Math.min(88, space)
+    : across > 4
+      ? across === 5
+        ? 66
+        : 56
+      : across === 4
+        ? 78
+        : 96;
+  const maxHeight = side ? (count > 18 ? 28 : 42) : Math.min(42, space);
+  const longest = Math.max(...lines.map(emWidth));
+  const size = Math.min(
+    count <= 10 ? 16 : count <= 16 ? 13 : 11,
+    (maxWidth - 12) / longest,
+    (maxHeight - padding) / lines.length - 1,
+  );
+  const step = size + 1;
+  const height = lines.length * step + padding;
+  const width = longest * size + 12;
+  const extent = (side ? width : height) / 2 + gap;
+  const near = (start + (outgoing ? 0 : tip)) / length + extent / axis;
+  const far = (end - (outgoing ? tip : 0)) / length - extent / axis;
+  const midpoint = (start + end) / (2 * length);
+  const fraction = Math.max(near, Math.min(far, midpoint));
   return (
-    <g transform={`translate(420 280) rotate(${angle})`}>
-      <path d={`M${start} 0H${end}`} stroke="transparent" strokeWidth="23" />
-      <path
-        d={`M${start} 0H${end}`}
-        className="wn-line"
-        stroke="currentColor"
-        strokeWidth={emphasis ? 3.5 : 2}
-        opacity={emphasis ? 1 : 0.65}
-      />
-      <path
-        d="M0 0L-12 -5L-9 0L-12 5Z"
-        fill="currentColor"
-        transform={
-          outgoing ? `translate(${end} 0)` : `translate(${start} 0) rotate(180)`
-        }
-      />
-    </g>
+    <>
+      <g transform={`translate(420 280) rotate(${angle})`}>
+        <path d={`M${start} 0H${end}`} stroke="transparent" strokeWidth="23" />
+        <path
+          d={`M${start} 0H${end}`}
+          className="wn-line"
+          stroke="currentColor"
+          strokeWidth={emphasis ? 3.5 : 2}
+          opacity={emphasis ? 1 : 0.65}
+        />
+        <path
+          d="M0 0L-12 -5L-9 0L-12 5Z"
+          fill="currentColor"
+          transform={
+            outgoing
+              ? `translate(${end} 0)`
+              : `translate(${start} 0) rotate(180)`
+          }
+        />
+      </g>
+      <g
+        className="wn-spoke-label"
+        data-crowded={count > 10 || undefined}
+        transform={`translate(${middle.x + fraction * dx} ${middle.y + fraction * dy})`}
+      >
+        <rect
+          className="wn-phrase"
+          x={-width / 2}
+          y={-height / 2}
+          width={width}
+          height={height}
+          rx={Math.min(10, height / 2)}
+          fill="#122338"
+          stroke="currentColor"
+          strokeOpacity={emphasis ? 1 : 0.6}
+        />
+        <g fill="currentColor" fontWeight="600">
+          <Name
+            className="wn-verb"
+            lines={lines}
+            y={size * 0.34 - ((lines.length - 1) * step) / 2}
+            size={size}
+            step={step}
+          />
+        </g>
+      </g>
+    </>
+  );
+}
+
+// Estimate the advance in ems, allowing for wide capitals and narrow stems.
+// Reduce the whole font size on a long line, never the glyph width alone.
+function emWidth(line: string) {
+  return Array.from(line).reduce(
+    (total, c) =>
+      total +
+      (/[il.jf tr-]/.test(c)
+        ? 0.36
+        : /[mwMW]/.test(c)
+          ? 0.93
+          : /[A-Z]/.test(c)
+            ? 0.75
+            : 0.61),
+    0,
   );
 }
 
@@ -311,30 +391,46 @@ function RimName({
     ? sign * (radius + 12 + available / 2)
     : t * (across <= 3 ? 0 : across === 4 ? 42 : 54);
   const lines = wrap(label, 12);
-  let compact = wrap(label, 10);
-  for (let limit = 11; compact.length > 2; limit++)
+  let compact = wrap(label, 9);
+  for (let limit = 10; compact.length > 2; limit++)
     compact = wrap(label, limit);
 
   function name(words: string[], size: number, phone: boolean) {
+    if (
+      words.length === 1 &&
+      label.includes("-") &&
+      ((phone && label.length > 10) || (side && label.length > 14))
+    ) {
+      const split = label.indexOf("-") + 1;
+      words = [label.slice(0, split), label.slice(split)];
+    }
     const step = phone ? 24 : size + 1;
     const y = side
       ? size / 3 - ((words.length - 1) * step) / 2 + (phone ? t * 17 : 0)
       : sign === 1
         ? radius + 12 + size
         : -radius - 16 - (words.length - 1) * step;
-    const width = phone ? available : 94;
+    const width =
+      phone || side
+        ? available
+        : across < 4
+          ? 194
+          : across === 4
+            ? 135
+            : across === 5
+              ? 122
+              : 96;
     return (
       <text className={phone ? "wn-rim-small" : "wn-rim-name"} fontSize={size}>
         {words.map((line, n) => (
           <tspan
             key={n}
-            x={phone ? offset : side ? sign * (radius + 68) : 0}
+            x={phone || side ? offset : 0}
             y={y + n * step}
-            textLength={line.length * size * 0.61 > width ? width : undefined}
-            lengthAdjust="spacingAndGlyphs"
+            fontSize={Math.min(size, width / emWidth(line))}
           >
             {line}
-            {n < words.length - 1 ? " " : ""}
+            {n < words.length - 1 && !line.endsWith("-") ? " " : ""}
           </tspan>
         ))}
       </text>
@@ -386,18 +482,14 @@ function Link({
     >
       {count <= labelledLimit && <title>{name}</title>}
       {count > labelledLimit ? (
-        <Spoke {...{ i, count, outgoing, emphasis }} />
+        <Spoke text={edge.label} {...{ i, count, outgoing, emphasis }} />
       ) : (
         <>
           <Phrase
             className="wn-wide"
-            stroke={wideStroke(
-              slot(i, count),
-              outgoing,
-              wrap(edge.label, 13).length,
-            )}
+            stroke={wideStroke(slot(i, count), outgoing)}
             text={edge.label}
-            limit={13}
+            limit={12}
             size={16}
             emphasis={emphasis}
           />

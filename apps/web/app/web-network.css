@@ -290,3 +290,17 @@
     stroke-width: 10px;
   }
 }
+
+/* Only show the sentence overlay while there is no room for inline text. */
+.wn-preview {
+  display: none;
+}
+@container (max-width: 480px) {
+  .diagram:not([data-show-phrases]) .wn-spoke-label[data-crowded] {
+    display: none;
+  }
+  .diagram:not([data-show-phrases]):has(.wn-spoke-label[data-crowded])
+    + .wn-preview {
+    display: block;
+  }
+}
