@@ -138,3 +138,48 @@ for (scenario of ["offline","insecure","origin"]) {
 process.env.ROLLBACK = "false";
 await assert.rejects(import("./scripts/smoke.mjs?candidate"), /Recognise the pair/);
 JS
+
+# Exercise the exact no-checkout step with a fake Actions API.
+sed -n '/^  prepare-production:$/,/^  production:$/p' .github/workflows/deploy.yml |
+  sed '1,/^        run: |$/d; /^  production:$/d; s/^          //' > "$work/prepare.sh"
+export GITHUB_RUN_NUMBER=12 GITHUB_RUN_ID=123
+cat > "$work/gh" <<'GH'
+#!/usr/bin/env bash
+set -eu
+repo=repos/example/app
+run="$repo/actions/runs/99"
+case "$*" in
+  "api $repo/git/ref/heads/main --jq .object.sha") echo "${TIP:-$GITHUB_SHA}" ;;
+  "api $repo/actions/workflows/deploy.yml/runs?branch=main&event=workflow_dispatch&status=waiting")
+    jq -n '{workflow_runs: [
+      {id: 99, run_number: 11, status: "waiting", head_sha: env.PREVIOUS, display_title: ("Promote " + env.PREVIOUS)},
+      {id: 98, run_number: 10, status: "waiting", head_sha: env.PREVIOUS, display_title: ("Rollback " + env.PREVIOUS)},
+      {id: 97, run_number: 9, status: "waiting", head_sha: env.GITHUB_SHA, display_title: ("Promote " + env.GITHUB_SHA)},
+      {id: 100, run_number: 13, status: "waiting", head_sha: env.PREVIOUS, display_title: ("Promote " + env.PREVIOUS)}
+    ]}' ;;
+  "api $run/jobs?per_page=100")
+    jq -n '{total_count: 2, jobs: [
+      {name: "production / Rehearse the serving production source", status: "completed", conclusion: "success",
+       steps: [{name: "Preview production notes before approval", conclusion: (env.NOTES // "success")}]},
+      {name: "production / Release to Cloud Run (production)", status: (env.JOB // "waiting")}
+    ]}' ;;
+  "api $run/pending_deployments --jq map(.environment.name)") echo "${PENDING:-[\"production\"]}" ;;
+  "api $run --jq .status")
+    if [[ -s "$LOG" ]]; then echo "${AFTER:-waiting}"; else echo "${STATE:-waiting}"; fi ;;
+  "api -X POST $run/cancel") echo cancel >> "$LOG"; [[ -z "${CONFLICT:-}" ]] ;;
+  *) exit 1 ;;
+esac
+GH
+: > "$LOG"
+TIP="$PREVIOUS" reject bash "$work/prepare.sh"
+NOTES=skipped bash "$work/prepare.sh"
+JOB=in_progress bash "$work/prepare.sh"
+PENDING='[]' bash "$work/prepare.sh"
+STATE=in_progress bash "$work/prepare.sh"
+[[ ! -s "$LOG" ]]
+bash "$work/prepare.sh"
+[[ "$(cat "$LOG")" == cancel ]]
+: > "$LOG"
+CONFLICT=yes AFTER=completed bash "$work/prepare.sh"
+: > "$LOG"
+CONFLICT=yes reject bash "$work/prepare.sh"

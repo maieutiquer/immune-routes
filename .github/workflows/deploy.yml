@@ -155,8 +155,56 @@ jobs:
       digest: ${{ needs.checks.outputs.digest }}
       artifact_id: ${{ needs.checks.outputs.artifact_id }}
 
+  prepare-production:
+    name: Clear superseded production reviews
+    needs: staging
+    if: inputs.bootstrap_environment != 'staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    # Keep cancellation separate from checkout, environment access and OIDC.
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Cancel only older promotions still waiting for the operator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          current=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::main has advanced."; exit 1; }
+
+          waiting=$(gh api "$repo/actions/workflows/deploy.yml/runs?branch=main&event=workflow_dispatch&status=waiting" |
+            jq -r '.workflow_runs[] | select(.status == "waiting" and .head_sha != env.GITHUB_SHA and
+              .run_number < (env.GITHUB_RUN_NUMBER | tonumber) and .display_title == ("Promote " + .head_sha)) | .id')
+          while read -r id; do
+            [[ "$id" =~ ^[0-9]+$ && "$id" != "$GITHUB_RUN_ID" ]] || continue
+            run="$repo/actions/runs/$id"
+            # Bootstrap skips the notes step. A rollback uses a different caller.
+            jobs=$(gh api "$run/jobs?per_page=100")
+            jq -e '.total_count == (.jobs | length) and
+              any(.jobs[]; .name == "production / Rehearse the serving production source" and
+                .conclusion == "success" and any(.steps[]; .name == "Preview production notes before approval" and .conclusion == "success")) and
+              ([.jobs[] | select(.status != "completed") | [.name, .status]] ==
+                [["production / Release to Cloud Run (production)", "waiting"]])' <<< "$jobs" >/dev/null || continue
+            pending=$(gh api "$run/pending_deployments" --jq 'map(.environment.name)')
+            [[ "$pending" == '["production"]' ]] || continue
+            # Approval racing cancellation still has to pass the post-approval main check.
+            state=$(gh api "$run" --jq .status)
+            [[ "$state" == waiting ]] || continue
+            if ! gh api -X POST "$run/cancel"; then
+              # The operator may have dismissed the review since the last read.
+              [[ "$(gh api "$run" --jq .status)" == completed ]] && continue
+              echo "::error::Could not clear production review $id. Inspect the earlier run before retrying."
+              exit 1
+            fi
+            echo "Requested cancellation of superseded production review $id." >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$waiting"
+
   production:
-    needs: [checks, staging]
+    needs: [checks, staging, prepare-production]
     if: inputs.bootstrap_environment != 'staging'
     concurrency:
       group: immune-routes-production
