@@ -179,6 +179,9 @@ test("public notices are readable from the atlas without an account", async ({
     ).toBe(true);
     if (!path.includes("#")) await audit(page, label);
   }
+  await page.goto("/contact?claim=C-003");
+  await expect(page.getByRole("button", { name: "Copy report" })).toBeVisible();
+  await audit(page, "claim report");
   await page.getByRole("link", { name: "Open atlas" }).click();
   await expect(page).toHaveTitle(
     "Immune Routes — Interactive immunology atlas",

@@ -38,8 +38,8 @@ const unchanging = () => () => {};
 function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("");
-  // Without JavaScript the reader selects the report. Hide the button, which
-  // could not copy it.
+  // Without JavaScript the reader selects the report. Leave out the button,
+  // which could not copy it.
   const scripted = useSyncExternalStore(
     unchanging,
     () => true,
@@ -73,12 +73,14 @@ function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
         readOnly
         rows={14}
         defaultValue={text}
-        className="mt-2 field-sizing-content w-full rounded-lg border border-input bg-field px-3.5 py-3 font-sans text-base"
+        className="mt-2 field-sizing-content w-full rounded-lg border border-input bg-field px-3.5 py-3 text-base"
       />
-      <Button className="mt-2.5" hidden={!scripted} onClick={() => void copy()}>
-        <Copy />
-        Copy report
-      </Button>
+      {scripted && (
+        <Button className="mt-2.5" onClick={() => void copy()}>
+          <Copy />
+          Copy report
+        </Button>
+      )}
       <output className="mt-2 block text-sm">{status}</output>
       {mailto && (
         <p>
