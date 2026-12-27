@@ -244,7 +244,7 @@ dialog::backdrop {
 .modal h3 {
   margin-top: 8px;
 }
-@media (min-width: 1101px) and (max-width: 1200px) {
+@media (min-width: 901px) and (max-width: 1380px) {
   .tools {
     gap: 10px;
   }
@@ -310,15 +310,6 @@ dialog::backdrop {
   .body .topics button {
     min-height: 52px;
     padding: 4px 10px;
-  }
-}
-@media (min-width: 901px) and (max-width: 1100px) {
-  nav {
-    gap: 19px;
-    margin-left: 32px;
-  }
-  .tools {
-    gap: 10px;
   }
 }
 @media (max-width: 1100px) {

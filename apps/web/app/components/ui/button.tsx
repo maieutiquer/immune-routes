@@ -23,7 +23,7 @@ const variants = {
     "h-10 rounded-lg border border-selected-border bg-selected px-3 text-sm font-semibold whitespace-nowrap text-primary enabled:hover:bg-selected-hover mobile:w-9 mobile:border-0 mobile:bg-transparent mobile:p-0 mobile:[&>span]:hidden",
   back: "back h-12 rounded-lg border border-border bg-card px-4 font-[650] tracking-tight hover:border-input hover:bg-accent [&>.lucide]:stroke-[2.3]",
   toolbar:
-    "h-10 rounded-lg border border-border bg-card px-4 text-sm font-[550] hover:border-input hover:bg-accent mobile:w-9 mobile:border-0 mobile:bg-transparent mobile:p-0 mobile:[&>span]:hidden",
+    "h-10 rounded-lg border border-border bg-card px-4 text-sm font-[550] hover:border-input hover:bg-accent compact:w-9 compact:p-0 compact:[&>span]:hidden mobile:border-0 mobile:bg-transparent",
   action:
     "subaction min-h-9 text-sm font-[550] text-primary enabled:hover:text-accent-foreground",
   index: [

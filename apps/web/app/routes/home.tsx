@@ -793,6 +793,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
         <Library />
         Library
       </Button>
+      <a className="nav-link whitespace-nowrap" href="/guide">
+        <BookOpen aria-hidden="true" />
+        Study guide
+      </a>
       <a className="nav-link" href="/practice">
         <Dices aria-hidden="true" />
         Practice
@@ -820,13 +824,13 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           <div className="relative flex items-center">
             <Button
               variant="toolbar"
-              className="w-[clamp(175px,18vw,340px)] justify-start bg-field px-3 text-caption font-normal text-muted-foreground compact:w-9 compact:justify-center compact:p-0 compact:[&>span]:hidden"
+              className="bg-field pr-15 pl-3 text-caption font-normal text-muted-foreground"
               aria-label="Search atlas..."
               aria-keyshortcuts="Meta+k Control+k"
               onClick={() => show("search")}
             >
               <Search />
-              <span>Search atlas...</span>
+              <span>Search</span>
             </Button>
             <kbd
               className="pointer-events-none absolute right-3 rounded-sm border bg-card px-1.25 py-px font-sans text-xs text-muted-foreground compact:hidden"

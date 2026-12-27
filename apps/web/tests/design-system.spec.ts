@@ -10,18 +10,21 @@ test("header controls stay reachable at the atlas breakpoints", async ({
   await withAccountRefresh(page, () => page.goto("/"));
   const header = page.getByRole("banner");
   const menu = header.getByRole("button", { name: "Menu", exact: true });
-  for (const width of [320, 375, 900, 901, 1100, 1101, 1201, 1241, 1280]) {
+  const nav = header.getByRole("navigation");
+  const guide = nav.getByRole("link", { name: "Study guide" });
+  for (const width of [
+    320, 375, 900, 901, 1100, 1101, 1240, 1241, 1280, 1380, 1381,
+  ]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(menu).toBeVisible({ visible: width <= 900 });
-    await expect(header.getByRole("navigation")).toBeVisible({
-      visible: width > 900,
-    });
+    await expect(nav).toBeVisible({ visible: width > 900 });
+    if (width > 900) await expect(guide).toBeInViewport();
     const fits = await header.evaluate(async (el) => {
       await document.fonts.ready;
       return (
         el.scrollWidth <= el.clientWidth &&
-        [...el.querySelectorAll("button")].every((button) => {
-          const box = button.getBoundingClientRect();
+        [...el.querySelectorAll("button, nav a")].every((control) => {
+          const box = control.getBoundingClientRect();
           return (
             !box.width ||
             (box.width >= 32 && box.left >= 0 && box.right <= innerWidth)
@@ -31,6 +34,14 @@ test("header controls stay reachable at the atlas breakpoints", async ({
     });
     expect(fits, "Header at " + width + "px").toBe(true);
   }
+  await expect(guide).toHaveAttribute("href", "/guide");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await menu.click();
+  await page
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("link", { name: "Study guide" })
+    .press("Enter");
+  await expect(page).toHaveURL("/guide");
 });
 
 test("primary actions and keyboard focus share the atlas theme", async ({
