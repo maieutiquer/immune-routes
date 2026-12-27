@@ -6,16 +6,28 @@ import { allClaims } from "../apps/web/app/claims.ts";
 import { publicOrigin } from "../apps/web/app/discovery.ts";
 import { evidenceIndex } from "../apps/web/app/evidence.server.ts";
 import { diagramClaims, visualFor } from "../apps/web/app/explore.ts";
-import { linkState, readState } from "../apps/web/app/journey.ts";
+import {
+  journeyStep,
+  linkState,
+  predictions,
+  readState,
+  steps,
+} from "../apps/web/app/journey.ts";
+import { linkedQuiz } from "../apps/web/app/quiz.server.ts";
 import { entries } from "../packages/knowledge-base/src/content.ts";
 
 // Reviewers get a copy of these claims. A stale copy would waste their time and
 // attach their judgement to wording that readers no longer see.
 const page = readFileSync("docs/scientific-review.md", "utf8");
-const items = page
-  .slice(0, page.indexOf("\n## Three open questions"))
-  .split(/^### /m)
-  .slice(1);
+const [list = "", questions] = page.split("\n## Three open questions\n");
+const items = list.split(/^### /m).slice(1);
+const quizClaims = [
+  ...(entries[linkedQuiz.topic]?.claims ?? []),
+  ...linkedQuiz.feedbackClaims,
+];
+
+/** @param {string} text */
+const claimIds = (text) => [...new Set(text.match(/C-\d+/g))].sort();
 
 /** @param {string} id */
 function record(id) {
@@ -29,42 +41,70 @@ function record(id) {
   ].join("\n");
 }
 
+/** @param {string} line */
+function expect(line) {
+  assert.ok(list.includes(line), `Expected:\n${line}`);
+}
+
 await test("the review document quotes each claim with its current source and limit", () => {
+  assert.ok(questions);
   assert.ok(items.length >= 10 && items.length <= 15);
-  for (const id of new Set(page.match(/C-\d+/g)))
-    assert.ok(page.includes(record(id)), `Expected:\n${record(id)}`);
+  expect(`There are ${items.length} items`);
+  for (const id of claimIds(page)) expect(record(id));
 });
 
-await test("each review item opens a view that cites its claims", () => {
+await test("each review item opens the step it names and a view that cites its claims", () => {
   for (const item of items) {
-    const link = item.match(/^\*\*Look at\*\* \[.+\]\((.+)\)$/m)?.[1];
-    assert.ok(link, item);
+    const [, label = "", link = ""] =
+      item.match(/^\*\*Look at\*\* \[(.+)\]\((.+)\)$/m) ?? [];
     const url = new URL(link);
     assert.equal(url.origin + url.pathname, publicOrigin + "/");
     const state = readState(url.searchParams, entries);
     // An unknown step, view or topic would silently open something else.
     assert.equal(linkState(state).toString(), url.searchParams.toString());
-    const shown = [
-      ...diagramClaims(visualFor(state, state.topic)),
-      ...(entries[state.topic]?.claims ?? []),
-    ];
-    const cited = item.match(/C-\d+/g) ?? [];
-    for (const id of cited) assert.ok(shown.includes(id), `${link} ${id}`);
+    assert.match(label, new RegExp(`\\bstep ${state.step}\\b`));
+    const topics = state.topic
+      ? [state.topic]
+      : journeyStep(state.step).concepts;
+    const shown =
+      state.step === steps.length
+        ? quizClaims
+        : [
+            ...diagramClaims(visualFor(state, state.topic)),
+            ...topics.flatMap((id) => entries[id]?.claims ?? []),
+          ];
+    for (const id of claimIds(item))
+      assert.ok(shown.includes(id), `${link} ${id}`);
   }
 });
 
+await test("the review document marks the current answers and pairs each hint with its option", () => {
+  for (const guess of Object.values(predictions))
+    expect(
+      `asks “${guess?.prompt}” The answer marked correct is “${guess?.options[guess.answer]}”\n`,
+    );
+  expect(`The quiz asks “${linkedQuiz.prompt}”`);
+  linkedQuiz.options.forEach((option, i) => {
+    const hint = linkedQuiz.hints[i];
+    const order = ["first", "second", "third"][i];
+    expect(`- “${option}”${hint ? "" : " This one is marked correct."}\n`);
+    if (hint) expect(`- For the ${order} answer: “${hint}”\n`);
+    assert.equal(i === linkedQuiz.answer, !hint);
+  });
+  const evidence = items.find((item) => item.includes(linkedQuiz.prompt)) ?? "";
+  assert.deepEqual(claimIds(evidence), [...new Set(quizClaims)].sort());
+});
+
+// Curly quotes inside an item are reserved for exact atlas text.
 await test("each quotation in a review item is a complete text in the atlas", () => {
   const atlas = [
-    JSON.stringify(evidenceIndex()),
+    JSON.stringify([evidenceIndex(), Object.values(predictions)]),
     ...[
       "packages/visualisations/src/Network.tsx",
       "apps/web/app/Playback.tsx",
     ].map((file) => readFileSync(file, "utf8")),
   ].join("\n");
-  for (const item of items) {
-    const quotes = [...item.matchAll(/“([^”]+)”/g)];
-    assert.ok(quotes.length, item);
-    for (const [, quote] of quotes)
+  for (const item of items)
+    for (const [, quote] of item.matchAll(/“([^”]+)”/g))
       assert.ok(atlas.includes(JSON.stringify(quote)), quote);
-  }
 });
