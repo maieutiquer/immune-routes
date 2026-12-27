@@ -42,12 +42,56 @@ test("Try again reports a second failure and then restores the drawing", async (
   await retry.focus();
   await page.keyboard.press("Enter");
   await expect(alert).toContainText("still won’t open");
+  await expect(retry).toBeFocused();
   await repair();
-  await retry.focus();
   await page.keyboard.press("Enter");
   await expect(atlas(page).locator(".diagram svg").first()).toBeVisible();
   await expect(alert).toBeHidden();
   await expect(atlas(page)).toBeFocused();
+});
+
+test("a retry that fails while rendering keeps the keyboard on Try again", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=2"),
+  );
+  const { alert, retry } = failure(page);
+  // The network drawing works out the angle of each link as it renders.
+  await page.evaluate(() => {
+    Math.atan2 = () => {
+      throw new Error("Injected render failure");
+    };
+  });
+  await page.getByRole("button", { name: "Next step" }).click();
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(alert).toContainText("still won’t open");
+  await expect(retry).toBeFocused();
+});
+
+test("a failed illustration in the text keeps the lesson and the main drawing", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=4"),
+  );
+  const panel = page.getByRole("complementary");
+  await expect(panel.locator(".example")).toBeVisible();
+  // Changing the speed adjusts the animations that are already running.
+  await page.evaluate(() => {
+    Element.prototype.getAnimations = function () {
+      if (this.closest("aside")) throw new Error("Injected drawing failure");
+      return [];
+    };
+  });
+  await panel.getByRole("button", { name: /^Animation speed/ }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    "couldn’t show this picture",
+  );
+  await expect(panel.locator(".lesson-explanation")).toBeVisible();
+  await expect(atlas(page).locator(".diagram svg").first()).toBeVisible();
+  await expect(atlas(page).getByRole("alert")).toBeHidden();
 });
 
 test("moving to another step gives the drawing a fresh start", async ({

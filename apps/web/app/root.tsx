@@ -80,7 +80,7 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const response = isRouteErrorResponse(error);
   const missing = response && error.status === 404;
-  // Only the atlas offers usage sharing. Other pages have no settings here.
+  // Only the atlas records usage. Other pages have no such data here.
   const analytics =
     useRouteLoaderData<typeof atlasLoader>("routes/home")?.features.analytics ??
     null;

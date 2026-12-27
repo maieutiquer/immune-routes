@@ -73,6 +73,10 @@ await test("each dispatch rechecks consent, browser privacy signals and storage 
   const visit = currentVisit(config);
   visit?.("browser_error");
   currentVisit(config)?.("browser_error");
+  blocked = true;
+  assert.equal(currentVisit(config), null);
+  blocked = false;
+  assert.equal(currentVisit(config), visit);
   assert.equal(send.mock.callCount(), 2);
   saved = null;
   assert.equal(currentVisit(config), null);

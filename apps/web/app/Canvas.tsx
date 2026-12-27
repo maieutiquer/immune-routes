@@ -251,7 +251,7 @@ export function Canvas(props: CanvasProps) {
         )}
       </div>
       <DrawingBoundary
-        root={root}
+        place="atlas"
         scene={[state.journey, state.step, key, focus, !!quizStage].join("/")}
         report={props.reportFailure}
       >
