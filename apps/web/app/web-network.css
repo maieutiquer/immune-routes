@@ -47,7 +47,9 @@
   .wn-connections
   > g:not(:has(.wn-link:is(:active, :focus-visible))),
 .wn-stage:has(
-    .wn-connections > g:not(:first-child) > .wn-link:is(:active, :focus-visible)
+    .wn-connections
+      > g:not([data-previous])
+      > .wn-link:is(:active, :focus-visible)
   )
   > .wn-node[data-emphasis="Previous"],
 .wn-stage:has([data-lit]) .wn-node:not([data-lit], [aria-current]) {
@@ -55,7 +57,7 @@
 }
 @media (hover: hover) {
   .wn-stage:has(.wn-link:hover) .wn-connections > g:not(:has(.wn-link:hover)),
-  .wn-stage:has(.wn-connections > g:not(:first-child) > .wn-link:hover)
+  .wn-stage:has(.wn-connections > g:not([data-previous]) > .wn-link:hover)
     > .wn-node[data-emphasis="Previous"] {
     opacity: 0.35;
   }

@@ -18,26 +18,24 @@ type Path = {
   to: DOMPoint;
   // Size at either end, relative to the node as it is drawn.
   grow: readonly [number, number];
-  bend?: number;
+  bend?: { x: number; y: number };
   zoom?: number;
-  // Bow across the direction of travel.
-  sideways?: boolean;
 };
 
 // Both ends are in the new drawing's coordinate system, including when the
 // old view was zoomed or panned.
 function moveNode(
   node: SVGGElement,
-  { from, to, grow, bend = 0, zoom = 1, sideways = false }: Path,
+  { from, to, grow, bend = { x: 0, y: 0 }, zoom = 1 }: Path,
 ) {
   const frames = Array.from({ length: 9 }, (_, index) => {
     const t = index / 8;
     // A zoomed starting layout crosses later in the move. Weight the
     // curvature by the remaining camera scale to keep clearance at crossing.
     const cameraScale = zoom * (1 - t) + t;
-    const offset = (bend * 4 * t * (1 - t) * zoom) / cameraScale;
-    const x = from.x + (to.x - from.x) * t + (sideways ? offset : 0);
-    const y = from.y + (to.y - from.y) * t + (sideways ? 0 : offset);
+    const offset = (4 * t * (1 - t) * zoom) / cameraScale;
+    const x = from.x + (to.x - from.x) * t + bend.x * offset;
+    const y = from.y + (to.y - from.y) * t + bend.y * offset;
     const size = grow[0] + (grow[1] - grow[0]) * t;
     return { transform: `translate(${x}px, ${y}px) scale(${size})` };
   });
@@ -124,11 +122,9 @@ export class NetworkTransition extends Component<
   }
 
   override render() {
-    const { focus, previousTopic, lessonTopics, children } = this.props;
+    const { focus, lessonTopics, children } = this.props;
     return children(
-      focus
-        ? neighbourhood(focus, this.state.incoming, lessonTopics, previousTopic)
-        : [],
+      focus ? neighbourhood(focus, this.state.incoming, lessonTopics) : [],
     );
   }
 }
@@ -475,37 +471,40 @@ function animatePair(root: HTMLElement, start: Pair) {
   const old = centreOf(centreBox, inverse);
   const slot = centreOf(previousTarget, inverse);
   const zoom = centreBox.width / target.width;
-  // When the two topics trade sides, bow their paths apart. Otherwise
-  // both can travel directly to their destinations without crossing. On a
-  // phone a neighbour can sit straight above the centre, so bow sideways.
-  const upright = Math.abs(from.x - old.x) < 60 && Math.abs(to.x - slot.x) < 60;
-  const [near, far, across, along] = upright
-    ? [from.y - old.y, to.y - slot.y, from.x - old.x, to.x - slot.x]
-    : [from.x - old.x, to.x - slot.x, from.y - old.y, to.y - slot.y];
-  const swap = near * far < 0;
-  // Compare the two layouts in unzoomed diagram units.
-  const separation = (across / zoom + along) / 2;
+  // In unzoomed units, the chosen topic travels from (x, y) to (u, v)
+  // relative to the old centre. Bow both paths apart perpendicular to
+  // that line, even when a vertical neighbour swaps with a diagonal one.
+  const x = (from.x - old.x) / zoom,
+    y = (from.y - old.y) / zoom;
+  const u = to.x - slot.x,
+    v = to.y - slot.y;
+  const dx = x - u,
+    dy = y - v;
+  // The closest approach is between the endpoints only if their
+  // projections onto the direction of travel have opposite signs.
+  const swap = x * dx + y * dy > 0 && u * dx + v * dy < 0;
+  const length = Math.hypot(dx, dy) || 1;
+  const separation = (x * dy - y * dx) / length;
   const clearance = 210;
   const arc = swap
     ? ((separation < 0 ? -1 : 1) *
         Math.max(0, clearance - Math.abs(separation))) /
       2
     : 0;
+  const bend = { x: (arc * dy) / length, y: (-arc * dx) / length };
   const move = moveNode(node, {
     from,
     to,
     grow: [box.width / target.width, 1],
-    bend: arc,
+    bend,
     zoom,
-    sideways: upright,
   });
   const retreat = moveNode(previous, {
     from: old,
     to: slot,
     grow: [centreBox.width / previousTarget.width, 1],
-    bend: -arc,
+    bend: { x: -bend.x, y: -bend.y },
     zoom,
-    sideways: upright,
   });
   const badge = previous
     .querySelector(".wn-badge")
