@@ -102,20 +102,26 @@ export function Canvas(props: CanvasProps) {
     quizStage,
   } = props;
   const root = useRef<HTMLElement>(null);
-  const moveFocus = useRef(false);
+  const moveFocus = useRef<{ from: string; to: string } | null>(null);
   const [paused, setPaused] = useState(false);
   const [highlightLesson, setHighlightLesson] = useState(true);
   function inspect(id: string) {
     moveFocus.current =
       id !== focus &&
-      !!root.current?.querySelector(
+      root.current?.querySelector(
         ".diagram :focus-visible, .network-actions dialog :focus-visible",
-      );
+      )
+        ? { from: focus, to: id }
+        : null;
     props.inspect(id);
   }
   useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
+    const pending = moveFocus.current;
+    // Wait until navigation actually leaves the topic where the key was
+    // pressed, so an initial hydration effect cannot consume the move early.
+    if (!pending || focus === pending.from) return;
+    moveFocus.current = null;
+    if (focus !== pending.to) return;
     // Keep focus on a surviving control. A change of illustration can
     // detach the original marker even when starting from a lesson.
     if (document.activeElement !== document.body) return;
