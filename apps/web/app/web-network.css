@@ -132,11 +132,13 @@
     animation: wn-breathe 4.5s ease-in-out infinite;
   }
   /* Keep the frame, edge endpoints and hit areas fixed. In the full map
-     use one transform per tiny silhouette, with no displacement. */
-  .map-glyph:not([data-kind="Cell"]) {
+     animate only the featured hubs on their own overlay layer, so the static
+     base SVG and text layer never repaint during idle frames. */
+  .map-node[data-hub] .map-glyph:not([data-kind="Cell"]) {
     animation: map-tilt 6.8s ease-in-out var(--motion-delay, 0s) infinite;
   }
-  :is(.map-glyph, .wn-glyph)[data-kind="Cell"] {
+  .map-node[data-hub] .map-glyph[data-kind="Cell"],
+  .wn-glyph[data-kind="Cell"] {
     animation: cell-flex 5.2s ease-in-out var(--motion-delay, 0s) infinite;
   }
   .wn-glyph .glyph-interior {

@@ -99,7 +99,7 @@
   }
   @keyframes locate-region {
     50% {
-      filter: brightness(1.55);
+      opacity: 0.62;
     }
   }
   @keyframes inspect-contact {

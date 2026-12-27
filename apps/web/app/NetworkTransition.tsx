@@ -1,5 +1,6 @@
 import { Component, type ReactNode, type RefObject } from "react";
 
+import type { Layout } from "./graph-layout.server";
 import { neighbourhood, type Neighbours } from "./neighbourhood";
 
 function centreOf(box: DOMRect, inverse: DOMMatrix) {
@@ -45,6 +46,7 @@ function moveNode(
 
 type TransitionProps = {
   root: RefObject<HTMLElement | null>;
+  layout: Layout;
   paused: boolean;
   // Empty on the full map, which has no centre. The lesson's own topic can
   // still be opened from there.
@@ -99,7 +101,7 @@ export class NetworkTransition extends Component<
       !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
     )
       return null;
-    if (!last.focus) return leaveMap(root.current);
+    if (!last.focus) return leaveMap(root.current, this.props.layout);
     if (!focus) return leaveNetwork(root.current);
     if (this.state.incoming !== last.focus) return null;
     return leaveTopic(root.current, focus);
@@ -143,7 +145,7 @@ type Pair = {
 type Overview = {
   kind: "from-map" | "to-map";
   boxes: Map<string, DOMRect>;
-  drawing: SVGSVGElement;
+  drawing: HTMLElement | SVGSVGElement;
   frame: DOMRect;
   // Layout size, before any zoom.
   size: readonly [number, number];
@@ -179,7 +181,7 @@ function leaveTopic(root: HTMLElement, id: string): Pair | null {
   return { kind: "pair", box, centreBox, camera, backdrop };
 }
 
-function silence(copy: SVGElement) {
+function silence(copy: Element) {
   copy.setAttribute("aria-hidden", "true");
   for (const control of copy.querySelectorAll('[role="button"]')) {
     for (const name of [
@@ -208,10 +210,26 @@ function measure(drawing: SVGSVGElement, halo: string) {
   };
 }
 
-function leaveMap(root: HTMLElement): Overview | null {
-  const drawing = root.querySelector<SVGSVGElement>(".atlas-map");
-  if (!drawing) return null;
-  const start = measure(drawing, ".map-node .map-halo");
+function leaveMap(root: HTMLElement, layout: Layout): Overview | null {
+  const drawing = root.querySelector<HTMLElement>(".atlas-map");
+  const svg = drawing?.querySelector<SVGSVGElement>(".atlas-map-base");
+  const ctm = svg?.getScreenCTM();
+  if (!drawing || !ctm) return null;
+  const scale = Math.hypot(ctm.a, ctm.b);
+  const boxes = new Map<string, DOMRect>();
+  for (const [id, { x, y, r }] of Object.entries(layout)) {
+    const sx = x * ctm.a + y * ctm.c + ctm.e;
+    const sy = x * ctm.b + y * ctm.d + ctm.f;
+    const sr = (r + 5) * scale;
+    boxes.set(id, new DOMRect(sx - sr, sy - sr, sr * 2, sr * 2));
+  }
+  const { offsetWidth, offsetHeight } = drawing.parentElement!;
+  const start = {
+    boxes,
+    drawing,
+    frame: drawing.getBoundingClientRect(),
+    size: [offsetWidth, offsetHeight] as const,
+  };
   // An early choice can catch a topic still on its way back to its place.
   for (const node of root.querySelectorAll<SVGGElement>("[data-flight]"))
     start.boxes.set(
@@ -232,7 +250,7 @@ function leaveNetwork(root: HTMLElement): Overview | null {
 // let it approach or recede around one point as it fades.
 function fadeAway(
   { drawing, frame, size: [width, height] }: Overview,
-  current: SVGSVGElement,
+  current: Element,
   pivot: { from: DOMRect; to: DOMRect },
 ) {
   const box = current.getBoundingClientRect();
@@ -324,7 +342,7 @@ function openTopic(root: HTMLElement, start: Overview) {
     );
   start.drawing.setAttribute("class", "atlas-map map-exit");
   start.drawing.setAttribute("aria-hidden", "true");
-  start.drawing.removeAttribute("role");
+  start.drawing.querySelector('[role="img"]')?.removeAttribute("role");
   for (const node of start.drawing.querySelectorAll("[data-inspect]"))
     node.removeAttribute("data-inspect");
   const clear = fadeAway(start, svg, { from: origin, to: target });
@@ -337,16 +355,17 @@ function openTopic(root: HTMLElement, start: Overview) {
 // The way back. The large nodes shrink to their places over the arriving map,
 // which can then fade in as a single layer.
 function returnToMap(root: HTMLElement, start: Overview) {
-  const map = root.querySelector<SVGSVGElement>(".atlas-map:not(.map-exit)");
+  const map = root.querySelector<HTMLElement>(".atlas-map:not(.map-exit)");
+  const base = map?.querySelector<SVGSVGElement>(".atlas-map-base");
   const old = start.drawing;
   const centre = old.querySelector<SVGGElement>(
     ".wn-stage .wn-node[aria-current]",
   );
   const id = centre?.dataset.inspect ?? "";
   const origin = start.boxes.get(id);
-  if (!map || !centre || !origin?.width) return;
+  if (!map || !base || !centre || !origin?.width) return;
   map.style.animation = "none";
-  const inverse = map.getScreenCTM()?.inverse();
+  const inverse = base.getScreenCTM()?.inverse();
   const place = (topic: string) =>
     map.querySelector<SVGGElement>(
       `.map-node[data-inspect="${CSS.escape(topic)}"]`,
@@ -356,9 +375,11 @@ function returnToMap(root: HTMLElement, start: Overview) {
     ?.getBoundingClientRect();
   if (!inverse || !destination?.width) return;
 
-  const flight = map.cloneNode(false) as SVGSVGElement;
+  const flight = base.cloneNode(false) as SVGSVGElement;
+  flight.style.animation = "none";
   flight.setAttribute("class", "wn map-flight");
   flight.removeAttribute("role");
+  flight.removeAttribute("aria-label");
   const pairs = Array.from(
     old.querySelectorAll<SVGGElement>(".wn-stage .wn-node"),
     (node) => {

@@ -17,8 +17,11 @@
   stroke: white;
   stroke-width: 4;
 }
-.mech-target:is(:hover, :has(:focus-visible), [data-focus]) .mech-dial {
-  filter: drop-shadow(0 0 4px currentColor);
+.mech-dial-glow {
+  opacity: 0;
+}
+.mech-target:is(:hover, :has(:focus-visible), [data-focus]) .mech-dial-glow {
+  opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mech-target[data-focus] .mech-dial {

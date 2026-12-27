@@ -1,7 +1,15 @@
 import { type Entry, normalizeLabel } from "@repo/knowledge-base/model";
 import { edges } from "@repo/knowledge-base/network";
 import { ArrowRight, CornerUpLeft, Search } from "lucide-react";
-import { memo, type ReactNode, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,25 +42,50 @@ function tint(kind: string) {
 
 // The topic a reader means. A mouse opens the drawing it hovers over. A finger
 // covers small neighbours and aims at a name, so its letters come first.
-export function topicAt(map: Element, x: number, y: number, touch: boolean) {
-  const named = Array.from(map.querySelectorAll("[data-name] tspan")).find(
-    (line) => {
-      const box = line.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-    },
-  );
+export function topicAt(
+  map: Element,
+  layout: Layout,
+  x: number,
+  y: number,
+  touch: boolean,
+) {
+  const diagram =
+    map.querySelector<HTMLElement>(".diagram") ??
+    map.closest<HTMLElement>(".diagram");
+  const zoom = Number(diagram?.dataset.zoom ?? 1);
+  const selector =
+    zoom >= 3
+      ? "[data-name] tspan"
+      : zoom === 2
+        ? '[data-name]:is([data-level="1"], [data-level="2"]) tspan'
+        : '[data-name][data-level="1"] tspan';
+  const named = Array.from(map.querySelectorAll(selector)).find((line) => {
+    const box = line.getBoundingClientRect();
+    return (
+      box.width > 0 &&
+      x >= box.left &&
+      x <= box.right &&
+      y >= box.top &&
+      y <= box.bottom
+    );
+  });
   const name = named?.closest<SVGElement>("[data-name]")?.dataset.name;
   if (touch && name) return name;
+  const svg = map.querySelector<SVGSVGElement>(
+    ".atlas-map:not(.map-exit) .atlas-map-base",
+  );
+  const ctm = svg?.getScreenCTM();
+  if (!ctm) return name;
+  const scale = Math.hypot(ctm.a, ctm.b);
   let best: string | undefined;
   let shortest = touch ? 22 : 6;
-  for (const node of map.querySelectorAll<SVGGElement>(".map-node")) {
-    const box = node.querySelector(".map-halo")!.getBoundingClientRect();
-    const distance =
-      Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) -
-      box.width / 2;
+  for (const [id, { x: nx, y: ny, r }] of Object.entries(layout)) {
+    const sx = nx * ctm.a + ny * ctm.c + ctm.e;
+    const sy = nx * ctm.b + ny * ctm.d + ctm.f;
+    const distance = Math.hypot(sx - x, sy - y) - (r + 5) * scale;
     if (distance <= shortest) {
       shortest = distance;
-      best = node.dataset.inspect;
+      best = id;
     }
   }
   // Half of the ring lies outside its radius and still belongs to the drawing.
@@ -64,24 +97,25 @@ type Place = Layout[string];
 const MapNode = memo(function MapNode({
   id,
   kind,
-  place: { x, y, r },
+  place: { x, y, r, name },
   active,
-  dimmed,
+  linked,
   hover,
 }: {
   id: string;
   kind: string;
   place: Place;
   active: boolean;
-  dimmed: boolean;
+  linked: boolean;
   hover: (id: string) => void;
 }) {
   return (
     <g
       transform={`translate(${x} ${y})`}
       data-inspect={id}
+      data-hub={name?.level === 1 || undefined}
       data-active={active || undefined}
-      data-dimmed={dimmed || undefined}
+      data-linked={linked || undefined}
       aria-hidden="true"
       className="map-node"
       onMouseEnter={(event) => {
@@ -170,49 +204,144 @@ export function AtlasMap({
     for (const { from, to } of edges)
       if (from === highlight || to === highlight) adjacent.add(from).add(to);
   const lit = Object.hasOwn(layout, highlight);
+  const [hubs, rest] = useMemo(() => {
+    const featured: [string, Entry][] = [];
+    const others: [string, Entry][] = [];
+    for (const item of Object.entries(catalog)) {
+      if (requiredItem(layout, item[0]).name?.level === 1) featured.push(item);
+      else others.push(item);
+    }
+    return [featured, others] as const;
+  }, [catalog, layout]);
+  const renderNode = ([id, { kind }]: [string, Entry]) => (
+    <MapNode
+      key={id}
+      id={id}
+      kind={kind}
+      place={requiredItem(layout, id)}
+      active={highlight === id}
+      linked={lit && adjacent.has(id) && highlight !== id}
+      hover={hover}
+    />
+  );
   return (
-    <svg
-      className="atlas-map"
-      role="img"
-      aria-label="All immune connections"
-      viewBox="0 0 840 560"
-      width="100%"
-      height="100%"
-      data-tracing={lit || undefined}
-    >
-      <desc>
-        Each line connects two related topics. Choose a topic to see named
-        relationships and sources. Positions are schematic. Use the directory
-        for keyboard access to every topic.
-      </desc>
-      <MapLinks layout={layout} />
-      {/* A quiet shimmer behind the named hubs. It says nothing about them. */}
-      <g className="map-twinkles" aria-hidden="true">
-        {Object.entries(layout).map(
-          ([id, { x, y, r, name }]) =>
-            name?.level === 1 && (
-              <circle key={id} cx={x} cy={y} r={r + 11} fill="#58e3cf" />
-            ),
-        )}
-      </g>
-      {lit && <LitLinks key={highlight} layout={layout} id={highlight} />}
-      {Object.entries(catalog).map(([id, { kind }]) => (
-        <MapNode
-          key={id}
-          id={id}
-          kind={kind}
-          place={requiredItem(layout, id)}
-          active={highlight === id}
-          dimmed={lit && !adjacent.has(id) && highlight !== id}
-          hover={hover}
-        />
-      ))}
-      <g className="map-names" aria-hidden="true">
-        <MapNames layout={layout} />
-      </g>
-    </svg>
+    <div className="atlas-map" data-tracing={lit || undefined}>
+      {/* Keep the 280 edges and non-hub nodes in a still SVG layer so idle hub
+          motion never repaints the entire map. */}
+      <svg
+        className="atlas-map-base"
+        role="img"
+        aria-label="All immune connections"
+        viewBox="0 0 840 560"
+        width="100%"
+        height="100%"
+      >
+        <desc>
+          Each line connects two related topics. Choose a topic to see named
+          relationships and sources. Positions are schematic. Use the directory
+          for keyboard access to every topic.
+        </desc>
+        <MapLinks layout={layout} />
+        {rest.map(renderNode)}
+      </svg>
+      <svg
+        className="atlas-map-live"
+        aria-hidden="true"
+        viewBox="0 0 840 560"
+        width="100%"
+        height="100%"
+      >
+        {/* A quiet shimmer behind the named hubs. It says nothing about them. */}
+        <g className="map-twinkles">
+          {hubs.map(([id]) => {
+            const { x, y, r } = requiredItem(layout, id);
+            return <circle key={id} cx={x} cy={y} r={r + 11} fill="#58e3cf" />;
+          })}
+        </g>
+        {lit && <LitLinks key={highlight} layout={layout} id={highlight} />}
+        {hubs.map(renderNode)}
+      </svg>
+      <svg
+        className="atlas-map-names"
+        aria-hidden="true"
+        viewBox="0 0 840 560"
+        width="100%"
+        height="100%"
+      >
+        <g className="map-names">
+          <MapNames layout={layout} />
+        </g>
+      </svg>
+    </div>
   );
 }
+
+const DirectoryTopic = memo(function DirectoryTopic({
+  id,
+  entry,
+  lit,
+  onInspect,
+  onHover,
+}: {
+  id: string;
+  entry: Entry;
+  lit: boolean;
+  onInspect: (id: string) => void;
+  onHover: (id: string) => void;
+}) {
+  return (
+    <Button
+      variant="index"
+      onClick={() => onInspect(id)}
+      onFocus={() => onHover(id)}
+      onBlur={() => onHover("")}
+      onMouseEnter={() => onHover(id)}
+      data-lit={lit}
+    >
+      <TopicGlyph id={id} kind={entry.kind} size={42} />
+      <span>
+        {entry.title}
+        <small>
+          {degree(id)} {degree(id) === 1 ? "connection" : "connections"}
+        </small>
+      </span>
+      <ArrowRight data-icon="inline-end" />
+    </Button>
+  );
+});
+
+const DirectoryLink = memo(function DirectoryLink({
+  index,
+  from,
+  fromTitle,
+  label,
+  toTitle,
+  onShowEdge,
+  onHover,
+}: {
+  index: number;
+  from: string;
+  fromTitle: string;
+  label: string;
+  toTitle: string;
+  onShowEdge: (index: number) => void;
+  onHover: (id: string) => void;
+}) {
+  return (
+    <Button
+      variant="index"
+      onClick={() => onShowEdge(index)}
+      onFocus={() => onHover(from)}
+      onBlur={() => onHover("")}
+      onMouseEnter={() => onHover(from)}
+    >
+      <span>
+        {fromTitle} <em>{label}</em> {toTitle}
+      </span>
+      <ArrowRight data-icon="inline-end" />
+    </Button>
+  );
+});
 
 export function Directory({
   catalog,
@@ -230,23 +359,46 @@ export function Directory({
   const [filter, setFilter] = useState("");
   const [tab, setTab] = useState("Cells");
   const query = normalizeLabel(filter);
-  const matches = (e: Entry) =>
-    [e.title, e.kind, ...e.aliases].some((s) =>
-      normalizeLabel(s).includes(query),
-    );
-  const all = Object.entries(catalog);
-  const cells = all.filter(([, entry]) => entry.kind === "Cell");
-  const topics = (tab === "Cells" ? cells : all)
-    .filter(([, entry]) => matches(entry))
-    .sort(([, a], [, b]) => a.title.localeCompare(b.title, "en"));
-  const links = edges
-    .map((edge, index) => ({ ...edge, index }))
-    .filter(
-      ({ from, to, label }) =>
-        matches(requiredItem(catalog, from)) ||
-        matches(requiredItem(catalog, to)) ||
-        normalizeLabel(label).includes(query),
-    );
+  const actions = useRef({ inspect, showEdge, hover });
+  useLayoutEffect(() => {
+    actions.current = { inspect, showEdge, hover };
+  });
+  const onInspect = useCallback(
+    (id: string) => actions.current.inspect(id),
+    [],
+  );
+  const onShowEdge = useCallback(
+    (index: number) => actions.current.showEdge(index),
+    [],
+  );
+  const onHover = useCallback((id: string) => actions.current.hover(id), []);
+  const all = useMemo(() => Object.entries(catalog), [catalog]);
+  const cells = useMemo(
+    () => all.filter(([, entry]) => entry.kind === "Cell"),
+    [all],
+  );
+  const { topics, links } = useMemo(() => {
+    const matches = (e: Entry) =>
+      [e.title, e.kind, ...e.aliases].some((s) =>
+        normalizeLabel(s).includes(query),
+      );
+    return {
+      topics: (tab === "Cells" ? cells : all)
+        .filter(([, entry]) => matches(entry))
+        .sort(([, a], [, b]) => a.title.localeCompare(b.title, "en")),
+      links:
+        tab === "Links"
+          ? edges
+              .map((edge, index) => ({ ...edge, index }))
+              .filter(
+                ({ from, to, label }) =>
+                  matches(requiredItem(catalog, from)) ||
+                  matches(requiredItem(catalog, to)) ||
+                  normalizeLabel(label).includes(query),
+              )
+          : [],
+    };
+  }, [all, catalog, cells, query, tab]);
   const count = tab === "Links" ? links.length : topics.length;
   return (
     <Card
@@ -310,44 +462,29 @@ export function Directory({
         )}
       </div>
       <div className="body" key={tab + query}>
-        <div className="index-items" onMouseLeave={() => hover("")}>
+        <div className="index-items" onMouseLeave={() => onHover("")}>
           {tab === "Links"
             ? links.map(({ from, to, label, index }) => (
-                <Button
-                  variant="index"
+                <DirectoryLink
                   key={index}
-                  onClick={() => showEdge(index)}
-                  onFocus={() => hover(from)}
-                  onBlur={() => hover("")}
-                  onMouseEnter={() => hover(from)}
-                >
-                  <span>
-                    {requiredItem(catalog, from).title} <em>{label}</em>{" "}
-                    {requiredItem(catalog, to).title}
-                  </span>
-                  <ArrowRight data-icon="inline-end" />
-                </Button>
+                  index={index}
+                  from={from}
+                  fromTitle={requiredItem(catalog, from).title}
+                  label={label}
+                  toTitle={requiredItem(catalog, to).title}
+                  onShowEdge={onShowEdge}
+                  onHover={onHover}
+                />
               ))
             : topics.map(([id, e]) => (
-                <Button
-                  variant="index"
+                <DirectoryTopic
                   key={id}
-                  onClick={() => inspect(id)}
-                  onFocus={() => hover(id)}
-                  onBlur={() => hover("")}
-                  onMouseEnter={() => hover(id)}
-                  data-lit={id === highlight}
-                >
-                  <TopicGlyph id={id} kind={e.kind} size={42} />
-                  <span>
-                    {e.title}
-                    <small>
-                      {degree(id)}{" "}
-                      {degree(id) === 1 ? "connection" : "connections"}
-                    </small>
-                  </span>
-                  <ArrowRight data-icon="inline-end" />
-                </Button>
+                  id={id}
+                  entry={e}
+                  lit={id === highlight}
+                  onInspect={onInspect}
+                  onHover={onHover}
+                />
               ))}
         </div>
       </div>

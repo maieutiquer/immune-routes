@@ -258,6 +258,7 @@ export function Canvas(props: CanvasProps) {
         // full map has no centre, even when a lesson topic is waiting.
         <NetworkTransition
           root={root}
+          layout={props.layout}
           focus={visual.kind === "all" ? "" : focus}
           paused={paused}
           previousTopic={props.previousTopic}
@@ -453,10 +454,11 @@ function Illustration({
 }
 
 function Stage(props: DrawingProps & { play: number }) {
-  const { visual, focus, play, highlight, catalog } = props;
+  const { visual, focus, play, highlight, catalog, layout } = props;
   return (
     <Viewport
       visual={visual}
+      layout={layout}
       focus={focus}
       play={play}
       highlight={highlight}
@@ -496,6 +498,7 @@ function drawnTopic(art: Element, visual: Visual, id: string) {
 
 function Viewport({
   visual,
+  layout,
   focus,
   play,
   highlight,
@@ -505,6 +508,7 @@ function Viewport({
   children,
 }: {
   visual: Visual;
+  layout: Layout;
   focus: string;
   play: number;
   highlight: string;
@@ -522,7 +526,10 @@ function Viewport({
       automatic ? (visual.kind === "detail" ? 103 : 110) : 100,
       max,
     );
+  const appliedRate = useRef(1);
   useLayoutEffect(() => {
+    if (rate === 1 && appliedRate.current === 1) return;
+    appliedRate.current = rate;
     applyRate(diagram.current, rate, true);
   }, [diagram, rate, play]);
   const [panning, setPanning] = useState(false);
@@ -567,6 +574,7 @@ function Viewport({
     if (!tag || !box || !node) return;
     const anchor = node;
     const place = () => {
+      if (diagram.current?.hasAttribute("data-moving")) return;
       const bounds = box.getBoundingClientRect();
       const rect = anchor.getBoundingClientRect();
       const x = rect.left - bounds.left + (rect.width - tag.offsetWidth) / 2;
@@ -616,12 +624,12 @@ function Viewport({
         event instanceof globalThis.PointerEvent
           ? event.pointerType === "touch"
           : matchMedia("(pointer: coarse)").matches;
-      const id = topicAt(box, event.clientX, event.clientY, touch);
+      const id = topicAt(box, layout, event.clientX, event.clientY, touch);
       if (id) inspect(id);
     }
     box.addEventListener("click", choose);
     return () => box.removeEventListener("click", choose);
-  }, [overview, viewport, inspect]);
+  }, [overview, viewport, layout, inspect]);
   useLayoutEffect(() => {
     if (!overview || !zoomed) return;
     const box = viewport.current!;
@@ -633,14 +641,14 @@ function Viewport({
       if (!touch || event.changedTouches.length !== 1) return;
       const id =
         box.contains(touch.target as Node) &&
-        topicAt(box, touch.clientX, touch.clientY, true);
+        topicAt(box, layout, touch.clientX, touch.clientY, true);
       if (!id) return;
       event.preventDefault();
       inspect(id);
     }
     box.addEventListener("touchend", release, { passive: false });
     return () => box.removeEventListener("touchend", release);
-  }, [overview, zoomed, viewport, inspect]);
+  }, [overview, zoomed, viewport, layout, inspect]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const start = press.current;
     if (start?.pointerId !== e.pointerId) return;
@@ -721,7 +729,9 @@ function Viewport({
             if (e.isPrimary) {
               const { currentTarget, clientX, clientY } = e;
               preview.current = window.setTimeout(() => {
-                hover(topicAt(currentTarget, clientX, clientY, true) ?? "");
+                hover(
+                  topicAt(currentTarget, layout, clientX, clientY, true) ?? "",
+                );
               }, 180);
             } else hover("");
           }

@@ -12,9 +12,6 @@
   stroke: white;
   stroke-width: 2;
 }
-.site-halo {
-  filter: drop-shadow(0 0 4px #46f2ce);
-}
 @media (prefers-reduced-motion: no-preference) {
   .site-stream {
     animation: site-flow 3.2s linear infinite;

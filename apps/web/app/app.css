@@ -47,7 +47,7 @@ main:before {
   pointer-events: none;
   background-image: radial-gradient(#93afdf22 0.9px, transparent 1px);
   background-size: 24px 24px;
-  mask-image: linear-gradient(to right, #000b, #000 30%, #0009);
+  opacity: 0.75;
 }
 .top-controls {
   top: var(--inset);
