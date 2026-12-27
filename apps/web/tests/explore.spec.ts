@@ -16,7 +16,9 @@ test("the T-cell receptor faces MHC on the presenting or target cell", async ({
     ["cd8", "I", true],
     ["cell-mediated", "I", true],
   ] as const) {
-    await page.goto("/?view=mechanism&map=focus&topic=" + topic);
+    await withAccountRefresh(page, () =>
+      page.goto("/?view=mechanism&map=focus&topic=" + topic),
+    );
     const actor = page.locator(`.mech [data-focus="${topic}"]`);
     const anchors = actor.locator(`[data-mhc="${mhc}"]`);
     await expect(anchors.locator("path")).toHaveCount(mhc === "I" ? 1 : 2);
@@ -34,7 +36,9 @@ test("intestinal vesicles travel through a cell in opposite directions", async (
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const topic of ["microfold", "malt", "pigr"]) {
-    await page.goto("/?view=mechanism&map=focus&topic=" + topic);
+    await withAccountRefresh(page, () =>
+      page.goto("/?view=mechanism&map=focus&topic=" + topic),
+    );
     const actor = page.locator(`.mech [data-focus="${topic}"]`);
     const vesicle = actor.locator(".mech-vesicle");
     await expect(vesicle).toHaveCSS("animation-name", "mech-cross");
@@ -72,7 +76,9 @@ test("intestinal vesicles travel through a cell in opposite directions", async (
 test("the follicular dendritic cell marker lands on a branching support cell", async ({
   page,
 }) => {
-  await page.goto("/?view=anatomy&topic=fdc&site=follicle");
+  await withAccountRefresh(page, () =>
+    page.goto("/?view=anatomy&topic=fdc&site=follicle"),
+  );
   const drawing = page.locator(".ir-sites");
   const dot = await drawing
     .locator('[data-inspect="fdc"] circle[r="6"]')
@@ -146,7 +152,7 @@ test("Back, Forward and the lesson's Back button move the same live pair as a cl
   const original = "/?journey=complement&step=4";
   const detour = original + "&topic=phagocytosis";
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(original);
+  await withAccountRefresh(page, () => page.goto(original));
   const network = page.locator(".wn");
   const vertex = (id: string) =>
     network.locator(`.wn-stage [data-inspect="${id}"]`);
@@ -188,7 +194,7 @@ test("topics pass each other without touching at maximum zoom", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/?topic=inflammation");
+  await withAccountRefresh(page, () => page.goto("/?topic=inflammation"));
   await page.getByTitle("Expand canvas").click();
   const zoom = page.getByTitle("Zoom in");
   for (let i = 0; i < 8; i++) await zoom.click();
@@ -207,7 +213,7 @@ test("choosing a topic in the picture leaves a scrolled page where it is", async
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?topic=inflammation");
+  await withAccountRefresh(page, () => page.goto("/?topic=inflammation"));
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const scrolled = await page.evaluate(() => window.scrollY);
   expect(scrolled).toBeGreaterThan(0);
@@ -220,7 +226,7 @@ test("both network topics move from their zoomed positions without fading", asyn
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/?topic=inflammation");
+  await withAccountRefresh(page, () => page.goto("/?topic=inflammation"));
   await page.getByTitle("Expand canvas").click();
   // At 200% the selected topic starts outside the reset SVG's bounds.
   const zoom = page.getByTitle("Zoom in");
@@ -314,7 +320,7 @@ test("paused and reduced-motion network selections centre immediately with keybo
 }) => {
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     await page.emulateMedia({ reducedMotion });
-    await page.goto("/?topic=inflammation");
+    await withAccountRefresh(page, () => page.goto("/?topic=inflammation"));
     if (reducedMotion === "no-preference")
       await page.getByTitle("Pause diagram").click();
     await page
@@ -390,7 +396,7 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/?map=all");
+    await withAccountRefresh(page, () => page.goto("/?map=all"));
     const place = page.locator(
       '.map-node[data-inspect="macrophage"] .map-halo',
     );
@@ -454,7 +460,7 @@ test("a directory choice glides from its place on the map", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/?map=all");
+  await withAccountRefresh(page, () => page.goto("/?map=all"));
   const place = page.locator('.map-node[data-inspect="eosinophil"] .map-halo');
   await expect(place).toBeVisible();
   await page.locator(".atlas-map").evaluate(async (map) => {
@@ -483,7 +489,9 @@ test("a directory choice glides from its place on the map", async ({
 test("the map opens topics at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   // The map has no centre, so the lesson's own topic opens like any other.
-  await page.goto("/?journey=complement&step=4&map=all");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=4&map=all"),
+  );
   await page.locator('.map-node[data-inspect="c3b"]').click();
   const centre = page.locator('.wn [data-focus="c3b"]');
   await expect(centre).toBeVisible();
@@ -507,7 +515,7 @@ test("network phrases, names and marks keep clear of each other", async ({
       "/?journey=complement&step=4",
       "/?topic=bcell&map=focus",
     ]) {
-      await page.goto(route);
+      await withAccountRefresh(page, () => page.goto(route));
       await page.evaluate(() => document.fonts.ready);
       const { meets, smallest } = await page
         .locator(".wn")
@@ -587,7 +595,9 @@ test("a list beside the diagram lights the matching topic", async ({
   const row = page
     .locator("aside .topics")
     .getByRole("button", { name: /^Alternative pathway/ });
-  await page.goto("/?journey=complement&step=2&view=mechanism");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=2&view=mechanism"),
+  );
   // The saved commentary setting inserts a panel above the rows. Wait
   // for it before positioning a stationary pointer over Alternative.
   await expect(
@@ -604,7 +614,7 @@ test("a list beside the diagram lights the matching topic", async ({
 test("the full map and searchable directory lead to individual sources", async ({
   page,
 }) => {
-  await page.goto("/");
+  await withAccountRefresh(page, () => page.goto("/"));
   await page.locator(".atlas-preview").click();
   const directory = page.getByRole("complementary", {
     name: "Network directory",
@@ -636,7 +646,7 @@ test("the full map and searchable directory lead to individual sources", async (
 test("pickers focus the searched topic and restore the location on reload", async ({
   page,
 }) => {
-  await page.goto("/?map=all");
+  await withAccountRefresh(page, () => page.goto("/?map=all"));
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Anatomy", exact: true }).click();
   await expect(dialog.locator(".scene-choice")).toHaveCount(sites.length);
@@ -667,7 +677,9 @@ test("pickers focus the searched topic and restore the location on reload", asyn
 test("journey focus follows the view and playback controls", async ({
   page,
 }) => {
-  await page.goto("/?journey=complement&step=4");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=4"),
+  );
   const canvas = page.locator(".canvas");
   const example = page.locator("aside .ir-playback");
   await expect(example).toHaveAttribute("data-playing", "true");
@@ -697,14 +709,16 @@ test("switching away from linked recognition keeps a visible antigen", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Mechanism", exact: true }).click();
   await expect(page.locator('[data-focus="antigen"]')).toBeVisible();
-  await page.reload();
+  await withAccountRefresh(page, () => page.reload());
   await expect(page.locator('[data-focus="antigen"]')).toBeVisible();
 });
 
 test("a study quiz gives every topic the same place and waits during a look back", async ({
   page,
 }) => {
-  await page.goto("/?journey=memory&step=5&view=mechanism");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=memory&step=5&view=mechanism"),
+  );
   await expect(page.getByRole("radio")).toHaveCount(3);
   await expect(page.locator(".quiz-topic")).toHaveCount(4);
   await expect(page.locator(".atlas-map")).toHaveCount(0);
@@ -732,7 +746,9 @@ test("a study quiz gives every topic the same place and waits during a look back
 });
 
 test("keyboard focus follows a newly selected actor", async ({ page }) => {
-  await page.goto("/?journey=memory&view=mechanism");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=memory&view=mechanism"),
+  );
   await page
     .locator(".mech")
     .getByRole("button", { name: /Memory CD8/ })
@@ -746,12 +762,12 @@ test("topic tour and sources stay reachable on small screens", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("/?journey=barriers&step=2");
+  await withAccountRefresh(page, () => page.goto("/?journey=barriers&step=2"));
   await expect(page.getByRole("button", { name: "Topic tour" })).toBeInViewport(
     { ratio: 1 },
   );
   await page.setViewportSize({ width: 960, height: 720 });
-  await page.goto("/");
+  await withAccountRefresh(page, () => page.goto("/"));
   const sources = page.getByRole("button", { name: "Diagram sources" });
   await expect(sources).toBeVisible();
   await sources.click();
@@ -764,7 +780,9 @@ test("playback follows the selected speed across Explore diagrams", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/?journey=complement&step=4");
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=4"),
+  );
   const canvas = page.locator(".canvas");
   const speed = canvas.getByRole("button", { name: /^Diagram speed/ });
   await speed.click();
@@ -790,7 +808,7 @@ test("the complete neighbourhood is searchable on a phone", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?topic=bcell&map=focus");
+  await withAccountRefresh(page, () => page.goto("/?topic=bcell&map=focus"));
   const direct = edges.filter(
     (edge) => edge.from === "bcell" || edge.to === "bcell",
   );
@@ -824,7 +842,7 @@ test("the artwork loops after the entrance and respects pause and reduced motion
     ["/?view=mechanism&topic=monocyte", ".mech-actor"],
     ["/?view=mechanism&topic=classical", ".mech-actor"],
   ] as const) {
-    await page.goto(url);
+    await withAccountRefresh(page, () => page.goto(url));
     const artwork = page.locator(selector);
     await expect(artwork.first()).toBeVisible();
     if (url === "/?map=all") {
