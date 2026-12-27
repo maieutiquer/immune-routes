@@ -19,6 +19,9 @@ export type AtlasState = {
   scene: number;
 };
 
+export const linkedIntro =
+  "What do a B cell and a helper T cell each recognise? Follow one protein to find out.";
+
 export const steps = [
   {
     title: "Meet the players",

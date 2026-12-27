@@ -40,13 +40,7 @@ export function discovery(
   change = revisions[id],
 ) {
   if (!progress) return;
-  // Older saves only had journey checkpoints and explicit finishes.
-  const seen =
-    progress.seen[id] ??
-    ((id.startsWith("journey-") && progress.journeys[id.slice(8)]) ||
-    (id.startsWith("quiz-") && progress.journeys[id.slice(5)]?.finished)
-      ? 1
-      : undefined);
+  const seen = progress.seen[id];
   if (!seen)
     return change && change.introduced > progress.baseline
       ? "New"

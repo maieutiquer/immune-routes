@@ -8,7 +8,7 @@ import { sites } from "@repo/knowledge-base/sites";
 
 import { catalogVersion, editions } from "../app/catalog-version.ts";
 import { allClaims } from "../app/claims.ts";
-import { predictions, steps } from "../app/journey.ts";
+import { linkedIntro, predictions, steps } from "../app/journey.ts";
 import { linkedQuiz } from "../app/quiz.server.ts";
 
 type History = {
@@ -19,7 +19,7 @@ type History = {
 
 // Only this development script sees the fingerprints and the quiz keys.
 // Compare evaluated content so source formatting and builds do not count.
-export function fingerprints() {
+export function fingerprints(catalog = entries) {
   const result: Record<string, string> = {};
   function add(id: string, content: unknown, claims: readonly string[] = []) {
     if (Object.hasOwn(result, id))
@@ -31,7 +31,7 @@ export function fingerprints() {
       .slice(0, 16);
   }
 
-  for (const [id, topic] of Object.entries(entries)) {
+  for (const [id, topic] of Object.entries(catalog)) {
     const links = edges.filter(({ from, to }) => from === id || to === id);
     add(
       id,
@@ -46,14 +46,24 @@ export function fingerprints() {
     add("journey-" + journey.id, journey);
     add(
       "quiz-" + journey.id,
-      [quiz, entries[quiz.topic]?.description],
+      [quiz, catalog[quiz.topic]?.description],
       quiz.feedbackClaims,
     );
   }
-  add("journey-linked", [steps, predictions]);
+  // Linked recognition embeds explanations directly, including alternate
+  // views, without opening the corresponding topic.
+  const concepts = new Set(
+    steps.flatMap((step) => [...step.concepts, ...step.items]),
+  );
+  add("journey-linked", [
+    linkedIntro,
+    steps,
+    predictions,
+    [...concepts].map((id) => catalog[id]),
+  ]);
   add(
     "quiz-linked",
-    [linkedQuiz, entries[linkedQuiz.topic]?.description],
+    [linkedQuiz, catalog[linkedQuiz.topic]?.description],
     linkedQuiz.feedbackClaims,
   );
   return result;

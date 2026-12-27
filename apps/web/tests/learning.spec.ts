@@ -137,3 +137,26 @@ test("topic, diagram and quiz visits stay separate across reloads", async ({
   await expect(macrophage).toContainText("Visited");
   await expect(dialog.locator(".topics button")).toHaveCount(1);
 });
+
+test("opting in waits for an explicit revisit to the current anatomy location", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () =>
+    page.goto("/?view=anatomy&topic=node&site=node"),
+  );
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Library").click();
+  await page.getByText("Track visited and updated topics").click();
+  await button("Remember progress on this device").click();
+  await expect(button("Visited")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  const picker = page.locator("button.place");
+  await picker.click();
+  const node = dialog.getByRole("button", { name: /^Lymph node Keep/ });
+  await expect(node).toContainText("Unvisited");
+  await node.press("Enter");
+  await picker.click();
+  await expect(node).toContainText("Visited");
+});

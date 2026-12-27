@@ -10,8 +10,8 @@ import { revisions } from "./learning.ts";
 import {
   applyProgress,
   isProgressChange,
-  isSavedProgress,
   type ProgressChange,
+  readProgress,
   startProgress,
 } from "./progress.ts";
 import { user } from "./schema.server.ts";
@@ -86,9 +86,7 @@ export async function accountProgress(
       if (!row) return reply(null, 401);
       raw = row.raw;
     }
-    const current: unknown = raw === null ? null : JSON.parse(raw);
-    if (current !== null && !isSavedProgress(current))
-      throw new Error("Invalid saved progress");
+    const current = readProgress(raw);
     if (!body) return reply(current);
     if (body.generation !== current?.generation) return reply(null, 409);
     const next = !current

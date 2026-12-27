@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { studies } from "@repo/knowledge-base";
+import { entries, studies } from "@repo/knowledge-base";
 
 import {
   checkpoint,
@@ -105,4 +105,14 @@ await test("continue matches stable IDs after a reorder and handles missing rout
     )?.finished,
     true,
   );
+});
+
+await test("Linked recognition follows the explanations embedded in its steps", () => {
+  const before = fingerprints();
+  const after = fingerprints({
+    ...entries,
+    capture: { ...entries.capture!, description: "Different explanation" },
+  });
+  assert.notEqual(after["journey-linked"], before["journey-linked"]);
+  assert.equal(after["journey-complement"], before["journey-complement"]);
 });
