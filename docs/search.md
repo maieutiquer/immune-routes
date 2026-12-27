@@ -34,4 +34,4 @@ Measured on 26 December 2026 with the production server on one Apple silicon Mac
 
 ## Maintaining the public history
 
-The [release timeline](../apps/web/app/routes/releases.tsx) lists selected deployments. Add entries only after the production browser check passes. Use its UTC completion time and the public workflow run. Link to the reader-visible change when possible. The shared preview uses the original B-cell drawing and Manrope at 1200 × 630 pixels. When replacing one, check the image dimensions, alt text and Docker allowlist together.
+Follow the [publication checklist](./release.md#whats-new-in-the-atlas) for verified highlights on [What’s new](../apps/web/app/routes/releases.tsx). The shared preview uses the original B-cell drawing and Manrope at 1200 × 630 pixels. When replacing one, check the image dimensions, alt text and Docker allowlist together.

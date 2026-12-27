@@ -150,6 +150,7 @@ test("public notices are readable from the atlas without an account", async ({
   await page.goto("/");
   for (const [label, path, heading] of [
     ["Engineering case study", "/engineering", "Engineering case study"],
+    ["What’s new", "/releases", "What’s new"],
     ["Study guide", "/guide", "Immunology study guide"],
     ["Practice", "/practice", "Who’s that cell?"],
     ["Privacy", "/privacy", "Privacy Policy"],
@@ -386,8 +387,11 @@ test("readers can follow the engineering case study back to the saved step", asy
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/engineering");
-  for (const title of ["Release history", "Engineering case study"]) {
-    await page.getByRole("link", { name: title, exact: true }).click();
+  for (const [label, title] of [
+    ["See what’s new in the atlas", "What’s new"],
+    ["Engineering case study", "Engineering case study"],
+  ] as const) {
+    await page.getByRole("link", { name: label, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     expect(
       await page.evaluate(
@@ -401,4 +405,34 @@ test("readers can follow the engineering case study back to the saved step", asy
   );
   await page.getByRole("button", { name: "Resume journey" }).click();
   await expect(page).toHaveURL("/?journey=complement&step=4");
+});
+
+test("readers can find updates in mobile Help, inspect checks and try an activity", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await withAccountRefresh(page, () => page.goto("/"));
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Help and about" }).click();
+  const link = page
+    .getByRole("dialog")
+    .getByRole("link", { name: "What’s new" });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/releases");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("link", { name: "Read the revised topic" }),
+  ).toHaveAttribute("href", "/?topic=mhc");
+  const log = main.getByRole("link", { name: "full deployment log" });
+  await expect(log).toBeHidden();
+  const summary = main.locator("summary");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(log).toBeVisible();
+  await audit(page, "release checks");
+  await main.getByRole("link", { name: "Play a round" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Who’s that cell?",
+  );
 });

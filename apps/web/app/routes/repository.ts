@@ -1,3 +1,4 @@
+import { releases } from "../releases";
 import type { Route } from "./+types/repository";
 
 // Keep account URLs out of atlas documents and bundles. Each outbound
@@ -18,10 +19,8 @@ const destinations = new Map([
   ["policy", "/blob/main/SECURITY.md"],
   ["reading", "/blob/main/packages/knowledge-base/README.md"],
   ["history", "/commits/main/packages/knowledge-base/"],
-  ["51903102138", "/actions/runs/51903102138"],
-  ["51894908085", "/actions/runs/51894908085"],
-  ["51877720808", "/actions/runs/51877720808"],
 ]);
+for (const { run } of releases) destinations.set(run, "/actions/runs/" + run);
 
 export function loader({ params }: Route.LoaderArgs) {
   const path = destinations.get(params.resource);

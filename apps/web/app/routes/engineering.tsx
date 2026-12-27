@@ -137,7 +137,7 @@ export default function Engineering() {
         className="mt-10 block border-t pt-5 text-sm font-semibold"
         href="/releases"
       >
-        Release history
+        See what’s new in the atlas
       </a>
     </ProjectPage>
   );

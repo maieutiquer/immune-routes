@@ -8,12 +8,12 @@ const pages = [
   ["/guide", "Study guide"],
   ["/practice", "Practice"],
   ["/evidence", "Evidence index"],
+  ["/releases", "What’s new"],
   ["/science", "Scientific standards"],
   ["/privacy", "Privacy"],
   ["/privacy#storage", "Cookie settings"],
   ["/terms", "Terms"],
   ["/engineering", "Engineering case study"],
-  ["/releases", "Releases"],
   ["/contact", "Contact"],
 ] as const;
 
