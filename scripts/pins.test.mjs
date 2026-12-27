@@ -25,3 +25,35 @@ await test("CI, Docker and developer tool versions agree", () => {
     "Align Terraform with the CI image",
   );
 });
+
+/** @param {Record<string, Record<string, string> | undefined>} manifest */
+function ranges(manifest) {
+  // A peer range states compatibility and installs nothing by itself.
+  return ["dependencies", "devDependencies", "optionalDependencies"]
+    .flatMap((field) => Object.entries(manifest[field] ?? {}))
+    .filter(
+      ([, version]) =>
+        !/^(?:workspace:|catalog:|\d+\.\d+\.\d+(?:-[\w.-]+)?$)/.test(version),
+    )
+    .map((entry) => entry.join("@"));
+}
+
+await test("every workspace package pins exact dependency versions", () => {
+  assert.deepEqual(
+    ranges({
+      dependencies: { a: "1.2.3", b: "1.0.0-rc.4", c: "~1.2.3", d: "1.2" },
+      devDependencies: { e: "workspace:*", f: "catalog:", g: "^1.2.3" },
+      optionalDependencies: { h: "latest", i: "1.2.3 || 2.0.0" },
+      peerDependencies: { j: "^1.2.3" },
+    }),
+    ["c@~1.2.3", "d@1.2", "g@^1.2.3", "h@latest", "i@1.2.3 || 2.0.0"],
+  );
+  const manifests = execFileSync("git", ["ls-files", "*package.json"], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n");
+  assert.ok(manifests.includes("apps/web/package.json"));
+  for (const file of manifests)
+    assert.deepEqual(ranges(JSON.parse(readFileSync(file, "utf8"))), [], file);
+});
