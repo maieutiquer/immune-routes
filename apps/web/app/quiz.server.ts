@@ -1,7 +1,7 @@
 import { entries, studies } from "@repo/knowledge-base";
 
 import { requiredItem } from "./catalog.ts";
-import { answers, linkedPrompt } from "./journey.ts";
+import { answers, linkedPrompt, quizText } from "./journey.ts";
 
 export const linkedQuiz = {
   prompt: linkedPrompt,
@@ -19,9 +19,23 @@ export const linkedQuiz = {
   next: "presentation",
 } as const;
 
-export function gradeQuiz(answer: string | null) {
+export function gradeQuiz({
+  answer,
+  quiz: shown,
+}: {
+  answer: string | null;
+  quiz: string | null;
+}) {
   const study = studies.find((item) => answer?.startsWith(item.id + "/"));
   const quiz = study?.quiz ?? linkedQuiz;
+  // The page came from another release, or from one that did not say what it
+  // showed. The same position may now hold a different option.
+  if (shown !== quizText(quiz))
+    return {
+      correct: null,
+      reload: true,
+      text: "This quiz may have changed since you opened the page. Please reload the page and answer again.",
+    } as const;
   const index = quiz.options.findIndex(
     (_, i) => answer === (study ? study.id + "/" + i : String(i)),
   );
@@ -52,7 +66,7 @@ export async function readQuizAnswer(request: Request) {
   if (Number(request.headers.get("content-length")) > limit)
     throw new Response("Payload Too Large", { status: 413 });
   const reader = request.body?.getReader();
-  if (!reader) return null;
+  if (!reader) return { answer: null, quiz: null };
   const bytes = new Uint8Array(limit);
   let size = 0;
   while (true) {
@@ -68,5 +82,5 @@ export async function readQuizAnswer(request: Request) {
   const form = new URLSearchParams(
     new TextDecoder().decode(bytes.subarray(0, size)),
   );
-  return form.get("answer");
+  return { answer: form.get("answer"), quiz: form.get("quiz") };
 }

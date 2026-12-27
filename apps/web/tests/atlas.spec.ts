@@ -1,7 +1,7 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { entries, studies } from "@repo/knowledge-base";
 
-import { answers } from "../app/journey.ts";
+import { answers, linkedPrompt, quizText } from "../app/journey.ts";
 import { quizLines } from "../app/margins.ts";
 import { withAccountRefresh } from "./account-refresh";
 
@@ -380,6 +380,44 @@ test("a failed quiz request keeps the answer and current view for retry", async 
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("status")).toContainText("Correct!");
   await expect(page).toHaveURL(view);
+});
+
+test("a quiz from before a release asks for a reload instead of grading", async ({
+  page,
+}) => {
+  const view = "/?step=5&view=anatomy";
+  await withAccountRefresh(page, () => page.goto(view));
+  await page.getByRole("radio", { name: answers[1] }).check();
+  // Send what a page with another option order would have sent.
+  await page.route(
+    (url) => url.pathname === "/_.data",
+    (route) => {
+      const form = new URLSearchParams(route.request().postData()!);
+      expect(form.get("quiz")).toBe(
+        quizText({ prompt: linkedPrompt, options: answers }),
+      );
+      const options = [answers[1], answers[0], answers[2]];
+      form.set("quiz", quizText({ prompt: linkedPrompt, options }));
+      return route.continue({ postData: form.toString() });
+    },
+    { times: 1 },
+  );
+  const submit = page.getByRole("button", { name: "Check answer" });
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  const status = page.getByRole("status");
+  await expect(status).toContainText("reload the page and answer again");
+  await expect(status).not.toContainText(/Correct|Try again/);
+  await expect(status).toBeFocused();
+  await expect(submit).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Takeaway" })).toHaveCount(0);
+  await withAccountRefresh(page, () =>
+    page.getByRole("button", { name: "Reload page" }).click(),
+  );
+  await expect(page).toHaveURL(view);
+  await page.getByRole("radio", { name: answers[1] }).check();
+  await submit.click();
+  await expect(status).toContainText("Correct!");
 });
 
 test("feedback allows retry and an unanswered quiz is restored on restart", async ({

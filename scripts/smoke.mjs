@@ -141,6 +141,11 @@ if (loopback && proxyHost === "www.immuneroutes.org") {
   );
 }
 
+// Submit the quiz text the page shows, as the form does. Images from before
+// this check have no such field and ignore it.
+const lesson = await (await get("/?step=5")).text();
+const shown = lesson.match(/name="quiz" value="([^"]*)"/)?.[1] ?? "";
+
 /** @param {string} from */
 function quiz(from, forwardedHost = proxyHost) {
   return get("/_.data?index&step=5", {
@@ -151,7 +156,7 @@ function quiz(from, forwardedHost = proxyHost) {
         ? { "X-Forwarded-Proto": "https", "X-Forwarded-Host": forwardedHost }
         : {}),
     },
-    body: new URLSearchParams({ answer: "1" }),
+    body: new URLSearchParams({ answer: "1", quiz: shown }),
   });
 }
 const response = await quiz(origin);
