@@ -23,7 +23,7 @@ export function loader() {
 export default function Contact({ loaderData }: Route.ComponentProps) {
   const { operator, email } = loaderData;
   return (
-    <Notice title="Contact">
+    <Notice title="Contact" updated="26 December 2026">
       <p>
         Immune Routes is an independent educational project based in Bulgaria.
       </p>

@@ -185,6 +185,24 @@ test("public notices are readable from the atlas without an account", async ({
   );
 });
 
+test("each notice has its own date and Privacy lists saved guest progress", async ({
+  page,
+}) => {
+  for (const [path, date] of [
+    ["/privacy", "27 December 2026"],
+    ["/terms", "26 December 2026"],
+    ["/contact", "26 December 2026"],
+    ["/science", "26 December 2026"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText("Updated " + date)).toBeVisible();
+  }
+  await page.goto("/privacy");
+  await expect(
+    page.getByRole("definition").filter({ hasText: "guest commentary" }),
+  ).toContainText("your learning progress stays until you erase it");
+});
+
 test("readers can bypass the full list and hear network and scene matches", async ({
   page,
 }) => {

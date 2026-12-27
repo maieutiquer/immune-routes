@@ -73,15 +73,17 @@ export function PublicPage({ children }: { children: ReactNode }) {
 
 export function Notice({
   title,
+  updated,
   children,
 }: {
   title: string;
+  updated: string;
   children: ReactNode;
 }) {
   return (
     <PublicPage>
       <article className="relative mx-auto max-w-[48rem] px-5 py-10 wrap-anywhere mobile:py-6 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-8 [&_p]:text-base [&_p]:leading-7">
-        <div className="eyebrow">Updated 26 December 2026</div>
+        <div className="eyebrow">Updated {updated}</div>
         <h1 className="text-4xl mobile:text-3xl">{title}</h1>
         {children}
       </article>

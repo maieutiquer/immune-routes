@@ -21,7 +21,7 @@ export function loader() {
 export default function Privacy({ loaderData }: Route.ComponentProps) {
   const { setting } = useUsageSetting(loaderData.analytics);
   return (
-    <Notice title="Privacy Policy">
+    <Notice title="Privacy Policy" updated="27 December 2026">
       <p>
         You can study and take quizzes without an account. Usage sharing is
         optional and off by default.{" "}
@@ -106,9 +106,10 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         <dt>Local storage</dt>
         <dd>
           Your guest commentary preference stays in this browser until changed
-          or cleared. If you opt in to analytics, this browser saves that choice
-          until you turn it off, clear site data or a recognised privacy signal
-          withdraws it.
+          or cleared. If you turn on saving as a guest, your learning progress
+          stays until you erase it or clear site data. If you opt in to
+          analytics, this browser saves that choice until you turn it off, clear
+          site data or a recognised privacy signal withdraws it.
         </dd>
       </dl>
       <Card id="storage" className="my-6 p-5">
