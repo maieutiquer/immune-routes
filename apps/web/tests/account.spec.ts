@@ -265,7 +265,7 @@ test("removing a saved view leaves the rest of the account alone", async ({
   context,
 }) => {
   await page.goto("/?step=3");
-  const { email, password } = await createAccount(page, "Quinn");
+  await createAccount(page, "Quinn");
   const dialog = page.getByRole("dialog", { name: "Your account" });
   const commentary = dialog.getByRole("switch", { name: "Cast commentary" });
   await commentary.click();
@@ -299,11 +299,13 @@ test("removing a saved view leaves the rest of the account alone", async ({
     },
   });
   expect(visited.status()).toBe(200);
-  const progress = await readProgress();
-  expect(progress).toMatchObject({
+  // Other tabs can add their own visits, so check only this one.
+  const progress = {
+    generation,
     seen: { c3b: 1 },
     journeys: { complement: { step: 4 } },
-  });
+  };
+  expect(await readProgress()).toMatchObject(progress);
 
   for (const [status, requestHeaders, data] of [
     [403, { ...session, Origin: "https://unrelated.invalid" }, { place: null }],
@@ -333,11 +335,14 @@ test("removing a saved view leaves the rest of the account alone", async ({
   await expect(resume).toBeEnabled();
 
   const remove = dialog.getByRole("button", { name: "Remove saved view" });
-  await page.route(
-    endpoint,
-    (route) => route.fulfill({ status: 503, json: null }),
-    { times: 1 },
-  );
+  const writes: unknown[] = [];
+  await page.route(endpoint, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    writes.push(route.request().postDataJSON());
+    return writes.length === 1
+      ? route.fulfill({ status: 503, json: null })
+      : route.fallback();
+  });
   await remove.click();
   await expect(dialog.getByRole("alert")).toContainText(
     "couldn’t remove your saved view",
@@ -352,11 +357,10 @@ test("removing a saved view leaves the rest of the account alone", async ({
   await expect(remove).toHaveCount(0);
   // A repeated key press must not save the current view again.
   await page.keyboard.press("Enter");
-  await expect(
-    dialog.getByRole("button", { name: "Resume saved view" }),
-  ).toHaveCount(0);
+  await expect(message).toBeVisible();
   await expect(readAccount(page)).resolves.toEqual({ ...before, place: null });
-  expect(await readProgress()).toEqual(progress);
+  expect(writes).toEqual([{ place: null }, { place: null }]);
+  expect(await readProgress()).toMatchObject(progress);
 
   await resume.click();
   await expect(other.getByText(/already removed/)).toBeVisible();
@@ -371,19 +375,6 @@ test("removing a saved view leaves the rest of the account alone", async ({
     data: { place: null },
   });
   expect(anonymous.status()).toBe(401);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  const login = page.getByRole("dialog", { name: "Sign in" });
-  await login.getByLabel("Email", { exact: true }).fill(email);
-  await login.getByLabel("Password", { exact: true }).fill(password);
-  await login.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    dialog.getByRole("button", { name: "Save my place" }),
-  ).toBeEnabled();
-  await expect(remove).toHaveCount(0);
-  await expect(readAccount(page)).resolves.toMatchObject({
-    user: { commentary: false },
-    place: null,
-  });
 });
 
 test("the account switch and lesson bubble share one private preference across sessions", async ({
@@ -457,6 +448,23 @@ test("the account switch and lesson bubble share one private preference across s
     await expect(readAccount(other)).resolves.toMatchObject({
       user: { commentary: true },
       place: "step=3",
+    });
+    // Removing the view on one device removes it for every session.
+    // On a phone the row wraps, so a second tap must still miss Save.
+    await other.setViewportSize({ width: 320, height: 700 });
+    await other.getByRole("button", { name: "Account", exact: true }).click();
+    const remove = other.getByRole("button", { name: "Remove saved view" });
+    await remove.scrollIntoViewIfNeeded();
+    const box = (await remove.boundingBox())!;
+    const lowerEdge = [box.x + box.width / 2, box.y + box.height - 2] as const;
+    const removed = other.getByText("Saved view removed.", { exact: true });
+    await other.mouse.click(...lowerEdge);
+    await expect(removed).toBeVisible();
+    await other.mouse.click(...lowerEdge);
+    await expect(removed).toBeVisible();
+    await expect(readAccount(page)).resolves.toMatchObject({
+      user: { commentary: true },
+      place: null,
     });
   } finally {
     await device.close();

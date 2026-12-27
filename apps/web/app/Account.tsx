@@ -949,6 +949,7 @@ export function useAccount({
     account?.place == null
       ? null
       : readState(new URLSearchParams(account.place), catalog, studies);
+  const removed = placeChange === "removed" && !bookmark;
   const title = user ? "Your account" : forms[mode].title;
   const label = user ? "Account" : "Sign in";
 
@@ -1052,8 +1053,8 @@ export function useAccount({
                   Keep one view to return to, even as your learning progress
                   changes.
                 </p>
-                {bookmark ? (
-                  <div className="mt-2 flex items-center gap-2">
+                {bookmark && (
+                  <div className="mt-2 flex items-start gap-2">
                     <Button
                       variant="row"
                       className="min-w-0 p-3.5"
@@ -1078,7 +1079,7 @@ export function useAccount({
                     </Button>
                     <Button
                       variant="ghost"
-                      className="min-h-9 shrink-0 px-1.5 text-destructive"
+                      className="min-h-16 shrink-0 px-1.5 text-destructive"
                       aria-label="Remove saved view"
                       disabled={busy}
                       onClick={() => void run("remove", { place: null })}
@@ -1086,18 +1087,23 @@ export function useAccount({
                       Remove
                     </Button>
                   </div>
-                ) : (
-                  placeChange === "removed" && (
-                    // Hold the row's height so a second tap cannot land on Save.
-                    <output
-                      ref={removal}
-                      tabIndex={-1}
-                      className="mt-2 flex min-h-16 items-center justify-center gap-2 text-primary"
-                    >
-                      <Check /> Saved view removed.
-                    </output>
-                  )
                 )}
+                <output
+                  ref={removal}
+                  tabIndex={-1}
+                  className={
+                    removed
+                      ? // Cover the Remove button so a second tap cannot land on Save.
+                        "mt-2 flex min-h-16 items-center justify-center gap-2 text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                      : "sr-only"
+                  }
+                >
+                  {removed && (
+                    <>
+                      <Check /> Saved view removed.
+                    </>
+                  )}
+                </output>
                 <Button
                   className="mt-4 text-body"
                   disabled={busy}
