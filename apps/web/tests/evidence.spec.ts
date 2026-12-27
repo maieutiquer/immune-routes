@@ -154,7 +154,10 @@ test("a reader can report one claim from the index on a phone", async ({
       configurable: true,
     });
   });
+  const copy = page.getByRole("button", { name: "Copy report" });
+  await expect(copy).toBeVisible();
   await page.keyboard.press("Tab");
+  await expect(copy).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Report copied");
   await expect(page.locator("body")).toHaveAttribute(
@@ -165,7 +168,7 @@ test("a reader can report one claim from the index on a phone", async ({
     Object.defineProperty(navigator, "clipboard", { value: undefined });
     document.execCommand = () => false;
   });
-  await page.keyboard.press("Enter");
+  await copy.press("Enter");
   await expect(page.getByRole("status")).toContainText("Copy the selected");
   await expect(report).toBeFocused();
   expect(
