@@ -6,7 +6,7 @@ Summarise the change and its impact in one sentence, including for internal work
 
 Link the failing case and the passing checks. List skipped or retried tests and any checks that still need live access. Keep credentials, account data and private infrastructure details out of the PR.
 
-For visible changes, add before and after images at phone width.
+For visible changes, add before and after images at phone width and any other width affected.
 
 ## Release and recovery
 
