@@ -16,11 +16,14 @@ import { Input } from "@/components/ui/input";
 
 import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus } from "./Controls";
+import { discovery } from "./learning";
 import { labelledLimit, type Neighbours } from "./neighbourhood";
+import type { Progress } from "./progress";
 import { TopicGlyph } from "./TopicGlyph";
 
 export function Connections({
   children,
+  progress,
   links,
   catalog,
   focus,
@@ -30,6 +33,7 @@ export function Connections({
 }: {
   children: (visible: Neighbours, selection: string) => ReactNode;
   links: Neighbours;
+  progress: Progress | null;
   catalog: Record<string, Entry>;
   focus: string;
   inspect: (id: string) => void;
@@ -187,6 +191,11 @@ export function Connections({
                     <span>
                       {edge.from === id ? topic : title} <em>{edge.label}</em>{" "}
                       {edge.to === id ? topic : title}
+                      {progress && (
+                        <small>
+                          {neighbour.title} · {discovery(id, progress)}
+                        </small>
+                      )}
                     </span>
                     <ChevronRight data-icon="inline-end" />
                   </Button>

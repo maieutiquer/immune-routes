@@ -1,6 +1,7 @@
 import { isRecord } from "./account-data.ts";
+import { catalogVersion } from "./catalog-version.ts";
 
-export const catalogVersion = 2;
+export { catalogVersion };
 
 type Checkpoint = { step: number; topic?: string; finished: boolean };
 export type Progress = {
@@ -15,6 +16,8 @@ export type Progress = {
 export type SavedProgress = Progress & { generation: string };
 
 export type ProgressChange = {
+  // At most a journey and its diagram or quiz can open with a topic.
+  opened?: Record<string, number>;
   topic?: string | undefined;
   revision?: number | undefined;
   journey?: string | undefined;
@@ -72,9 +75,21 @@ export function isProgressChange(value: unknown): value is ProgressChange {
   return (
     isRecord(value) &&
     Object.keys(value).every((key) =>
-      ["topic", "revision", "journey", "step", "finish"].includes(key),
+      ["topic", "revision", "journey", "step", "finish", "opened"].includes(
+        key,
+      ),
     ) &&
-    (value.topic !== undefined || value.journey !== undefined) &&
+    (value.topic !== undefined ||
+      value.journey !== undefined ||
+      value.opened !== undefined) &&
+    (value.opened === undefined ||
+      (isRecord(value.opened) &&
+        Object.keys(value.opened).length > 0 &&
+        Object.keys(value.opened).length <= 2 &&
+        Object.entries(value.opened).every(
+          ([id, version]) =>
+            validId(id) && positive(version) && version <= catalogVersion,
+        ))) &&
     (value.topic === undefined
       ? value.revision === undefined
       : validId(value.topic) &&
@@ -96,6 +111,10 @@ export function applyProgress(
   let next = current;
   if (topic && (current.seen[topic] ?? 0) < revision)
     next = { ...next, seen: { ...next.seen, [topic]: revision } };
+  for (const [id, version] of Object.entries(change.opened ?? {})) {
+    if ((current.seen[id] ?? 0) < version)
+      next = { ...next, seen: { ...next.seen, [id]: version } };
+  }
   if (journey && step) {
     const previous = current.journeys[journey];
     const finished = previous?.finished || finish === true;

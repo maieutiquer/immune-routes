@@ -255,10 +255,12 @@ export function Topics({
               </b>
               <small className="block text-caption text-muted-foreground">
                 {(hover && captions[id]) || entry.kind}
-                {status === "Visited" && " · Visited"}
+                {(status === "Visited" || status === "Unvisited") &&
+                  " · " + status}
                 {(status === "New" || status === "Updated") && (
                   <span className="block text-primary">
-                    {status} · {revisions[id]?.note}
+                    {status}
+                    {revisions[id]?.note && " · " + revisions[id]?.note}
                   </span>
                 )}
               </small>

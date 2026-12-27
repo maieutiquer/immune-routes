@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { entries, studies } from "@repo/knowledge-base";
 
+import { discovery } from "../app/learning.ts";
 import { inCatalog } from "../app/progress.server.ts";
 import {
   applyProgress,
@@ -11,6 +12,8 @@ import {
   isSavedProgress,
   startProgress,
 } from "../app/progress.ts";
+import { readingVisit } from "../app/visits.ts";
+import { fingerprints } from "../scripts/update-revisions.ts";
 
 await test("detours and revision updates preserve the intentional checkpoint", () => {
   const empty = startProgress();
@@ -52,6 +55,10 @@ await test("progress cannot contain quiz answers, arbitrary IDs or impossible st
     { topic: "__proto__" },
     { topic: "constructor" },
     { step: 2 },
+    { opened: {} },
+    { opened: { "site-node": -1 } },
+    { opened: { "quiz-linked": 1, answer: "a" } },
+    { opened: { "quiz-linked": 1, "site-node": 1, "journey-linked": 1 } },
     { topic: "bcell", answer: 0 },
     { topic: "bcell", revision: catalogVersion + 1 },
     { journey: "linked", step: 1.5 },
@@ -62,6 +69,9 @@ await test("progress cannot contain quiz answers, arbitrary IDs or impossible st
     { journey: "linked", step: 6 },
     { journey: "unknown", step: 1 },
     { topic: "unknown" },
+    { opened: { "quiz-unknown": 1 } },
+    { opened: { macrophage: 1 } },
+    { opened: { answer: 1 } },
     { journey: "defences", step: 1, topic: "c3b" },
     { journey: "linked", step: 2, finish: true },
   ])
@@ -94,6 +104,43 @@ await test("the entire current catalog fits the private snapshot", () => {
     all = applyProgress(all, change);
   }
   all = applyProgress(all, { journey: "linked", step: 5, finish: true });
+  for (const id of Object.keys(fingerprints())) {
+    if (Object.hasOwn(entries, id)) continue;
+    const change = readingVisit(undefined, undefined, id);
+    assert.ok(isProgressChange(change) && inCatalog(change), id);
+    all = applyProgress(all, change);
+    assert.equal(discovery(id, all), "Visited");
+  }
   assert.ok(isSavedProgress(all));
   assert.ok(Buffer.byteLength(JSON.stringify(all)) < 32768);
+});
+
+await test("opening a quiz or diagram preserves completion and the current checkpoint", () => {
+  const prior = applyProgress(startProgress(), {
+    journey: "linked",
+    step: 5,
+    finish: true,
+  });
+  assert.equal(discovery("journey-linked", prior), "Visited");
+  assert.equal(discovery("quiz-linked", prior), "Visited");
+  const opened = readingVisit(undefined, "complement", "quiz-complement");
+  const next = applyProgress(prior, opened);
+  assert.equal(next.latest, "linked");
+  assert.equal(next.journeys, prior.journeys);
+  assert.equal(applyProgress(next, opened), next);
+  assert.equal(discovery("quiz-complement", next), "Visited");
+  assert.equal(
+    discovery("quiz-complement", next, {
+      introduced: 1,
+      revised: catalogVersion + 1,
+    }),
+    "Updated",
+  );
+  const diagram = applyProgress(
+    next,
+    readingVisit("node", undefined, "site-node"),
+  );
+  assert.equal(discovery("site-node", diagram), "Visited");
+  assert.equal(discovery("node", diagram), "Visited");
+  assert.equal(discovery("mechanism-binding", diagram), "Unvisited");
 });

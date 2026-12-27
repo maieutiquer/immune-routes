@@ -1,0 +1,1 @@
+Turn on automatic progress sync once to see which topics, journeys, anatomy locations, mechanisms and quizzes you’ve opened across devices. Check your totals in Account or filter the Library by visit status. Revised items show as Updated. Quiz answers stay private and are never saved.

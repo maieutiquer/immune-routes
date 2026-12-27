@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus, Topics } from "./Controls";
 import { diagramClaims, type Visual } from "./explore";
+import { discovery } from "./learning";
+import type { Progress } from "./progress";
 import { SourceLink } from "./SourceLink";
 import type { Evidence } from "./use-claims";
 
@@ -78,6 +80,7 @@ export type Sheet =
 
 export function DiagramDialog({
   sheet,
+  progress,
   close,
   catalog,
   visual,
@@ -89,6 +92,7 @@ export function DiagramDialog({
   mascot,
 }: {
   sheet: Sheet;
+  progress: Progress | null;
   close: () => void;
   catalog: Catalog;
   visual: Visual;
@@ -104,7 +108,12 @@ export function DiagramDialog({
     return (
       <Dialog title={sheet.label} mascot={mascot} close={close}>
         <p>Choose a topic shown in this region.</p>
-        <Topics catalog={catalog} ids={sheet.ids} select={inspect} />
+        <Topics
+          progress={progress}
+          catalog={catalog}
+          ids={sheet.ids}
+          select={inspect}
+        />
       </Dialog>
     );
   }
@@ -212,6 +221,10 @@ export function DiagramDialog({
         {items.map(({ item, id }) => {
           const open = (topic: string) =>
             pick(sheet, topic, places ? item.id : undefined);
+          const status = discovery(
+            (places ? "site-" : "mechanism-") + item.id,
+            progress,
+          );
           const count =
             item.topics.length +
             (item.topics.length === 1 ? " topic" : " topics");
@@ -224,6 +237,7 @@ export function DiagramDialog({
                   <small>
                     {id === focus ? "Keep " : "Show "}
                     {requiredItem(catalog, id).title}
+                    {status && " · " + status}
                   </small>
                 </span>
                 <ChevronRight data-icon="inline-end" />

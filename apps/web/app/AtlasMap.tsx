@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { requiredItem } from "./catalog";
 import { SearchStatus, SkipLink } from "./Controls";
 import type { Layout } from "./graph-layout.server";
+import { discovery } from "./learning";
+import type { Progress } from "./progress";
 import { NetworkGlyph, TopicGlyph } from "./TopicGlyph";
 
 type MapProps = {
@@ -279,12 +281,14 @@ export function AtlasMap({
 const DirectoryTopic = memo(function DirectoryTopic({
   id,
   entry,
+  status,
   lit,
   onInspect,
   onHover,
 }: {
   id: string;
   entry: Entry;
+  status: ReturnType<typeof discovery>;
   lit: boolean;
   onInspect: (id: string) => void;
   onHover: (id: string) => void;
@@ -303,6 +307,7 @@ const DirectoryTopic = memo(function DirectoryTopic({
         {entry.title}
         <small>
           {degree(id)} {degree(id) === 1 ? "connection" : "connections"}
+          {status && " · " + status}
         </small>
       </span>
       <ArrowRight data-icon="inline-end" />
@@ -344,6 +349,7 @@ const DirectoryLink = memo(function DirectoryLink({
 });
 
 export function Directory({
+  progress,
   catalog,
   inspect,
   highlight,
@@ -352,6 +358,7 @@ export function Directory({
   resume,
   children,
 }: MapProps & {
+  progress: Progress | null;
   showEdge: (index: number) => void;
   resume: () => void;
   children?: ReactNode;
@@ -481,6 +488,7 @@ export function Directory({
                   key={id}
                   id={id}
                   entry={e}
+                  status={discovery(id, progress)}
                   lit={id === highlight}
                   onInspect={onInspect}
                   onHover={onHover}

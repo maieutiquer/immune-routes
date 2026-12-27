@@ -98,3 +98,42 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
   await expect(button("Remember progress on this device")).toBeVisible();
   await expect(dialog).not.toContainText("Finished");
 });
+
+test("topic, diagram and quiz visits stay separate across reloads", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/"));
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Library").click();
+  await page.getByText("Track visited and updated topics").click();
+  await button("Remember progress on this device").click();
+  const dialog = page.getByRole("dialog");
+  const macrophage = dialog.getByRole("button", { name: /^Macrophage / });
+  await expect(macrophage).toContainText("Unvisited");
+  await macrophage.press("Enter");
+  await button("Anatomy").click();
+  await expect(page.locator(".ir-sites")).toBeVisible();
+  const seen = () =>
+    page.evaluate(() =>
+      Object.keys(
+        JSON.parse(localStorage.getItem("immune-routes:guest-progress")!).seen,
+      ),
+    );
+  await expect.poll(seen).toContainEqual(expect.stringMatching(/^site-/));
+  await button("Mechanism").click();
+  await expect.poll(seen).toContainEqual(expect.stringMatching(/^mechanism-/));
+  await withAccountRefresh(page, () =>
+    page.goto("/?journey=complement&step=7"),
+  );
+  await expect.poll(seen).toContain("quiz-complement");
+  await button("Journeys").click();
+  const row = dialog.getByRole("button", { name: /^Complement / });
+  await expect(row).toContainText("Quiz visited");
+  await expect(row).not.toContainText("Finished");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await button("Library").click();
+  await button("Visited").click();
+  await expect(macrophage).toContainText("Visited");
+  await expect(dialog.locator(".topics button")).toHaveCount(1);
+});
