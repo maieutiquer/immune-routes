@@ -4,6 +4,46 @@ import { withAccountRefresh } from "./account-refresh";
 
 test.use({ reducedMotion: "reduce" });
 
+test("selecting a diagram topic follows the same step as the journey overview", async ({
+  page,
+}) => {
+  const first = "/?journey=defences&view=mechanism";
+  const second = "/?journey=defences&step=2&view=mechanism";
+  await withAccountRefresh(page, () => page.goto(second));
+  const rail = page.getByRole("region", { name: "Journey overview" });
+  const active = rail.locator('[aria-current="step"]');
+  const mechanism = page.locator(".mech");
+  const innate = mechanism.getByRole("button", { name: /^Innate/ });
+  const adaptive = mechanism.getByRole("button", { name: /^Adaptive/ });
+  await adaptive.click();
+  await expect(page).toHaveURL(second);
+  await innate.press("Enter");
+  await expect(page).toHaveURL(first);
+  await expect(active).toContainText("Innate immunity");
+  await expect(page.locator("#reading")).toHaveText("Innate immunity");
+  await expect(
+    page.getByRole("button", { name: "Resume journey" }),
+  ).toHaveCount(0);
+  await adaptive.click();
+  await expect(page).toHaveURL(second);
+  await expect(active).toContainText("Adaptive immunity");
+  await expect(page.locator(".progress")).toContainText("Step 2 of 5");
+  await page.goBack();
+  await expect(page).toHaveURL(first);
+  await expect(active).toContainText("Innate immunity");
+  await rail.getByRole("button", { name: /Adaptive immunity/ }).click();
+  await expect(page).toHaveURL(second);
+  // A shared detour still opens with its original return point.
+  await withAccountRefresh(page, () => page.goto(second + "&topic=innate"));
+  await expect(active).toContainText("Adaptive immunity");
+  await expect(
+    page.getByRole("button", { name: "Resume journey" }),
+  ).toBeVisible();
+  await innate.click();
+  await expect(page).toHaveURL(first);
+  await expect(active).toContainText("Innate immunity");
+});
+
 test("retracing a topic and resuming a journey are independent", async ({
   page,
 }) => {

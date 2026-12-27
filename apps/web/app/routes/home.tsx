@@ -574,6 +574,20 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     change({ view: "network", map: "all", site: undefined, topic: "" });
   };
   const inspect = (id: string, fromCanvas = false) => {
+    // A topic in the visible journey overview is a step selection. Keep
+    // quiz reviews, full-map exploration and unrelated topics as detours.
+    if (
+      fromCanvas &&
+      study &&
+      !last &&
+      !all &&
+      !expanded &&
+      sheet === null &&
+      (!topic || study.topics.includes(topic))
+    ) {
+      const index = study.topics.indexOf(id);
+      if (index >= 0) return selectStep(index + 1);
+    }
     // Restoring the panel would clip the start of a neighbour's path.
     // Selecting the centre still opens the reading panel.
     const neighbour =
