@@ -203,15 +203,17 @@ await test("CI browser matrix covers every Playwright CI project and exact test 
   );
 
   // Compare exact Playwright test identities across all shards against unsharded CI.
-  const [unsharded, ...perShard] = await Promise.all([
-    listPlaywrightTests(),
-    ...entries.map((entry) =>
+  // Warm Playwright's transform cache once before fanning out shard listings so
+  // concurrent processes never race on source-map writes.
+  const unsharded = await listPlaywrightTests();
+  const perShard = await Promise.all(
+    entries.map((entry) =>
       listPlaywrightTests([
         `--project=${entry.project}`,
         ...(entry.shard ? [`--shard=${entry.shard}`] : []),
       ]),
     ),
-  ]);
+  );
   /** @type {Map<string, string>} */
   const seen = new Map();
   for (const [index, tests] of perShard.entries()) {
