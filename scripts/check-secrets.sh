@@ -54,16 +54,19 @@ for fixture in hosted bundle resend neon neon-env oauth; do
   grep -Fq "/probes/$fixture.txt" "$work/check" || { echo "Missing $fixture probe" >&2; exit 1; }
 done
 
-# Never print raw diagnostics. Even a redacted snippet can contain another
-# credential. Quote paths so a filename cannot inject a new log line.
-cat > "$work/report" <<'EOF'
-{{range .}}{{.RuleID}} {{.Commit}} {{printf "%q" .File}}:{{.StartLine}}{{"\n"}}{{end}}
-EOF
+# A second secret can appear in the same snippet or even in a filename.
+# Keep paths local and never print scanner diagnostics or matching text.
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  printf '%s\n' '{{range .}}{{.RuleID}} {{.Commit}} line {{.StartLine}}{{"\n"}}{{end}}' > "$work/report"
+else
+  printf '%s\n' '{{range .}}{{.RuleID}} {{.Commit}} {{printf "%q" .File}}:{{.StartLine}}{{"\n"}}{{end}}' > "$work/report"
+fi
 check() {
   local status=0
   scan "$@" --report-format template --report-template /scan/report --report-path=- \
     > "$work/results" 2> "$work/diagnostics" || status=$?
   if [[ "$status" == 23 ]]; then
+    echo "Potential secret in $2. Investigate locally before pushing." >&2
     cat "$work/results" >&2
   elif [[ "$status" != 0 ]]; then
     echo "Secret scanner failed (status $status)." >&2
