@@ -1,5 +1,6 @@
 import { isRecord } from "./account-data.ts";
 import { catalogVersion } from "./catalog-version.ts";
+import { steps } from "./journey.ts";
 
 export { catalogVersion };
 
@@ -10,6 +11,21 @@ export type Progress = {
   journeys: Record<string, Checkpoint>;
   latest?: string;
 };
+
+// The number of a step changes when a journey is edited. A study saves the
+// topic of a step and nothing for its quiz. Linked recognition has no topics,
+// so it saves the speaker of a step in the same field, or "quiz".
+export const linkedPlaces: readonly string[] = steps.map(
+  ({ speaker }) => speaker ?? "quiz",
+);
+
+// Earlier versions saved Linked recognition as a number in this order. Never
+// change it, even when the lesson changes.
+const numberedPlaces = ["antigen", "bcell", "peptide", "mhc", "quiz"];
+
+export function savedPlace(journey: string, { step, topic }: Checkpoint) {
+  return topic ?? (journey === "linked" ? numberedPlaces[step - 1] : "quiz");
+}
 
 // A new generation on every opt-in prevents a delayed visit from recreating
 // deleted history, even if another device has already enabled saving again.
@@ -69,18 +85,16 @@ export function isSavedProgress(value: unknown): value is SavedProgress {
   );
 }
 
-// Infer only visits encoded in the older checkpoint format. Every ordinary
-// study step stored a topic except the quiz. The original linked lesson used
-// numbered steps instead, with its question at step five. Carry these visits
-// forward on the next save, even when the reader moves to an earlier step.
+// Infer only visits encoded in the older checkpoint format. Carry them forward
+// on the next save, even when the reader moves to an earlier step.
 export function readProgress(raw: string | null) {
   if (raw === null) return null;
   const data: unknown = JSON.parse(raw);
   if (!isSavedProgress(data)) throw new Error("Invalid saved progress");
   for (const [id, checkpoint] of Object.entries(data.journeys)) {
     data.seen["journey-" + id] ??= 1;
-    const atQuiz = id === "linked" ? checkpoint.step === 5 : !checkpoint.topic;
-    if (atQuiz || checkpoint.finished) data.seen["quiz-" + id] ??= 1;
+    if (savedPlace(id, checkpoint) === "quiz" || checkpoint.finished)
+      data.seen["quiz-" + id] ??= 1;
   }
   return data;
 }
@@ -122,6 +136,7 @@ export function isProgressChange(value: unknown): value is ProgressChange {
 export function applyProgress(
   current: SavedProgress,
   change: ProgressChange,
+  places = linkedPlaces,
 ): SavedProgress {
   const { journey, step, topic, revision = 1, finish } = change;
   let next = current;
@@ -133,10 +148,18 @@ export function applyProgress(
   }
   if (journey && step) {
     const previous = current.journeys[journey];
+    // An open page can still count the steps of an earlier lesson. Trust the
+    // quiz it names over the number.
+    const place =
+      journey !== "linked"
+        ? topic
+        : change.opened?.["quiz-linked"]
+          ? "quiz"
+          : places[step - 1];
     const finished = previous?.finished || finish === true;
     if (
       previous?.step !== step ||
-      previous.topic !== topic ||
+      previous.topic !== place ||
       previous.finished !== finished ||
       current.latest !== journey
     )
@@ -145,7 +168,7 @@ export function applyProgress(
         latest: journey,
         journeys: {
           ...current.journeys,
-          [journey]: { step, ...(topic && { topic }), finished },
+          [journey]: { step, ...(place && { topic: place }), finished },
         },
       };
   }

@@ -1,6 +1,5 @@
 import { editions } from "./catalog-version.ts";
-import { steps } from "./journey.ts";
-import type { Progress } from "./progress.ts";
+import { linkedPlaces, type Progress, savedPlace } from "./progress.ts";
 
 export type ReadingList = {
   id: string;
@@ -48,13 +47,19 @@ export function discovery(
   return change && change.revised > seen ? "Updated" : "Visited";
 }
 
-export function checkpoint(data: Progress | null, study?: ReadingList) {
+export function checkpoint(
+  data: Progress | null,
+  study?: ReadingList,
+  places = linkedPlaces,
+) {
   const id = study?.id ?? "linked";
   const saved = data?.journeys[id];
   if (!saved) return;
-  const count = study ? study.topics.length + 1 : steps.length;
-  const index = saved.topic && study ? study.topics.indexOf(saved.topic) : -1;
-  const step = index >= 0 ? index + 1 : Math.min(count, saved.step);
+  const order = study ? [...study.topics, "quiz"] : places;
+  const count = order.length;
+  const index = order.indexOf(savedPlace(id, saved) ?? "");
+  // An edit can remove the saved step. Stay close, but never skip to the quiz.
+  const step = index >= 0 ? index + 1 : Math.min(count - 1, saved.step);
   return { step, count, finished: saved.finished };
 }
 
