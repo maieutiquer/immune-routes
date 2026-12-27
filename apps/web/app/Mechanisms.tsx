@@ -72,14 +72,12 @@ export function Mechanisms({ focus, catalog, inspect }: Props) {
     >
       <title id={uid + "-title"}>{scene.title}</title>
       <desc id={uid + "-desc"}>
-        {scene.caption}{" "}
-        {scene.actors
+        {`${scene.caption} ${scene.actors
           .map(
             ([topic, name, detail]) =>
               (catalog[topic]?.title ?? name) + " — " + detail,
           )
-          .join(". ")}
-        . Schematic examples, sizes and counts are illustrative.
+          .join(". ")}. Schematic examples, sizes and counts are illustrative.`}
       </desc>
       <defs>
         <radialGradient id={uid + "-light"}>

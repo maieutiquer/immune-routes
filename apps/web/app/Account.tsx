@@ -348,7 +348,7 @@ function Credentials({
             </Button>
           )}
           <Button type="submit" className="mt-4 text-body">
-            <span>{forms[mode].submit}</span>
+            {forms[mode].submit}
             <ArrowRight />
           </Button>
         </fieldset>
@@ -383,13 +383,11 @@ function Credentials({
         </Button>
       )}
       <p className="mt-3.5 -mb-1.75 text-center">
-        <span>
-          {create
-            ? "Already have an account?"
-            : login
-              ? "New to Immune Routes?"
-              : ""}
-        </span>{" "}
+        {create
+          ? "Already have an account?"
+          : login
+            ? "New to Immune Routes?"
+            : ""}{" "}
         <Button
           variant="link"
           disabled={busy}

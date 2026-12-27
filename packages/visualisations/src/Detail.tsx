@@ -698,7 +698,7 @@ export default function Detail({ view, step, inspect, focus }: DetailProps) {
     >
       <title id={`${id}-title`}>{title}</title>
       <desc id={`${id}-desc`}>
-        {description} Schematic, not to scale. Select a label to inspect it.
+        {`${description} Schematic, not to scale. Select a label to inspect it.`}
       </desc>
       <Definitions />
       <Selection.Provider value={focus}>

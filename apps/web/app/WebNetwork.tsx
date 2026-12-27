@@ -214,8 +214,7 @@ function Phrase({
               x="0"
               y={size * 0.33 + (n - (lines.length - 1) / 2) * step}
             >
-              {n > 0 ? " " : ""}
-              {line}
+              {(n > 0 ? " " : "") + line}
             </tspan>
           ))}
         </text>
@@ -432,8 +431,7 @@ function RimName({
             y={y + n * step}
             fontSize={fitted}
           >
-            {line}
-            {n < words.length - 1 && !line.endsWith("-") ? " " : ""}
+            {line + (n < words.length - 1 && !line.endsWith("-") ? " " : "")}
           </tspan>
         ))}
       </text>
