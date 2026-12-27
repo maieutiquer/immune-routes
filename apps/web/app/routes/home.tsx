@@ -306,7 +306,15 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [scriptIndex, setScriptIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const [highlight, hover] = useState("");
+  // Dismissing a dialog can uncover a map node under the pointer while
+  // navigation is pending. A preview belongs only to the view that set it.
+  const [preview, setPreview] = useState<{ key: string; id: string } | null>(
+    null,
+  );
+  if (preview && preview.key !== location.key) setPreview(null);
+  const highlight = preview?.key === location.key ? preview.id : "";
+  const hover = (id: string) =>
+    setPreview(id ? { key: location.key, id } : null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const evidence = useClaims(
     loaderData.claims,

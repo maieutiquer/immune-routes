@@ -44,6 +44,27 @@ test("selecting a diagram topic follows the same step as the journey overview", 
   await expect(active).toContainText("Innate immunity");
 });
 
+test("Library selection cannot carry a full-map preview into a neighbourhood", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1352, height: 840 });
+  await withAccountRefresh(page, () => page.goto("/?journey=defences&map=all"));
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^B cell / })
+    .first()
+    .click();
+  await expect(page.locator('.wn-stage [data-focus="bcell"]')).toBeVisible();
+  await page.locator(".switch").hover();
+  await expect(page.locator(".wn-stage [data-lit]")).toHaveCount(0);
+  const related = page.locator("aside .topics button").first();
+  await related.focus();
+  await expect(page.locator(".wn-stage [data-lit]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Library", exact: true }).focus();
+  await expect(page.locator(".wn-stage [data-lit]")).toHaveCount(0);
+});
+
 test("returning through a lesson topic on a detour keeps the original step", async ({
   page,
 }) => {
