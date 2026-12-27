@@ -11,7 +11,10 @@ A solo developer directs the project. AI agents write, review and test all code.
 - `pnpm dev` provisions local Postgres and migrates as the owner. Only the restricted role runs the app. Keep hosted secrets out of builds, Terraform state and GitHub.
 - Cloud Run terminates HTTPS. `apps/web/server.mjs` selects one trusted action origin at startup. Keep builds environment-independent.
 - `pnpm run check:infra` uses mock plans. For provider changes outside Git, update the [security review](HOSTING.md#security-review) and run `pnpm run check:security` from a trusted checkout. Keep private details out of Git.
-- In sensitive PRs, record independent review against the final commit or state its absence. Leave production approval to the operator. Track paid-launch prerequisites in [docs/launch.md](docs/launch.md) and work for a second developer in [docs/team.md](docs/team.md).
+- See each new test fail against the broken behaviour before it passes.
+- Reproduce a visible bug in the browser before fixing it. Check the fixed flow at phone width.
+- Turn deferred work into an issue.
+- In sensitive PRs, record [independent review](docs/review.md) against the final commit or state its absence. Leave production approval to the operator. Track paid-launch prerequisites in [docs/launch.md](docs/launch.md) and work for a second developer in [docs/team.md](docs/team.md).
 - Keep agent instructions terse and project-specific. Skip tool tutorials. Show engineering decisions and evidence in the README. Run `pnpm run docs` after changing workspace dependencies, routes or catalog and journey counts.
 - Before changing Turbo tasks, consult `node_modules/turbo/docs/README.md` for the installed version.
 
