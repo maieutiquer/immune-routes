@@ -5,6 +5,15 @@ umask 077
 : "${TF_VAR_environment:?}" "${TF_VAR_image:?}" "${TF_VAR_database_secret_version:?}"
 : "${TF_VAR_auth_secret_version:?}" "${TF_VAR_google_oauth_secret_version:?}"
 : "${TF_VAR_project_id:?}" "${TF_VAR_region:?}" "${BOOTSTRAP:?}" "${ROLLBACK:?}"
+# The production lock spans admission, migration, both applies and verification.
+pinned=false
+if [[ "$TF_VAR_environment" == production && "$BOOTSTRAP" == false && "$ROLLBACK" == false ]]; then
+  [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "${ADMITTED_SHA:-}" == "$GITHUB_SHA" ]] || {
+    echo "::error::Missing or mismatched production release commit."
+    exit 1
+  }
+  pinned=true
+fi
 TF_DATA_DIR=$(mktemp -d)
 export TF_DATA_DIR
 trap 'rm -rf "$TF_DATA_DIR"' EXIT
@@ -64,13 +73,17 @@ make_plan() {
     }
 }
 
-apply_plan() {
+check_main() {
+  if [[ "$pinned" == true ]]; then return; fi
   local current
   current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
   [[ "$current" == "$GITHUB_SHA" ]] || {
     echo "::error::main changed before apply. Restart Deploy with its current commit."
     exit 1
   }
+}
+
+apply_plan() {
   release_terraform apply -input=false -lock-timeout=3m "$plan"
   local deployed_image
   deployed_image=$(release_terraform output -raw deployed_image)
@@ -93,6 +106,7 @@ retire_preview() {
     (.before.traffic_statuses | length == 2 and any(.[]; pinned) and
       any(.[]; .tag == $tag and (.percent // 0) == 0 and (.revision | split("/")[-1]) == $candidate)) and
     (.after.traffic | length == 1 and (.[0] | pinned))' "$TF_DATA_DIR/plan.json" >/dev/null
+  # A newer main must not strand this run's validated zero-traffic tag.
   apply_plan
   release_terraform show -json | jq 2>/dev/null -e --arg serving "$serving" '
     .values.root_module.resources[] | select(.address == "google_cloud_run_v2_service.app") | .values |
@@ -154,6 +168,7 @@ change='.resource_changes[] | select(.address == "google_cloud_run_v2_service.ap
 actions=$(jq 2>/dev/null -er "$change | .actions | join(\",\")" "$TF_DATA_DIR/plan.json")
 if [[ "$BOOTSTRAP" == true ]]; then
   [[ "$actions" == create && "$ROLLBACK" == false ]] || exit 1
+  check_main
   apply_plan
   candidate=$(revision)
   smoke "$candidate" "$CLOUD_RUN_URL" "$PUBLIC_HOST"
@@ -215,6 +230,7 @@ if [[ "$actions" == update ]]; then
     ($next | length) == 2 and
     any($next[]; .percent == 100 and .revision == $serving and .type == "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION") and
     any($next[]; .percent == 0 and .tag == $tag and .type == "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST")' "$TF_DATA_DIR/plan.json" >/dev/null
+  check_main
   echo "Preview $tag must be removed before resuming deployments if this run is interrupted." >> "$GITHUB_STEP_SUMMARY"
   trap preview_failed EXIT
   apply_plan
@@ -231,6 +247,7 @@ if [[ "$actions" == update ]]; then
     any(.before.traffic_statuses[]; .tag == $tag and (.percent // 0) == 0 and (.revision | split("/")[-1]) == $candidate) and
     (.after.traffic | length == 1 and .[0].percent == 100 and .[0].type == "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST")
     ' "$TF_DATA_DIR/plan.json" >/dev/null
+  check_main
   echo "Switching traffic to $candidate. If verification fails, inspect live traffic and follow the release recovery guide." >> "$GITHUB_STEP_SUMMARY"
   apply_plan
   trap 'rm -rf "$TF_DATA_DIR"' EXIT

@@ -46,7 +46,7 @@ async function request(path, method = "GET", data = {}) {
 
 /** @param {string} path @param {string} method @param {object} data */
 async function waitFor(path, method, data) {
-  current();
+  if (target === "staging") current();
   let operation = await request(path, method, data);
   const name = operation.name;
   assert.ok(
@@ -115,6 +115,12 @@ try {
       image ===
         `${region}-docker.pkg.dev/${project}/immune-routes/immune-routes@${env.EXPECTED_DIGEST}`,
   );
+  if (target === "production") {
+    assert.ok(
+      /^[0-9a-f]{40}$/.test(env.GITHUB_SHA ?? "") &&
+        env.ADMITTED_SHA === env.GITHUB_SHA,
+    );
+  }
   let config = await request(job);
   const container = check(config);
   if (container.image !== image) {
