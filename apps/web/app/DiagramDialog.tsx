@@ -14,6 +14,7 @@ import { Dialog, SearchStatus } from "./Controls";
 import { diagramClaims, regionLinks, type Visual } from "./explore";
 import { discovery } from "./learning";
 import type { Progress } from "./progress";
+import { ReportLink } from "./ReportLink";
 import { SourceLink } from "./SourceLink";
 import type { Evidence } from "./use-claims";
 
@@ -59,11 +60,12 @@ export function Sources({
             <SourceLink claim={c} />
             <p className="text-caption">{c.limit}</p>
             <a
-              className="inline-block py-1 text-primary hover:underline"
+              className="mr-4 inline-block py-1 text-primary hover:underline"
               href={"/evidence?claim=" + id}
             >
               Where {id} is used
             </a>
+            <ReportLink id={id} />
           </article>
         );
       })}

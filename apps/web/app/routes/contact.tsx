@@ -1,5 +1,11 @@
+import { Copy } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
+
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+import { claimReport } from "../claim-report.server";
+import { copyField } from "../copy-field";
 import { pageMeta } from "../discovery";
 import { Notice } from "../Notices";
 import type { Route } from "./+types/contact";
@@ -13,15 +19,88 @@ export function meta() {
   );
 }
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const email = process.env.PUBLIC_CONTACT_EMAIL?.trim();
   return {
     operator: process.env.PUBLIC_OPERATOR_DETAILS?.trim(),
-    email: process.env.PUBLIC_CONTACT_EMAIL?.trim(),
+    email,
+    report: claimReport(new URL(request.url).searchParams.get("claim"), {
+      email,
+      release: process.env.RELEASE_SHA,
+    }),
   };
 }
 
+type Report = NonNullable<ReturnType<typeof claimReport>>;
+
+const unchanging = () => () => {};
+
+function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState("");
+  // Without JavaScript the reader selects the report. Hide the button, which
+  // could not copy it.
+  const scripted = useSyncExternalStore(
+    unchanging,
+    () => true,
+    () => false,
+  );
+
+  async function copy() {
+    setStatus("");
+    setStatus(
+      (await copyField(field.current!))
+        ? "Report copied"
+        : "Copy the selected report using your device’s copy command.",
+    );
+  }
+
+  return (
+    <>
+      <p>
+        <label htmlFor="report" className="font-semibold text-foreground">
+          Report for claim {id}
+        </label>
+      </p>
+      <p id="report-help">
+        Copy this report and add what is wrong. Suggest a better source if you
+        know one. This page sends nothing.
+      </p>
+      <textarea
+        ref={field}
+        id="report"
+        aria-describedby="report-help"
+        readOnly
+        rows={14}
+        defaultValue={text}
+        className="mt-2 field-sizing-content w-full rounded-lg border border-input bg-field px-3.5 py-3 font-sans text-base"
+      />
+      <Button className="mt-2.5" hidden={!scripted} onClick={() => void copy()}>
+        <Copy />
+        Copy report
+      </Button>
+      <output className="mt-2 block text-sm">{status}</output>
+      {mailto && (
+        <p>
+          <a href={mailto}>Email this report</a>
+        </p>
+      )}
+      <p>
+        {mailto
+          ? "You can also paste it into "
+          : "Our email address is pending. For now, paste the report into "}
+        <a rel="nofollow noreferrer" href="/repository/issues">
+          a public issue
+        </a>
+        , which needs a GitHub account and shows your username. Omit personal
+        information, patient data and private screenshots.
+      </p>
+    </>
+  );
+}
+
 export default function Contact({ loaderData }: Route.ComponentProps) {
-  const { operator, email } = loaderData;
+  const { operator, email, report } = loaderData;
   return (
     <Notice title="Contact" updated="26 December 2026">
       <p>
@@ -64,14 +143,25 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
         <a href="/privacy#rights">your privacy rights</a>.
       </p>
       <h2 id="corrections">Scientific corrections and feedback</h2>
-      <p>
-        <a rel="nofollow noreferrer" href="/repository/issues">
-          Open a public issue
-        </a>{" "}
-        with the topic, the diagram or wording in question and a source if
-        available. Omit personal information, patient data and private
-        screenshots.
-      </p>
+      {report ? (
+        <ClaimReport key={report.id} report={report} />
+      ) : (
+        <>
+          <p>
+            <a rel="nofollow noreferrer" href="/repository/issues">
+              Open a public issue
+            </a>{" "}
+            with the topic, the diagram or wording in question and a source if
+            available. Omit personal information, patient data and private
+            screenshots.
+          </p>
+          <p>
+            For one claim, find it in the <a href="/evidence">evidence index</a>{" "}
+            and choose <strong>Report a problem</strong>. We fill in the claim
+            and its source for you.
+          </p>
+        </>
+      )}
       <h2>Security reports</h2>
       <p>
         Use the{" "}

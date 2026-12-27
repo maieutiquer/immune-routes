@@ -17,6 +17,7 @@ import { citation, pageMeta } from "../discovery";
 import { type RecordItem, search, searchable } from "../evidence-search";
 import { evidenceIndex } from "../evidence.server";
 import { PublicPage } from "../Notices";
+import { ReportLink } from "../ReportLink";
 import { SourceLink } from "../SourceLink";
 import type { Route } from "./+types/evidence";
 
@@ -91,6 +92,9 @@ function Citation({
       <p className="mb-0 text-sm">
         <strong className="text-foreground">Scope</strong> · {claim.limit}
       </p>
+      <div className="mt-2">
+        <ReportLink id={id} />
+      </div>
     </>
   );
 }

@@ -59,6 +59,25 @@ export async function testResponses(origin, host, name, analytics) {
     assert.doesNotMatch(operator, /mailto:/);
   }
   const site = "https://www.immuneroutes.org";
+  // A report comes from the catalog. Nothing else in the query reaches the page.
+  const report = await (
+    await request("/contact?claim=C-003&token=" + marker, 200)
+  ).text();
+  assert.match(report, /<textarea[^>]*>Claim: C-003\n/);
+  assert.ok(!report.includes(marker));
+  assert.ok(
+    report.includes('<link rel="canonical" href="' + site + '/contact"'),
+  );
+  assert.equal(
+    report.includes("mailto:support@example.org?subject="),
+    Boolean(host),
+  );
+  for (const claim of ["C-000", "__proto__", '"><script>' + marker]) {
+    const plain = await (
+      await request("/contact?claim=" + encodeURIComponent(claim), 200)
+    ).text();
+    assert.ok(!plain.includes("<textarea") && !plain.includes(marker));
+  }
   const robots = await request("/robots.txt", 200);
   assert.match(robots.headers.get("content-type") ?? "", /^text\/plain/);
   assert.ok(

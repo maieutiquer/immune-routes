@@ -28,7 +28,7 @@ Measured on 26 December 2026 with the production server on one Apple silicon Mac
 ## Release and monthly checks
 
 1. After production promotion, check the serving revision at [health](https://www.immuneroutes.org/health), the sitemap line in [robots.txt](https://www.immuneroutes.org/robots.txt) and the response type of the [XML sitemap](https://www.immuneroutes.org/sitemap.xml). Submit that URL in the verified Google and Bing properties. Keep the public Bing ownership tag on the production homepage.
-2. Inspect the homepage, study guide, one journey, evidence index and engineering case study in the webmaster reports. Compare the chosen canonical with the page head. Investigate blocked fetches or unexpectedly excluded pages before changing titles. Individual detours share the journey canonical by design.
+2. Inspect the homepage, study guide, one journey, evidence index and engineering case study in the webmaster reports. Compare the chosen canonical with the page head. Investigate blocked fetches or unexpectedly excluded pages before changing titles. Individual detours share the journey canonical by design. Claim links share the canonical of the evidence index or the contact page.
 3. Compare the last complete 28 days with the previous 28. Record indexed pages, search impressions, clicks and leading queries by landing page in the private operator log. Keep sparse data distinct from a measured zero. Compare branded and subject searches separately.
 4. Check mobile and desktop Core Web Vitals and investigate regressions using the same trace steps. Keep webmaster exports and user queries out of Git. These checks require no new analytics on the site.
 
