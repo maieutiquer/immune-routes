@@ -196,11 +196,13 @@ function ProgressSetting({
         {data
           ? local
             ? "Saving in this browser. Anyone using it as a guest can see your progress."
-            : "Saving to this account across devices."
+            : "Progress syncs automatically across your devices."
           : local
-            ? "Save visited topics and journey steps in this browser. Anyone using it as a guest can see them."
-            : "Save visited topics and journey steps to this account across devices. Guest history stays separate."}{" "}
-        Your progress excludes quiz answers.
+            ? "Remember progress in this browser. Other guests using it can see your progress."
+            : "Turn on automatic sync across devices for this account. Guest history stays separate."}{" "}
+        {!data &&
+          "Includes topics, diagrams, journey steps and quizzes you open. "}
+        Quiz answers are never saved.
       </p>
       {current.error && <p role="alert">{current.error}</p>}
       {generation ? (
@@ -251,7 +253,9 @@ function ProgressSetting({
           disabled={saving || !!current.error}
           onClick={() => submit({ action: "enable" })}
         >
-          {local ? "Remember progress on this device" : "Sync my progress"}
+          {local
+            ? "Remember progress on this device"
+            : "Turn on automatic sync"}
         </Button>
       )}
     </section>

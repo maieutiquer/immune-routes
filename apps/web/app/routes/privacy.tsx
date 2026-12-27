@@ -50,14 +50,16 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
       <h2>Optional learning progress</h2>
       <p>
         Saving progress is off by default and separate from usage sharing. When
-        enabled, we remember the topics and revisions you read, your latest
+        enabled, we remember which versions of topics, anatomy locations,
+        mechanisms, journeys and quizzes you open. We also save your latest
         journey, your position in each journey and which journeys you finish.
-        Quiz choices are never included. Progress can reveal what you study.
+        Quiz choices and scores are never included. Progress can reveal what you
+        study.
       </p>
       <p>
         Guest progress stays in this browser’s local storage and is visible to
         other guests using it. Signing in does not import it. Signed-in readers
-        can separately request account sync in Neon across devices. In{" "}
+        can turn on automatic account sync in Neon across devices. In{" "}
         <a href="/guide">Study guide</a>, choose Stop and clear progress to
         erase the current guest or account history. Clear site data to remove
         guest progress if you cannot use the setting. Account progress remains

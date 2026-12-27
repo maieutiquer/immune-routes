@@ -1,9 +1,12 @@
 import { entries, studies } from "@repo/knowledge-base";
+import { mechanisms } from "@repo/knowledge-base/mechanisms";
+import { sites } from "@repo/knowledge-base/sites";
 import { and, eq, sql } from "drizzle-orm";
 
 import { readAuthBody } from "./auth-guard.server.ts";
 import { getServices, reply } from "./auth.server.ts";
 import { steps } from "./journey.ts";
+import { revisions } from "./learning.ts";
 import {
   applyProgress,
   isProgressChange,
@@ -13,8 +16,25 @@ import {
 } from "./progress.ts";
 import { user } from "./schema.server.ts";
 
+const items = new Set([
+  ...sites.map(({ id }) => "site-" + id),
+  ...mechanisms.map(({ id }) => "mechanism-" + id),
+  ...["linked", ...studies.map(({ id }) => id)].flatMap((id) => [
+    "journey-" + id,
+    "quiz-" + id,
+  ]),
+]);
+
 export function inCatalog(change: ProgressChange) {
-  if (change.topic && !Object.hasOwn(entries, change.topic)) return false;
+  if (
+    change.topic &&
+    (!Object.hasOwn(entries, change.topic) ||
+      (change.revision ?? 1) > (revisions[change.topic]?.revised ?? 1))
+  )
+    return false;
+  for (const [id, version] of Object.entries(change.opened ?? {})) {
+    if (!items.has(id) || version > (revisions[id]?.revised ?? 1)) return false;
+  }
   if (!change.journey) return true;
   const study = studies.find((item) => item.id === change.journey);
   const last =

@@ -62,9 +62,7 @@ test("saved views are private and survive signing out and back in", async ({
   );
   expect(session?.httpOnly).toBe(true);
   expect(session?.sameSite).toBe("Lax");
-  await expect(
-    page.getByText(/server checks quiz answers without saving them/),
-  ).toBeVisible();
+  await expect(page.getByText(/Quiz answers are never saved/)).toBeVisible();
   const privacy = page.getByText("Account privacy and deletion");
   await privacy.click();
   await expect(page.getByText(/seven daily encrypted backups/)).toBeVisible();
@@ -123,10 +121,29 @@ test("saved views are private and survive signing out and back in", async ({
   });
 
   // Progress has its own opt-in. Visits must never replace a manual bookmark.
-  const sync = page.getByRole("button", { name: "Sync my progress" });
+  const sync = page.getByRole("button", { name: "Turn on automatic sync" });
   await sync.click();
   const stop = page.getByRole("button", { name: "Stop and clear progress" });
   await expect(stop).toBeVisible();
+  await expect(page.getByText(/Progress syncs automatically/)).toBeVisible();
+  const topics = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Topics / });
+  await expect(topics).toContainText("0 of");
+  await topics.press("Enter");
+  const macrophage = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Macrophage / });
+  await expect(macrophage).toContainText("Unvisited");
+  const writing = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("?progress") &&
+      response.request().method() === "POST",
+  );
+  await macrophage.press("Enter");
+  expect((await writing).status()).toBe(200);
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await expect(topics).toContainText("1 of");
   const progressURL = endpoint + "?progress";
   const progressHeaders = {
     Origin: new URL(page.url()).origin,
@@ -139,7 +156,8 @@ test("saved views are private and survive signing out and back in", async ({
     expect(response.status()).toBe(200);
     return response.json();
   };
-  const { generation } = await readProgress();
+  const { generation, seen } = await readProgress();
+  expect(seen).toHaveProperty("macrophage");
   const visit = {
     generation,
     change: { topic: "c3b", journey: "complement", step: 4 },

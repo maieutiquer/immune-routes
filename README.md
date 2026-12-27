@@ -28,9 +28,11 @@ The focused network shows every direct neighbour by default. Up to six connectio
 
 ### Returning to a lesson
 
-In **Journeys** or the study guide, guests can opt into device storage. Signed-in learners can opt into account sync. Each store has its own reset and neither imports the other. Opening a shared link can mark a topic visited. Advancing a lesson updates its checkpoint separately from the manual bookmark. A learner can mark a journey finished after a correct response. Completion records no answer or score. The current attempt stays in memory during a topic detour.
+Turn on progress in **Library**, **Journeys** or the study guide. Guests save on this device. Signed-in learners can turn on automatic sync once for their account. Guest history stays separate, and each store has its own reset. **Account** shows current visits by category with links back to the lists. The private bookmark holds one view independently of progress.
 
-**Library** filters unvisited topics and new or updated material. To publish a learning change, increment [catalogVersion](./apps/web/app/progress.ts) once for the release and record the affected topic IDs in [revisions](./apps/web/app/learning.ts). Set `introduced` and `revised` to that version for new topics. For revisions keep the original introduction version (1 for the initial catalog), advance `revised` and add a short note explaining the change. Formatting and software-only releases leave these versions alone. A first visit establishes the baseline without marking the entire catalog new.
+Opening a topic, journey, anatomy location, mechanism or quiz records its revision when the reading panel is visible. A shared link can count as a visit. Only deliberate journey steps move the checkpoint. Readers can mark a journey finished after a correct response. A visit never implies completion. No score or answer is saved. The current attempt stays in memory during a detour.
+
+**Library** distinguishes unvisited topics from material published since saving began. Revised items show **Updated** until reopened. Earlier checkpoints and finishes still count toward visits. Run `node apps/web/scripts/update-revisions.ts` after catalog edits and commit [the version table](./apps/web/app/catalog-version.ts) and [content fingerprints](./apps/web/scripts/reading-history.json). The [revision test](./apps/web/tests/learning.test.ts) checks these files. The generator compares catalog data, including topic links and their evidence, separately from rendering code and styling. Journey order and quiz feedback have their own revisions. Add optional revision notes in [learning.ts](./apps/web/app/learning.ts).
 
 ## Engineering highlights
 

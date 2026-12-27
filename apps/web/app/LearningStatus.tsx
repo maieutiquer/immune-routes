@@ -19,6 +19,9 @@ export function ReadingStatus({
   data: Progress | null;
 }) {
   const saved = checkpoint(data, study);
+  const id = study?.id ?? "linked";
+  const journey = discovery("journey-" + id, data);
+  const quiz = discovery("quiz-" + id, data);
   const changes = study?.topics.filter((id) => {
     const status = discovery(id, data);
     return status === "New" || status === "Updated";
@@ -30,6 +33,8 @@ export function ReadingStatus({
         : saved
           ? "Step " + saved.step + " of " + saved.count
           : (study ? study.topics.length + 1 : steps.length) + " steps"}
+      {journey && (!saved || journey === "Updated") && " · " + journey}
+      {quiz && " · Quiz " + quiz.toLowerCase()}
       {!!changes && (
         <span className="text-primary"> · {changes} new or updated</span>
       )}

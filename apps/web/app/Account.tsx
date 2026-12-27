@@ -35,6 +35,7 @@ import {
   type Study,
 } from "./journey";
 import { useProgress } from "./ProgressControls";
+import { type ProgressSection, ProgressSummary } from "./ProgressSummary";
 
 type Props = {
   enabled: boolean;
@@ -45,6 +46,7 @@ type Props = {
   state: AtlasState;
   catalog: Record<string, Entry>;
   studies: Study[];
+  browseProgress: (section: ProgressSection) => void;
   resume: (state: AtlasState) => void;
   callbackError: boolean;
 };
@@ -406,10 +408,11 @@ function AccountPrivacy() {
         Guest commentary choices stay in this browser. For accounts, we store
         your name, email, sign-in details, cast commentary preference and any
         bookmark you save. If you opt in to progress sync we also store visited
-        topics, revisions, journey steps and completion. Depending on how you
-        sign in, this includes a password hash, Google account ID and profile
-        image URL, or passkey public keys and device details. Older accounts may
-        still have Google sign-in tokens.
+        topics, diagrams, journeys and quizzes, their revisions, journey steps
+        and completion. We never save quiz answers. Depending on how you sign
+        in, this includes a password hash, Google account ID and profile image
+        URL, or passkey public keys and device details. Older accounts may still
+        have Google sign-in tokens.
       </p>
       <p>
         A cookie keeps you signed in. Sessions may include your browser and
@@ -532,6 +535,7 @@ export function useAccount({
   state,
   catalog,
   studies,
+  browseProgress,
   resume,
   callbackError,
 }: Props) {
@@ -1021,8 +1025,21 @@ export function useAccount({
                     </span>
                   </Switch>
                 )}
+                {progress.data && (
+                  <ProgressSummary
+                    data={progress.data}
+                    catalog={catalog}
+                    studies={studies}
+                    browse={browseProgress}
+                  />
+                )}
+                {progress.settings}
                 <h3 className="mt-2">Private bookmark</h3>
-                {bookmark ? (
+                <p>
+                  Keep one view to return to, even as your learning progress
+                  changes.
+                </p>
+                {bookmark && (
                   <Button
                     variant="row"
                     className="mt-2 p-3.5"
@@ -1043,11 +1060,6 @@ export function useAccount({
                     </div>
                     <ChevronRight data-icon="inline-end" />
                   </Button>
-                ) : (
-                  <p>
-                    Save your current view and journey step here. The server
-                    checks quiz answers without saving them.
-                  </p>
                 )}
                 <Button
                   className="mt-4 text-body"
@@ -1064,7 +1076,6 @@ export function useAccount({
                     <Check /> Place saved.
                   </output>
                 )}
-                {progress.settings}
                 {account.passkeys && (
                   <Passkeys
                     keys={keys}

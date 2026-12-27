@@ -58,7 +58,7 @@ import {
   steps,
   type Study,
 } from "../journey";
-import { checkpoint, discovery, revisions } from "../learning";
+import { checkpoint, discovery } from "../learning";
 import { ContinueReading } from "../LearningStatus";
 import { finishLines, mapLine, panelLines, searchAside } from "../margins";
 import { NoticeLinks } from "../Notices";
@@ -78,6 +78,7 @@ import {
 import { useUsage } from "../Usage";
 import { useClaims } from "../use-claims";
 import { useStepSwipe } from "../use-step-swipe";
+import { diagramItem, readingVisit } from "../visits";
 import type { Route } from "./+types/home";
 
 export function meta({ loaderData, location }: Route.MetaArgs) {
@@ -292,9 +293,9 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       ? "account"
       : null,
   );
-  const [scope, setScope] = useState<"All" | "Unvisited" | "New & updated">(
-    "All",
-  );
+  const [scope, setScope] = useState<
+    "All" | "Unvisited" | "Visited" | "New & updated"
+  >("All");
   const [group, setGroup] = useState<TopicGroup>("All");
   const [filter, setFilter] = useState("");
   const [outcome, setOutcome] = useState<Outcome>({});
@@ -431,6 +432,14 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     state,
     catalog,
     studies: routes,
+    browseProgress: (section) => {
+      if (section === "anatomy" || section === "mechanism") {
+        show(null);
+        setSheet(section);
+      } else {
+        show(section);
+      }
+    },
     resume: (saved) => {
       setExpanded(false);
       change({
@@ -466,8 +475,12 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   // A shared page can mark a topic read but must never replace a checkpoint.
   // A cookie refresh, opt-in or another tab changing accounts must not
   // replay an already displayed topic into a different reader's history.
+  const readingJourney = topic ? undefined : journeyId;
+  // Quiz feedback can show a mechanism based on the answer. It is not a
+  // separate visit. Record only that the question itself was opened.
+  const item = quizzing ? "quiz-" + journeyId : diagramItem(visual);
   const observed = useRef<{
-    topic: string | undefined;
+    key: string;
     reader: string;
     recorded: boolean;
   } | null>(null);
@@ -475,22 +488,22 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     !all && !canvasExpanded && !state.evidence && !panel && sheet === null;
   useEffect(() => {
     if (!reader) return;
-    if (!observed.current || observed.current.topic !== focus)
-      observed.current = { topic: focus, reader, recorded: false };
+    const key = [focus, readingJourney, item, step].join("/");
+    if (!observed.current || observed.current.key !== key)
+      observed.current = { key, reader, recorded: false };
     const visit = observed.current;
-    if (!focus || !showingReading || visit.reader !== reader || visit.recorded)
-      return;
-    const topicId = focus;
+    if (!showingReading || visit.reader !== reader || visit.recorded) return;
+
     function visible() {
       if (document.hidden || visit.recorded) return;
       visit.recorded = true;
-      record({ topic: topicId, revision: revisions[topicId]?.revised ?? 1 });
+      record(readingVisit(focus, readingJourney, item));
     }
     visible();
     if (visit.recorded) return;
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
-  }, [focus, reader, record, showingReading]);
+  }, [focus, readingJourney, item, step, reader, record, showingReading]);
   // Return to the picture the reader left, wherever the detour ended.
   const departure = trail
     .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
@@ -511,10 +524,12 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     setDirection(route === study && n < step ? "back" : "forward");
     const next = route?.topics[n - 1];
     if (explicitStep || n !== step || route !== study || (!topic && !all)) {
+      const journey = route?.id ?? "linked";
+      const quiz = n === (route ? route.topics.length + 1 : steps.length);
       record({
-        journey: route?.id ?? "linked",
+        journey,
         step: n,
-        ...(next && { topic: next, revision: revisions[next]?.revised ?? 1 }),
+        ...readingVisit(next, journey, quiz ? "quiz-" + journey : undefined),
       });
     }
     const keepSite =
@@ -585,6 +600,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   };
   const selectTopic = (id: string) => {
     setExpanded(false);
+    // Reselecting the current topic after enabling progress is a new visit.
+    if (id === topic) observed.current = null;
     // Library routes use a centred neighbourhood for older topics too.
     change({
       view: visual.kind === "all" ? "network" : view,
@@ -671,6 +688,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     .filter((id) => {
       if (!learning || panel !== "library" || scope === "All") return true;
       const status = discovery(id, learning);
+      if (scope === "Visited") return status === "Visited";
       return scope === "Unvisited"
         ? status === "New" || status === "Unvisited"
         : status === "New" || status === "Updated";
@@ -816,6 +834,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           </div>
         )}
         <Canvas
+          progress={learning}
           {...mapProps}
           previousTopic={previousTopic}
           lessonTopics={study?.topics}
@@ -863,7 +882,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
           )}
         </Canvas>
         {all && !canvasExpanded && (
-          <Directory {...mapProps} resume={() => go(step)}>
+          <Directory progress={learning} {...mapProps} resume={() => go(step)}>
             {commentary && <AtlasLine>{mapLine}</AtlasLine>}
           </Directory>
         )}
@@ -1169,6 +1188,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   </div>
                   <Topics
                     ids={ids}
+                    progress={learning}
                     catalog={catalog}
                     select={inspect}
                     hover={hover}
@@ -1243,6 +1263,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       {sheet !== null && !state.evidence && (
         <DiagramDialog
           sheet={sheet}
+          progress={learning}
           mascot={commentary}
           close={() => setSheet(null)}
           visual={visual}
@@ -1343,21 +1364,29 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   ))}
                 </fieldset>
               )}
+              {!learning && panel === "library" && progress.settings && (
+                <details className="my-2 text-sm">
+                  <summary className="cursor-pointer font-semibold text-primary">
+                    Track visited and updated topics
+                  </summary>
+                  {progress.settings}
+                </details>
+              )}
               {learning && panel === "library" && (
                 <div className="my-2 flex flex-wrap gap-1">
-                  {(["All", "Unvisited", "New & updated"] as const).map(
-                    (item) => (
-                      <Button
-                        key={item}
-                        variant="tab"
-                        className="px-2 text-caption"
-                        aria-pressed={scope === item}
-                        onClick={() => setScope(item)}
-                      >
-                        {item}
-                      </Button>
-                    ),
-                  )}
+                  {(
+                    ["All", "Unvisited", "Visited", "New & updated"] as const
+                  ).map((item) => (
+                    <Button
+                      key={item}
+                      variant="tab"
+                      className="px-2 text-caption"
+                      aria-pressed={scope === item}
+                      onClick={() => setScope(item)}
+                    >
+                      {item}
+                    </Button>
+                  ))}
                 </div>
               )}
               <SearchStatus
@@ -1374,7 +1403,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   ids={matching}
                   catalog={catalog}
                   select={selectTopic}
-                  progress={panel === "library" ? learning : null}
+                  progress={learning}
                 />
               )}
             </>
@@ -1390,7 +1419,17 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   onClick={() => selectStep(i + 1)}
                 >
                   <Badge className="step-number">{i + 1}</Badge>
-                  {title}
+                  <span>
+                    {title}
+                    {learning && (i === titles.length - 1 || study) && (
+                      <small className="block text-caption text-muted-foreground">
+                        {discovery(
+                          study?.topics[i] ?? "quiz-" + journeyId,
+                          learning,
+                        )}
+                      </small>
+                    )}
+                  </span>
                   <ChevronRight data-icon="inline-end" />
                 </Button>
               ))}

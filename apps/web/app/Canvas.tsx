@@ -52,6 +52,7 @@ import {
   SpeedButton,
   usePlaybackRate,
 } from "./Playback";
+import type { Progress } from "./progress";
 import { Sites } from "./Sites";
 import { TopicGlyph } from "./TopicGlyph";
 import { useDiagramZoom } from "./use-diagram-zoom";
@@ -64,6 +65,7 @@ const modes = [
 ] as const;
 
 type CanvasProps = {
+  progress: Progress | null;
   previousTopic?: string | undefined;
   lessonTopics?: readonly string[] | undefined;
   mascot: boolean;
@@ -273,6 +275,7 @@ export function Canvas(props: CanvasProps) {
           {(links) =>
             visual.kind === "network" ? (
               <Connections
+                progress={props.progress}
                 key={focus}
                 links={links}
                 focus={focus}
