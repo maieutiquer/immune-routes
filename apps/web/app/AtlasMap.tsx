@@ -21,6 +21,7 @@ import type { Layout } from "./graph-layout.server";
 import { discovery } from "./learning";
 import type { Progress } from "./progress";
 import { NetworkGlyph, TopicGlyph } from "./TopicGlyph";
+import { VisitLabel, VisitMark } from "./VisitMark";
 
 type MapProps = {
   catalog: Record<string, Entry>;
@@ -100,6 +101,7 @@ const MapNode = memo(function MapNode({
   id,
   kind,
   place: { x, y, r, name },
+  status,
   active,
   linked,
   hover,
@@ -107,6 +109,7 @@ const MapNode = memo(function MapNode({
   id: string;
   kind: string;
   place: Place;
+  status: ReturnType<typeof discovery>;
   active: boolean;
   linked: boolean;
   hover: (id: string) => void;
@@ -134,6 +137,12 @@ const MapNode = memo(function MapNode({
       >
         <NetworkGlyph id={id} kind={kind} small />
       </g>
+      <VisitMark
+        status={status}
+        x={-(r + 4) * 0.7}
+        y={-(r + 4) * 0.7}
+        size={status === "Unvisited" ? (r > 12 ? 12 : 9) : r > 12 ? 17 : 13}
+      />
     </g>
   );
 });
@@ -196,11 +205,12 @@ const MapNames = memo(function MapNames({ layout }: { layout: Layout }) {
 });
 
 export function AtlasMap({
+  progress,
   catalog,
   layout,
   highlight,
   hover,
-}: Omit<MapProps, "inspect"> & { layout: Layout }) {
+}: Omit<MapProps, "inspect"> & { layout: Layout; progress: Progress | null }) {
   const adjacent = new Set<string>();
   if (highlight)
     for (const { from, to } of edges)
@@ -221,6 +231,7 @@ export function AtlasMap({
       id={id}
       kind={kind}
       place={requiredItem(layout, id)}
+      status={discovery(id, progress)}
       active={highlight === id}
       linked={lit && adjacent.has(id) && highlight !== id}
       hover={hover}
@@ -307,7 +318,12 @@ const DirectoryTopic = memo(function DirectoryTopic({
         {entry.title}
         <small>
           {degree(id)} {degree(id) === 1 ? "connection" : "connections"}
-          {status && " · " + status}
+          {status && (
+            <>
+              {" "}
+              · <VisitLabel status={status} />
+            </>
+          )}
         </small>
       </span>
       <ArrowRight data-icon="inline-end" />
@@ -419,6 +435,19 @@ export function Directory({
           Immune network
         </h1>
         {children}
+        {progress && (
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <VisitLabel status="Unvisited" />
+            <VisitLabel status="Visited" />
+            <span className="text-xs text-muted-foreground">
+              {
+                all.filter(([id]) => discovery(id, progress) === "Visited")
+                  .length
+              }{" "}
+              of {all.length} topics
+            </span>
+          </div>
+        )}
         <div className="mb-3 flex gap-2">
           {(
             [

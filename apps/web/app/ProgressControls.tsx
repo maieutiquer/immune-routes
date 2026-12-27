@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AccountError, getAccount, request } from "./account-request";
 import {
   applyProgress,
+  catalogVersion,
   isSavedProgress,
   type Progress,
   type ProgressChange,
@@ -16,6 +17,12 @@ import {
 const key = "immune-routes:guest-progress";
 const endpoint = "/api/account?progress";
 const guest = "guest";
+const emptyVisit: SavedProgress = {
+  generation: "",
+  baseline: catalogVersion,
+  seen: {},
+  journeys: {},
+};
 
 type Operation =
   | { action: "enable" }
@@ -59,6 +66,7 @@ async function sync(owner: string, operation?: Operation) {
 type Snapshot = { owner: string; data: SavedProgress | null; error?: string };
 type ProgressControls = {
   reader: string | null;
+  visits: Progress | null;
   data: Progress | null;
   record: (change: ProgressChange) => void;
   settings: React.ReactNode;
@@ -72,6 +80,22 @@ export function useProgress(owner: string | null): ProgressControls {
   const current = owner && owner === snapshot?.owner ? snapshot : null;
   const data = current?.data ?? null;
   const generation = data?.generation;
+
+  // Temporary visits never enter the sync queue or become the seed for
+  // a saved history. Drop them on a reader switch or when saving starts.
+  const [temporary, setTemporary] = useState<{
+    owner: string;
+    data: SavedProgress;
+  }>();
+  if (temporary && (data || (owner && owner !== temporary.owner)))
+    setTemporary(undefined);
+  const visits =
+    data ??
+    (owner && temporary?.owner === owner
+      ? temporary.data
+      : current
+        ? emptyVisit
+        : null);
 
   // Serialize writes so fast navigation cannot undo the newest checkpoint.
   // Never send guest data or a full client-authored snapshot to an account.
@@ -156,9 +180,16 @@ export function useProgress(owner: string | null): ProgressControls {
   const record = useMemo(
     () => (change: ProgressChange) => {
       if (generation) submit({ generation, change });
-      else if (loading) pending.current.push(change);
+      else if (owner) {
+        if (loading) pending.current.push(change);
+        setTemporary((previous) => {
+          const prior = previous?.owner === owner ? previous.data : emptyVisit;
+          const next = applyProgress(prior, change);
+          return prior === next ? previous : { owner, data: next };
+        });
+      }
     },
-    [loading, generation, submit],
+    [loading, generation, submit, owner],
   );
 
   const settings = current && (
@@ -172,7 +203,7 @@ export function useProgress(owner: string | null): ProgressControls {
       saving={saving}
     />
   );
-  return { data, record, settings, reader: owner };
+  return { data, visits, record, settings, reader: owner };
 }
 
 function ProgressSetting({
@@ -197,8 +228,8 @@ function ProgressSetting({
             ? "Saving in this browser. Anyone using it as a guest can see your progress."
             : "Progress syncs automatically across your devices."
           : local
-            ? "Remember progress in this browser. Other guests using it can see your progress."
-            : "Turn on automatic sync across devices for this account. Guest history stays separate."}{" "}
+            ? "Visits reset on reload. Save future progress in this browser for all guests using it."
+            : "Visits reset on reload. Sync future progress across your devices. Guest history stays separate."}{" "}
         {!data &&
           "Includes topics, diagrams, journey steps and quizzes you open. "}
         Quiz answers are never saved.

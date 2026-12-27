@@ -28,7 +28,7 @@ The focused network shows every direct neighbour by default. Up to six connectio
 
 ### Returning to a lesson
 
-Turn on progress in **Library**, **Journeys** or the study guide. Guests save on this device. Signed-in learners can turn on automatic sync once for their account. Guest history stays separate, and each store has its own reset. **Account** shows current visits by category with links back to the lists. The private bookmark holds one view independently of progress.
+Hollow circles mark unvisited topics and checks mark visits on the map, journey strip and topic lists. By default these marks stay in memory and disappear on reload. Turn on saving for future visits in **Library**, **Journeys** or the study guide. Guests save on this device. Signed-in learners can turn on automatic sync once for their account. Guest history stays separate, and each store has its own reset. **Account** shows current visits by category with links back to the lists. The private bookmark holds one view independently of progress.
 
 Opening a topic, journey, anatomy location, mechanism or quiz records its revision when the reading panel is visible. A shared link can count as a visit. Only deliberate journey steps move the checkpoint. Readers can mark a journey finished after a correct response. A visit never implies completion. No score or answer is saved. The current attempt stays in memory during a detour.
 

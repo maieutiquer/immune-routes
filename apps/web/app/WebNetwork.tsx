@@ -3,11 +3,15 @@ import { edges } from "@repo/knowledge-base/network";
 import type { KeyboardEvent } from "react";
 
 import { requiredItem } from "./catalog";
+import { discovery } from "./learning";
 import { labelledLimit, type Neighbours } from "./neighbourhood";
+import type { Progress } from "./progress";
 import { shortTitle, wrap } from "./topic-label";
 import { glyphColour, NetworkGlyph } from "./TopicGlyph";
+import { VisitMark } from "./VisitMark";
 
 type NetworkProps = {
+  progress: Progress | null;
   links: Neighbours;
   highlightLesson: boolean;
   focus: string;
@@ -492,6 +496,7 @@ function Mark({
 }
 
 function Vertex({
+  progress,
   preview,
   emphasis,
   id,
@@ -500,6 +505,7 @@ function Vertex({
   count,
   inspect,
 }: {
+  progress: Progress | null;
   preview?: string | undefined;
   emphasis?: Emphasis;
   id: string;
@@ -509,6 +515,7 @@ function Vertex({
   count: number;
   inspect: (id: string) => void;
 }) {
+  const status = discovery(id, progress);
   const selected = i === undefined;
   const dense = count > labelledLimit;
   const point = dense && !selected ? rim(i, count) : undefined;
@@ -516,6 +523,8 @@ function Vertex({
     point ?? (selected ? (dense ? middle : centre) : slot(i, count));
   const at = selected ? "centre" : place(i, count);
   const r = point?.radius ?? (selected ? 72 : 42);
+  // Keep the visit mark inside the ends of the connection arrows.
+  const inset = (r - (selected ? 5 : 1)) * Math.SQRT1_2;
   const label = shortTitle(id, entry.title);
   const accessible =
     (emphasis ? emphasis + " " : "") +
@@ -529,7 +538,7 @@ function Vertex({
       data-inspect={id}
       data-connection={preview}
       data-at={dense ? "rim" : at}
-      aria-description={entry.kind}
+      aria-description={status ? entry.kind + " · " + status : entry.kind}
       data-emphasis={emphasis}
       {...control(accessible, () => inspect(id))}
       aria-current={selected ? "true" : undefined}
@@ -575,6 +584,12 @@ function Vertex({
             <NetworkGlyph id={id} kind={entry.kind} />
           </g>
         </g>
+        <VisitMark
+          status={status}
+          x={-inset}
+          y={-inset}
+          size={point ? Math.min(28, r) : selected ? 34 : 29}
+        />
       </g>
       {emphasis && <Mark emphasis={emphasis} radius={point?.radius} />}
       <g fontWeight="700" fill={selected ? "currentColor" : "#f2f7ff"}>
@@ -623,6 +638,7 @@ function Vertex({
 }
 
 export function WebNetwork({
+  progress,
   focus,
   catalog,
   inspect,
@@ -659,6 +675,7 @@ export function WebNetwork({
       </desc>
       <g className="wn-stage">
         <Vertex
+          progress={progress}
           id={focus}
           entry={entry}
           count={visible.length}
@@ -668,6 +685,7 @@ export function WebNetwork({
             that fades in around them. Keep its original slot. */}
         {previousLink && (
           <Vertex
+            progress={progress}
             id={previousLink.id}
             entry={requiredItem(catalog, previousLink.id)}
             preview={
@@ -706,6 +724,7 @@ export function WebNetwork({
                 />
                 {!previous && (
                   <Vertex
+                    progress={progress}
                     emphasis={emphasis}
                     id={id}
                     entry={requiredItem(catalog, id)}

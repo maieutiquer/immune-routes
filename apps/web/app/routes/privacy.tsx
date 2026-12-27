@@ -49,12 +49,13 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
       </p>
       <h2>Optional learning progress</h2>
       <p>
-        Saving progress is off by default and separate from usage sharing. When
-        enabled, we remember which versions of topics, anatomy locations,
-        mechanisms, journeys and quizzes you open. We also save your latest
-        journey, your position in each journey and which journeys you finish.
-        Quiz choices and scores are never included. Progress can reveal what you
-        study.
+        Visit marks appear while you explore and reset on reload unless you turn
+        on saving. Saving progress is off by default and separate from usage
+        sharing. When enabled, we remember which versions of topics, anatomy
+        locations, mechanisms, journeys and quizzes you open. We also save your
+        latest journey, your position in each journey and which journeys you
+        finish. Quiz choices and scores are never included. Progress can reveal
+        what you study.
       </p>
       <p>
         Guest progress stays in this browser’s local storage and is visible to
