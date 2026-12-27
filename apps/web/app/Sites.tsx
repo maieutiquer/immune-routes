@@ -1,7 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Native HTML buttons and fieldsets cannot serve as SVG drawing groups. */
 import type { Entry } from "@repo/knowledge-base";
 import type { sites } from "@repo/knowledge-base/sites";
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import { requiredItem } from "./catalog";
 import { regionLinks } from "./explore";
@@ -1119,7 +1119,7 @@ function regions(
     ids.length > 1 && requiredItem(catalog, ids[0]!).title !== label;
   const headers = points.filter(needsHeading).length;
   const fixed = headers * 27 + (points.length - 1) * gap;
-  const height = Math.min(64, (446 - fixed) / rows);
+  const height = Math.min(64, (480 - fixed) / rows);
   let top = 260 - (fixed + rows * height) / 2;
   return points.map((point) => {
     const [label, x, y, ids] = point;
@@ -1141,6 +1141,7 @@ function Region({
   const { label, x, y, ids, header, top, total, height, left } = region;
   const selected = ids.includes(focus);
   const group = ids.length > 1;
+  const choice = useRef<SVGGElement>(null);
   const links = regionLinks(label, ids, catalog);
   const prefix = useId();
   const colour = selected ? sea : "#b9cddd";
@@ -1148,7 +1149,7 @@ function Region({
   const by = top + total / 2;
   const path = `M${left ? bx + 200 : bx} ${by}H${left ? 225 : 615}L${x} ${y}`;
   return (
-    <g role="group" aria-label={label}>
+    <g role="group" aria-label={label} className="site-region">
       <g pointerEvents="none" aria-hidden="true">
         <path
           d={path}
@@ -1163,6 +1164,15 @@ function Region({
           strokeOpacity={selected ? 1 : 0.8}
           strokeWidth={selected ? 2.75 : 1.75}
           fill="none"
+        />
+        <circle
+          className="site-pin"
+          cx={x}
+          cy={y}
+          r={selected ? 6 : 5}
+          fill={colour}
+          stroke="#0a1121"
+          strokeWidth={2}
         />
         {group && (
           <>
@@ -1182,7 +1192,7 @@ function Region({
                 y={top + 19}
                 textAnchor="middle"
                 fill={colour}
-                fontSize="16"
+                fontSize={Math.min(16, 184 / (label.length * 0.6))}
                 fontWeight="650"
               >
                 {label}
@@ -1191,6 +1201,27 @@ function Region({
           </>
         )}
       </g>
+      {header > 0 && (
+        // There is no single destination for a location such as White pulp.
+        // Tapping its dot brings the current or first choice into focus.
+        <circle
+          cx={x}
+          cy={y}
+          r={25}
+          fill="transparent"
+          className="cursor-pointer"
+          role="button"
+          aria-label={"Find topics in " + label}
+          tabIndex={0}
+          onClick={() => choice.current?.focus()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              choice.current?.focus();
+            }
+          }}
+        />
+      )}
       {ids.map((id, i) => {
         const entry = requiredItem(catalog, id);
         const title = shortTitle(id, entry.title);
@@ -1209,6 +1240,7 @@ function Region({
         return (
           <g
             key={id}
+            ref={(selected ? active : i === 0) ? choice : undefined}
             role="button"
             className="site-key"
             data-inspect={id}
@@ -1232,17 +1264,6 @@ function Region({
                   .filter(Boolean)
                   .join(" · ")}
               </desc>
-            )}
-            {i === 0 && (
-              <circle
-                cx={x}
-                cy={y}
-                r={selected ? 6 : 5}
-                fill={colour}
-                stroke="#0a1121"
-                strokeWidth={2}
-                pointerEvents={header ? "none" : "auto"}
-              />
             )}
             {!header && i === 0 && (
               <circle cx={x} cy={y} r={25} fill="transparent" />
@@ -1278,7 +1299,7 @@ function Region({
                 y={cy - (lines.length === 1 ? 4 : 12)}
                 fill={sea}
                 fontWeight="550"
-                fontSize="13"
+                fontSize={Math.min(13, 146 / (link.label.length * 0.6))}
               >
                 {link.label}
               </text>
@@ -1322,7 +1343,7 @@ export function Sites({ focus, site, catalog, inspect, progress }: Props) {
   return (
     <svg
       className="ir-sites"
-      viewBox="-50 0 940 560"
+      viewBox="-34 0 908 560"
       width="100%"
       height="100%"
       role="group"

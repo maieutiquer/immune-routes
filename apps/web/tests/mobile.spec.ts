@@ -276,3 +276,33 @@ test.describe("touch neighbourhood", () => {
     ).toBeVisible();
   });
 });
+
+test("anatomy offers full-size rows for the same topics as the diagram", async ({
+  page,
+}) => {
+  const original = "/?view=anatomy&topic=cdc2&site=blood";
+  await withAccountRefresh(page, () => page.goto(original));
+  const summary = page
+    .locator("aside summary")
+    .filter({ hasText: "In this drawing" });
+  const list = page
+    .locator("aside details")
+    .filter({ has: page.locator("summary", { hasText: "In this drawing" }) });
+  const rows = list.locator(".topics button");
+  await expect(rows.first()).toBeHidden();
+  await summary.click();
+  await expect(rows).toHaveCount(
+    await page.locator(".ir-sites .site-key").count(),
+  );
+  const target = list.getByRole("button", {
+    name: /Type 1 conventional dendritic cell/,
+  });
+  await expect(target).toBeVisible();
+  expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await target.click();
+  await expect(page).toHaveURL(original.replace("cdc2", "cdc1"));
+  await expect(page.locator('.site-key[data-inspect="cdc1"]')).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});

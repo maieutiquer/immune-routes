@@ -48,15 +48,19 @@ test("blood topics sharing one marker can be selected individually", async ({
     name: "Dendritic cell",
     exact: true,
   });
-  await expect(region.getByRole("button")).toHaveCount(3);
+  await expect(region.locator(".site-key")).toHaveCount(3);
   await expect(
     map
       .getByRole("group", { name: "Lymphocyte", exact: true })
-      .getByRole("button"),
+      .locator(".site-key"),
   ).toHaveCount(14);
   const target = region.getByRole("button", {
     name: /Type 1 conventional dendritic cell/,
   });
+  await region
+    .getByRole("button", { name: "Find topics in Dendritic cell" })
+    .press("Enter");
+  await expect(region.locator('[data-inspect="cdc2"]')).toBeFocused();
   await target.press("Enter");
   await expect(page).toHaveURL(original.replace("cdc2", "cdc1"));
   await expect(target).toHaveAttribute("aria-current", "true");
