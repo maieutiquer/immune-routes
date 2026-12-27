@@ -247,3 +247,47 @@
     margin-right: 188px;
   }
 }
+
+.wn[data-dense] .wn-body {
+  transform: none;
+}
+.wn-hub-name {
+  paint-order: stroke;
+  stroke: #0c1625;
+  stroke-width: 9px;
+  stroke-linejoin: round;
+}
+.wn[data-dense] .wn-node[data-emphasis="Previous"] .wn-track {
+  stroke: #ffce87;
+  opacity: 1;
+  stroke-dasharray: none;
+}
+.wn[data-dense] .wn-node[data-emphasis="Lesson"] .wn-track {
+  stroke: #62efe2;
+  opacity: 1;
+}
+.wn-zoom-hint {
+  display: none;
+}
+@container (max-width: 600px) and (min-height: 180px) {
+  .wn-zoom-hint {
+    display: block;
+  }
+}
+@container (max-width: 600px) {
+  .diagram:not([data-zoom]) .wn-rim-name {
+    display: none;
+  }
+  .diagram:not([data-zoom]) .wn-hub-name {
+    font-size: 26px;
+  }
+  /* Keep the same geometry when zoom reveals names under the fingers. */
+  .diagram:has(> .wn[data-dense][role="group"]) {
+    aspect-ratio: 1.5;
+    width: min(100cqw, 150cqh);
+  }
+  .wn[data-dense] .wn-hit {
+    stroke: transparent;
+    stroke-width: 10px;
+  }
+}

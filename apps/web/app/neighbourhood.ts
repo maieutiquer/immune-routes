@@ -1,6 +1,6 @@
 import { edges } from "@repo/knowledge-base/network";
 
-export const maxNeighbours = 6;
+export const labelledLimit = 6;
 
 // Only prioritise published edges. Neither reading order nor navigation
 // direction determines the direction of a biological relationship.

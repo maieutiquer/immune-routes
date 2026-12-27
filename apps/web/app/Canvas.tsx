@@ -42,7 +42,7 @@ import type { Visual } from "./explore";
 import type { Layout } from "./graph-layout.server";
 import type { AtlasState, View } from "./journey";
 import { Mechanisms } from "./Mechanisms";
-import type { Neighbours } from "./neighbourhood";
+import { labelledLimit, type Neighbours } from "./neighbourhood";
 import { NetworkTransition } from "./NetworkTransition";
 import {
   applyRate,
@@ -176,9 +176,9 @@ export function Canvas(props: CanvasProps) {
     : visual.kind +
       (visual.kind === "all" ? "" : (site?.id ?? mechanism?.id ?? focus));
   const preview = !children && !expanded && visual.kind === "linked" && !focus;
-  const stage = (links: Neighbours = [], page = 0) => (
+  const stage = (links: Neighbours = [], selection = "") => (
     <Stage
-      key={key + ":" + page}
+      key={key + ":" + selection}
       {...props}
       links={links}
       highlightLesson={highlightLesson}
@@ -465,6 +465,7 @@ function Stage(props: DrawingProps & { play: number }) {
   return (
     <Viewport
       visual={visual}
+      dense={props.links.length > labelledLimit}
       layout={layout}
       focus={focus}
       play={play}
@@ -504,6 +505,7 @@ function drawnTopic(art: Element, visual: Visual, id: string) {
 }
 
 function Viewport({
+  dense,
   visual,
   layout,
   focus,
@@ -514,6 +516,7 @@ function Viewport({
   hover,
   children,
 }: {
+  dense: boolean;
   visual: Visual;
   layout: Layout;
   focus: string;
@@ -526,7 +529,8 @@ function Viewport({
 }) {
   const rate = usePlaybackRate();
   const overview = visual.kind === "all";
-  const automatic = !overview && (visual.kind !== "linked" || !!focus);
+  const automatic =
+    !dense && !overview && (visual.kind !== "linked" || !!focus);
   const max = overview ? 500 : 300;
   const { viewport, diagram, camera, zoom, scale, pan, finish } =
     useDiagramZoom(
@@ -567,6 +571,13 @@ function Viewport({
     if (!direction) return;
     event.preventDefault();
     step(direction[2], direction[3]);
+  }
+  const [connection, setConnection] = useState("");
+  function previewConnection(target: Element) {
+    setConnection(
+      target.closest("[data-connection]")?.getAttribute("data-connection") ??
+        "",
+    );
   }
   const mapLabel = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -692,7 +703,15 @@ function Viewport({
         ref={viewport}
         data-view={visual.kind}
         className={zoomed ? "viewport zoomed" : "viewport"}
+        onPointerOver={
+          dense
+            ? (event) => previewConnection(event.target as Element)
+            : undefined
+        }
+        onPointerLeave={dense ? () => setConnection("") : undefined}
+        onBlur={dense ? () => setConnection("") : undefined}
         onFocus={(event) => {
+          if (dense) previewConnection(event.target);
           // A transformed SVG can extend past the non-scrollable top and left
           // edges. Keep keyboard navigation in the same camera as dragging.
           if (!zoomed || !event.target.matches(":focus-visible")) return;
@@ -779,7 +798,7 @@ function Viewport({
           data-closeup={automatic && !camera}
           data-zoom={
             // Larger steps show more names. See the map rules in explore.css.
-            overview && zoom >= 200
+            (overview || dense) && zoom >= 200
               ? zoom >= 450
                 ? 4
                 : zoom >= 350
@@ -790,6 +809,19 @@ function Viewport({
         >
           {children}
         </div>
+        {dense && !connection && zoom < 200 && (
+          <span className="wn-zoom-hint pointer-events-none absolute bottom-1 text-caption text-muted-foreground">
+            Zoom in for names
+          </span>
+        )}
+        {dense && connection && (
+          <span
+            aria-hidden="true"
+            className="wn-preview pointer-events-none absolute bottom-1 max-w-[94%] rounded-lg border border-primary bg-card px-3 py-1.5 text-center text-sm font-semibold shadow-lg"
+          >
+            {connection}
+          </span>
+        )}
         {overview && highlight && label && (
           <span
             ref={mapLabel}

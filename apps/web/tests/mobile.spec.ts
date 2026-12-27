@@ -255,3 +255,22 @@ test("the complete guiding question precedes the phone diagram", async ({
   await expect(intro).toContainText("Exploring from Complement");
   await expect(intro).toContainText("Phagocytosis");
 });
+
+test.describe("touch neighbourhood", () => {
+  test.use({ hasTouch: true });
+  test("a tap previews a neighbour before following it", async ({ page }) => {
+    await withAccountRefresh(page, () => page.goto("/?topic=innate&map=focus"));
+    const neighbour = page.locator(
+      '.wn-stage [data-inspect="eosinophil"] .wn-halo',
+    );
+    await neighbour.tap();
+    const dialog = page.getByRole("dialog", { name: "Eosinophil" });
+    await expect(dialog).toContainText(
+      "Eosinophil contributes to Innate immunity",
+    );
+    await dialog.getByRole("button", { name: "Explore topic" }).tap();
+    await expect(
+      page.locator('.wn-stage [data-focus="eosinophil"]'),
+    ).toBeVisible();
+  });
+});
