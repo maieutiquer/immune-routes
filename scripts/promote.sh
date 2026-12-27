@@ -77,7 +77,7 @@ check_main() {
   if [[ "$pinned" == true ]]; then return; fi
   local current
   current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-  [[ "$current" == "$GITHUB_SHA" ]] || {
+  [[ "$current" =~ ^[0-9a-f]{40}$ && "$current" == "$GITHUB_SHA" ]] || {
     echo "::error::main changed before apply. Restart Deploy with its current commit."
     exit 1
   }
