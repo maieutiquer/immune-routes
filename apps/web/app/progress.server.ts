@@ -10,6 +10,7 @@ import { revisions } from "./learning.ts";
 import {
   applyProgress,
   isProgressChange,
+  opensQuiz,
   type ProgressChange,
   readProgress,
   startProgress,
@@ -41,9 +42,11 @@ export function inCatalog(change: ProgressChange) {
     change.journey === "linked"
       ? steps.length
       : study && study.topics.length + 1;
+  if (!last || !change.step) return false;
+  // The quiz comes last in every edition of a journey. An open page can still
+  // give it the number it had before an edit.
+  if (opensQuiz(change)) return true;
   return (
-    !!last &&
-    !!change.step &&
     change.step <= last &&
     (!change.finish || change.step === last) &&
     (!study || !change.topic || study.topics[change.step - 1] === change.topic)

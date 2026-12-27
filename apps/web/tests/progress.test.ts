@@ -77,6 +77,17 @@ await test("progress cannot contain quiz answers, arbitrary IDs or impossible st
     { journey: "linked", step: 2, finish: true },
   ])
     assert.equal(inCatalog(change), false);
+  // A page opened before an edit can give the quiz any other number.
+  for (const step of [2, 9]) {
+    for (const journey of ["linked", "defences"]) {
+      const quiz = readingVisit(undefined, journey, "quiz-" + journey);
+      assert.ok(inCatalog({ journey, step, finish: true, ...quiz }));
+      assert.equal(
+        inCatalog({ journey, step, finish: true, ...quiz, topic: "c3b" }),
+        false,
+      );
+    }
+  }
   assert.equal(isSavedProgress(null), false);
   assert.equal(
     isSavedProgress({ ...startProgress(), seen: { constructor: 1 } }),
