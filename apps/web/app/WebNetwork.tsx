@@ -33,7 +33,6 @@ function control(label: string, action: () => void) {
 
 type Point = { x: number; y: number };
 const centre = { x: 420, y: 244 };
-// Keep the incoming relationship in the same slot for dense topics.
 // Leave room for two lines of topic text below each neighbouring glyph.
 function slot(i: number, count: number): Point {
   const x = i % 2 === 0 ? 124 : 716;
@@ -633,6 +632,11 @@ export function WebNetwork({
 }: NetworkProps) {
   const entry = requiredItem(catalog, focus);
   const dense = visible.length > labelledLimit;
+  const previousIndex = visible.findIndex((link) => link.previous);
+  const previousLink = visible[previousIndex];
+  const highlights = highlightLesson
+    ? visible.filter((link) => link.lesson && !link.previous).slice(0, 2)
+    : [];
   return (
     <svg
       className="wn"
@@ -661,30 +665,32 @@ export function WebNetwork({
           inspect={inspect}
         />
         {/* The previous topic moves with the centre, outside the group
-            that fades in around them. It always occupies the first slot. */}
-        {visible[0]?.previous && (
+            that fades in around them. Keep its original slot. */}
+        {previousLink && (
           <Vertex
-            id={visible[0].id}
-            entry={requiredItem(catalog, visible[0].id)}
+            id={previousLink.id}
+            entry={requiredItem(catalog, previousLink.id)}
             preview={
-              dense ? relationship(catalog, visible[0].index) : undefined
+              dense ? relationship(catalog, previousLink.index) : undefined
             }
             emphasis="Previous"
-            i={0}
+            i={previousIndex}
             count={visible.length}
             inspect={inspect}
           />
         )}
         <g className="wn-connections">
-          {visible.map(({ index, id, previous, lesson }, i) => {
+          {visible.map((link, i) => {
+            const { index, id, previous } = link;
             const emphasis = previous
               ? "Previous"
-              : highlightLesson && lesson && i < (visible[0]?.previous ? 3 : 2)
+              : highlights.includes(link)
                 ? "Lesson"
                 : undefined;
             return (
               <g
                 key={index}
+                data-previous={previous || undefined}
                 data-connection={
                   dense ? relationship(catalog, index) : undefined
                 }

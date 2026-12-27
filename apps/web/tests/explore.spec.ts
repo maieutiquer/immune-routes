@@ -146,6 +146,19 @@ function samplePair(network: Locator) {
   });
 }
 
+function positions(network: Locator) {
+  return network
+    .locator(".wn-stage .wn-node")
+    .evaluateAll((nodes) =>
+      Object.fromEntries(
+        nodes.map((node) => [
+          node.getAttribute("data-inspect"),
+          getComputedStyle(node).transform,
+        ]),
+      ),
+    );
+}
+
 test("Back, Forward and the lesson's Back button move the same live pair as a click", async ({
   page,
 }) => {
@@ -172,10 +185,12 @@ test("Back, Forward and the lesson's Back button move the same live pair as a cl
     });
   }
   await hop("c3b", "phagocytosis", () => vertex("phagocytosis").press("Enter"));
+  const before = await positions(network);
   await hop("phagocytosis", "macrophage", () =>
     vertex("macrophage").press("Enter"),
   );
   await hop("macrophage", "phagocytosis", () => page.goBack());
+  expect(await positions(network)).toEqual(before);
   await expect(page).toHaveURL(detour);
   await expect(
     page.getByRole("button", { name: /^Back to C3b/ }),
@@ -188,6 +203,30 @@ test("Back, Forward and the lesson's Back button move the same live pair as a cl
     page.getByRole("button", { name: /^Back to C3b/ }).click(),
   );
   await expect(page).toHaveURL(original);
+});
+
+test("phone topics keep clear when swapping between a row and the rim", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [from, to] of [
+    ["recombination", "bcr"],
+    ["adaptive", "humoral"],
+  ] as const) {
+    await withAccountRefresh(page, () =>
+      page.goto("/?topic=" + from + "&map=focus"),
+    );
+    const network = page.locator(".wn");
+    await freezePair(page, to);
+    await network.locator(`.wn-stage [data-inspect="${to}"]`).press("Enter");
+    await expect(network.locator(`[data-focus="${to}"]`)).toBeVisible();
+    const samples = await samplePair(network);
+    expect(
+      Math.min(...samples.map((frame) => frame.gap)),
+      from,
+    ).toBeGreaterThan(0);
+  }
 });
 
 test("topics pass each other without touching at maximum zoom", async ({
@@ -302,7 +341,7 @@ test("both network topics move from their zoomed positions without fading", asyn
   const samples = await samplePair(network);
   expect(samples[0]!.radius).toBeGreaterThan(samples[25]!.radius);
   expect(samples[25]!.radius).toBeGreaterThan(samples[50]!.radius);
-  expect(samples[50]!.x).toBeLessThan(samples[0]!.x);
+  expect(samples[50]!.x).toBeGreaterThan(samples[0]!.x);
   expect(samples.every(({ gap }) => gap > 0)).toBe(true);
   await page.getByTitle("Pause diagram").click();
   expect(await previous.evaluate((node) => node.getAnimations().length)).toBe(
@@ -840,12 +879,20 @@ test("the whole network can be filtered without changing the topic", async ({
   await links.last().press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  const network = page.locator(".wn");
+  const before = await positions(network);
   await page.locator('.wn-stage [data-inspect="eosinophil"]').press("Enter");
   await page.locator('.wn-stage [data-inspect="innate"]').press("Enter");
   await expect(
     page.locator('.wn-stage [data-emphasis="Previous"]'),
   ).toHaveAttribute("data-inspect", "eosinophil");
   await expect(links).toHaveCount(direct.length);
+  expect(await positions(network)).toEqual(before);
+  const previous = network.locator('.wn-stage [data-emphasis="Previous"]');
+  await links.first().focus();
+  await expect(previous).toHaveCSS("opacity", "0.35");
+  await links.last().focus();
+  await expect(previous).toHaveCSS("opacity", "1");
 });
 
 test("filtering to the lesson keeps its highlighting preference", async ({

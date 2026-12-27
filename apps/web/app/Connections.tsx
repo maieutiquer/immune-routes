@@ -70,7 +70,8 @@ export function Connections({
   }
   const selection = groups.has(requested) ? requested : "";
   const visible = groups.get(selection) ?? links;
-  const previous = visible[0]?.previous ? edges[visible[0].index] : undefined;
+  const incomingLink = visible.find((link) => link.previous);
+  const previous = incomingLink && edges[incomingLink.index];
   const hasLesson = visible.some((link) => link.lesson && !link.previous);
   return (
     <>

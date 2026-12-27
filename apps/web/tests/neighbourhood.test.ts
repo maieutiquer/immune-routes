@@ -8,54 +8,40 @@ import { layout } from "../app/graph-layout.server.ts";
 import { labelledLimit, neighbourhood } from "../app/neighbourhood.ts";
 import { wrap } from "../app/topic-label.ts";
 
-await test("every hop keeps the published relationship visible in either direction", () => {
+await test("every hop keeps published edge order and marks only the topic just left", () => {
   for (const [index, { from, to }] of edges.entries()) {
     for (const [focus, previous] of [
       [from, to],
       [to, from],
     ] as const) {
-      const links = neighbourhood(focus, previous, Object.keys(entries));
-      assert.equal(links[0]?.id, previous);
-      assert.equal(links[0]?.index, index);
-      assert.equal(links.filter((link) => link.previous).length, 1);
+      const links = neighbourhood(focus, previous, [previous]);
       assert.deepEqual(
-        new Set(links.map((link) => link.index)),
-        new Set(
-          edges.flatMap((e, i) =>
-            e.from === focus || e.to === focus ? [i] : [],
-          ),
+        links.filter((link) => link.previous),
+        [{ index, id: previous, previous: true, lesson: true }],
+      );
+      assert.deepEqual(
+        links.map((link) => link.index),
+        edges.flatMap((e, i) =>
+          e.from === focus || e.to === focus ? [i] : [],
         ),
       );
     }
   }
 });
 
-await test("lesson links follow the incoming edge without inventing adjacency", () => {
+await test("lesson and history marks leave dense neighbourhoods in place without inventing adjacency", () => {
   const links = neighbourhood("bcell", "scid", ["plasma", "memory-b", "c3b"]);
   assert.ok(links.length > labelledLimit);
   assert.deepEqual(
-    links.slice(0, 3).map((link) => link.id),
-    ["scid", "plasma", "memory-b"],
+    links.map((link) => link.id),
+    neighbourhood("bcell").map((link) => link.id),
+  );
+  assert.deepEqual(
+    links.filter((link) => link.lesson).map((link) => link.id),
+    ["plasma", "memory-b"],
   );
   assert.ok(!links.some((link) => link.id === "c3b"));
   assert.ok(!neighbourhood("bcell", "c3b").some((link) => link.previous));
-});
-
-await test("backtracking on a dense topic keeps both the last centre and the next return point visible", () => {
-  const links = neighbourhood("bcell", "scid", ["plasma", "memory-b"], "cd40");
-  assert.deepEqual(
-    links.slice(0, 2).map((link) => link.id),
-    ["scid", "cd40"],
-  );
-  assert.deepEqual(
-    links.filter((link) => link.previous).map((link) => link.id),
-    ["scid"],
-  );
-  assert.ok(
-    !neighbourhood("bcell", "scid", [], "c3b").some(
-      (link) => link.id === "c3b",
-    ),
-  );
 });
 
 await test("the map names its best connected cells first", () => {
