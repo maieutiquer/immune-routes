@@ -143,8 +143,10 @@ if (loopback && proxyHost === "www.immuneroutes.org") {
 
 // Submit the quiz text the page shows, as the form does. Images from before
 // this check have no such field and ignore it.
-const lesson = await (await get("/?step=5")).text();
-const shown = lesson.match(/name="quiz" value="([^"]*)"/)?.[1] ?? "";
+const lesson = await get("/?step=5");
+assert.equal(lesson.status, 200);
+const shown =
+  (await lesson.text()).match(/name="quiz" value="([^"]*)"/)?.[1] ?? "";
 
 /** @param {string} from */
 function quiz(from, forwardedHost = proxyHost) {
@@ -167,6 +169,7 @@ assert.equal(
 );
 const result = await response.text();
 assert.match(result, /"correct"/);
+assert.doesNotMatch(result, /"reload"/, "The quiz page was not graded");
 if (!rollback) assert.match(result, /MHC II/);
 if (loopback) {
   const foreign = "unrelated.invalid";

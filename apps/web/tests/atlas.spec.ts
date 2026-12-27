@@ -103,7 +103,10 @@ test("inspect the B cell, return to the journey and answer the question", async 
   await page.getByRole("button", { name: /check answer/i }).click();
   const result = await action;
   expect(result.status()).toBe(200);
-  expect(result.request().postDataJSON()).toEqual({ answer: "1" });
+  expect(result.request().postDataJSON()).toEqual({
+    answer: "1",
+    quiz: quizText({ prompt: linkedPrompt, options: answers }),
+  });
   const feedback = page.getByRole("status");
   await expect(feedback).toContainText("Correct!");
   await expect(feedback).toContainText("MHC II");
@@ -410,6 +413,7 @@ test("a quiz from before a release asks for a reload instead of grading", async 
   await expect(status).not.toContainText(/Correct|Try again/);
   await expect(status).toBeFocused();
   await expect(submit).toBeDisabled();
+  await expect(page.getByRole("radio", { name: answers[0] })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Takeaway" })).toHaveCount(0);
   await withAccountRefresh(page, () =>
     page.getByRole("button", { name: "Reload page" }).click(),

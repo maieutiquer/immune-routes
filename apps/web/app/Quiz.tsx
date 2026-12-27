@@ -147,7 +147,7 @@ export function Quiz({
           value={quizText({ prompt, options })}
           autoComplete="off"
         />
-        <fieldset disabled={fetcher.state !== "idle"}>
+        <fieldset disabled={!idle || reload}>
           <legend>{prompt}</legend>
           {options.map((option, i) => (
             <label
