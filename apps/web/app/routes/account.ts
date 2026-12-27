@@ -38,12 +38,17 @@ async function account(request: Request, save: boolean) {
         return reply(null, 400);
       update = { commentary: body.commentary };
     } else {
-      if (typeof body.place !== "string" || body.place.length > 512)
+      const { place } = body;
+      if (place !== null && (typeof place !== "string" || place.length > 512))
         return reply(null, 400);
+      // An empty string is a saved overview. Only an explicit null removes it.
       update = {
-        savedPlace: linkState(
-          readState(new URLSearchParams(body.place), entries, studies),
-        ).toString(),
+        savedPlace:
+          place === null
+            ? null
+            : linkState(
+                readState(new URLSearchParams(place), entries, studies),
+              ).toString(),
       };
     }
     const [saved] = await db
