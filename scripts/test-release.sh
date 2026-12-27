@@ -127,12 +127,12 @@ globalThis.fetch = async (url, init) => {
       }});
     case "/_.data":
       assert.equal(init.headers.Origin, origin);
-      return Response.json({correct:false, text:"Other feedback"}, {status:scenario === "origin" ? 400 : 200});
+      return Response.json(scenario === "ungraded" ? {correct:null, reload:true} : {correct:false, text:"Other feedback"}, {status:scenario === "origin" ? 400 : 200});
     default: assert.fail("Unexpected path");
   }
 };
 await import("./scripts/smoke.mjs?old");
-for (scenario of ["offline","insecure","origin"]) {
+for (scenario of ["offline","insecure","origin","ungraded"]) {
   await assert.rejects(import("./scripts/smoke.mjs?" + scenario), assert.AssertionError);
 }
 process.env.ROLLBACK = "false";

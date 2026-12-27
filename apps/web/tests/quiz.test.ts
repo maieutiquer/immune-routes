@@ -89,12 +89,13 @@ await test("a page from another release gets a reload prompt and no feedback", (
   );
 });
 
-await test("each quiz submission fits the byte limit", async () => {
+await test("each quiz submission is unambiguous and fits the byte limit", async () => {
   for (const { id, quiz } of [{ id: "", quiz: linkedQuiz }, ...studies]) {
     const sent = {
       quiz: quizText(quiz),
       answer: (id && id + "/") + quiz.answer,
     };
+    assert.equal(sent.quiz.split(" | ").length, quiz.options.length + 1);
     const body = new URLSearchParams(sent).toString();
     assert.deepEqual(await readQuizAnswer(form([body])), sent);
   }
