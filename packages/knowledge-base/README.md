@@ -32,7 +32,7 @@ The [diagram tests](./tests/diagrams.test.ts) check topic coverage, graph connec
 
 ## Scientific review
 
-Independent scientific review is pending. Structural checks validate links between records. A reviewer must judge whether the source supports what a learner sees.
+Independent scientific review is pending. Structural checks validate links between records. A reviewer must judge whether the source supports what a learner sees. To ask an immunologist, send them the [review document](../../docs/scientific-review.md) for the linked recognition journey.
 
 Every Monday [Citations](../../.github/workflows/citations.yml) looks for cited pages that have gone and asks Europe PMC about retractions, expressions of concern and corrections. Run `node scripts/check-citations.mjs` from the root to do the same by hand. It lists the affected claim IDs and every source it could not check. A pass is no substitute for reading the source.
 
