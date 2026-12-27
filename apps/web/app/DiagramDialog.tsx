@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 
 import { requiredItem } from "./catalog";
 import { Dialog, SearchStatus } from "./Controls";
-import { diagramClaims, regionLinks, type Visual } from "./explore";
+import { diagramClaims, type Visual } from "./explore";
 import { discovery } from "./learning";
 import type { Progress } from "./progress";
 import { SourceLink } from "./SourceLink";
@@ -149,14 +149,7 @@ export function DiagramDialog({
         )}
         <Sources
           ids={[
-            ...diagramClaims(visual),
-            ...(visual.kind === "site"
-              ? visual.place.points.flatMap(([label, , , ids]) =>
-                  regionLinks(label, ids, catalog).flatMap(
-                    (edge) => edge.claims,
-                  ),
-                )
-              : []),
+            ...diagramClaims(visual, catalog),
             ...adjacent.flatMap((e) => e.claims),
             ...refs,
           ]}

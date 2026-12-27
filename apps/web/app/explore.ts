@@ -61,13 +61,17 @@ export function visualFor(state: AtlasState, focus: string) {
 
 export type Visual = ReturnType<typeof visualFor>;
 
+type Titles = Record<string, { title: string }>;
+type Site = (typeof sites)[number];
+// The registries hold drawings without a focus topic.
+type Drawing =
+  | Visual
+  | { kind: "site"; place: Site }
+  | { kind: "mechanism"; mechanism: ReturnType<typeof mechanismFor> };
+
 // A shared position alone says nothing about a relationship. Only show
 // a phrase when the named topic has a published edge to each other row.
-export function regionLinks(
-  label: string,
-  ids: string[],
-  catalog: Record<string, { title: string }>,
-) {
+export function regionLinks(label: string, ids: string[], catalog: Titles) {
   const [first, ...others] = ids;
   if (
     !first ||
@@ -82,10 +86,23 @@ export function regionLinks(
   return links.length === others.length ? links : [];
 }
 
-export function diagramClaims(visual: Visual) {
+// The phrases drawn between the topics of one anatomical setting.
+export function siteLinks(place: Site, catalog: Titles) {
+  return place.points.flatMap(([label, , , ids]) =>
+    regionLinks(label, ids, catalog),
+  );
+}
+
+// The dialog, the evidence index and the revision script all read this list.
+export function diagramClaims(visual: Drawing, catalog: Titles) {
   switch (visual.kind) {
     case "site":
-      return visual.place.claims;
+      return [
+        ...new Set([
+          ...visual.place.claims,
+          ...siteLinks(visual.place, catalog).flatMap((edge) => edge.claims),
+        ]),
+      ];
     case "mechanism":
       return visual.mechanism.claims;
     case "linked":

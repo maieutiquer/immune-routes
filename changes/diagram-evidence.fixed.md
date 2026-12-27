@@ -1,0 +1,1 @@
+The evidence index now lists the claims behind the labelled connections in the skin and germinal centre drawings, and shows the guesses from Linked recognition. If a source behind a drawing is corrected, the drawing shows as Updated.

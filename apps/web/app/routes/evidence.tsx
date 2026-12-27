@@ -123,10 +123,10 @@ function Reading({
         </div>
       )}
       {item.category === "Topics" &&
-        item.guesses.map(({ prompt, reveal, claims }) => (
+        item.guesses.map(({ prompt, reveal, claims, place, href }) => (
           <p key={prompt} className="border-l-2 pl-3 text-sm">
-            <a className="text-primary underline" href="/practice">
-              In practice
+            <a className="text-primary underline" href={href}>
+              {place}
             </a>{" "}
             · {prompt} {reveal} ({claims.join(", ")})
           </p>

@@ -7,7 +7,7 @@ import { sites } from "@repo/knowledge-base/sites";
 import { requiredItem } from "./catalog.ts";
 import { allClaims } from "./claims.ts";
 import { diagramClaims, visualFor } from "./explore.ts";
-import { readState, steps } from "./journey.ts";
+import { predictions as lessonGuesses, readState, steps } from "./journey.ts";
 import { linkedQuiz } from "./quiz.server.ts";
 
 const topic = (id: string) => requiredItem(entries, id);
@@ -22,10 +22,23 @@ function illustration(query: string, title: string, topics: string[]) {
     title,
     topics,
     description: topic(linkedQuiz.topic).title + " · " + state.view,
-    claims: diagramClaims(visualFor(state, state.topic)),
+    claims: diagramClaims(visualFor(state, state.topic), entries),
     href: "/?" + query,
   };
 }
+
+const guesses = [
+  ...predictions.map((item) => ({
+    ...item,
+    place: "In practice",
+    href: "/practice",
+  })),
+  ...Object.entries(lessonGuesses).map(([step, item]) => ({
+    ...item!,
+    place: "In Linked recognition",
+    href: "/?step=" + step,
+  })),
+];
 
 // Keep the index a projection of this release. The illustrated journey has
 // numbered steps and its own grading path, unlike the topic-based studies.
@@ -58,19 +71,19 @@ export function evidenceIndex() {
       id,
       ...entry,
       // A guess belongs to its topic. Show the statement its source supports.
-      guesses: predictions
+      guesses: guesses
         .filter((item) => item.topic === id)
-        .map(({ prompt, reveal, claims: refs }) => ({
+        .map(({ prompt, reveal, claims: refs, place, href }) => ({
           prompt,
           reveal,
           claims: refs,
+          place,
+          href,
         })),
       claims: [
         ...new Set([
           ...entry.claims,
-          ...predictions.flatMap((item) =>
-            item.topic === id ? item.claims : [],
-          ),
+          ...guesses.flatMap((item) => (item.topic === id ? item.claims : [])),
         ]),
       ],
       href: "/?map=focus&topic=" + id,
@@ -100,14 +113,15 @@ export function evidenceIndex() {
       fromTitle: topic(from).title,
       toTitle: topic(to).title,
     })),
-    ...sites.map(
-      ({ id, title, description, claims: refs, points, topics }) => ({
+    ...sites.map((place) => {
+      const { id, title, description, points, topics } = place;
+      return {
         category: "Anatomy" as const,
         id,
         title,
         topics,
         description,
-        claims: refs,
+        claims: diagramClaims({ kind: "site", place }, entries),
         regions: points.map(([label, x, y, ids]) => ({
           label,
           x,
@@ -118,16 +132,17 @@ export function evidenceIndex() {
           })),
         })),
         href: "/?view=anatomy&topic=" + topics[0] + "&site=" + id,
-      }),
-    ),
-    ...mechanisms.map(
-      ({ id, title, caption, claims: refs, actors, flow, topics }) => ({
+      };
+    }),
+    ...mechanisms.map((mechanism) => {
+      const { id, title, caption, actors, flow, topics } = mechanism;
+      return {
         category: "Mechanisms" as const,
         id,
         title,
         topics,
         description: caption,
-        claims: refs,
+        claims: diagramClaims({ kind: "mechanism", mechanism }, entries),
         actors: actors.map(([key, name, detail], i) => ({
           title: topic(key).title,
           href: "/?view=mechanism&map=focus&topic=" + key,
@@ -136,8 +151,8 @@ export function evidenceIndex() {
           link: flow[i] ?? "",
         })),
         href: "/?view=mechanism&map=focus&topic=" + topics[0],
-      }),
-    ),
+      };
+    }),
     ...steps.flatMap((step, i) =>
       step.speaker
         ? [
