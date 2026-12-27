@@ -108,7 +108,7 @@ Before production adoption, confirm staging logs and actual notification deliver
 
 ## Public notices
 
-The optional repository variables `PUBLIC_OPERATOR_DETAILS` (multiline identity, address, phone and registration text) and `PUBLIC_CONTACT_EMAIL` (a monitored mailbox) are public. The release plan copies them into Terraform state and the service environment. The [contact page](./apps/web/app/routes/contact.tsx) publishes them verbatim at runtime. Never use private details or secrets. Unset values show explicit preview placeholders. Verify staging before promotion and follow the [preview checklist](./docs/launch.md#public-preview-follow-up).
+The optional repository variables `PUBLIC_OPERATOR_DETAILS` (multiline identity, address, phone and registration text) and `PUBLIC_CONTACT_EMAIL` (a monitored mailbox) are public. The release plan copies them into Terraform state and the service environment. The [contact page](./apps/web/app/routes/contact.tsx) publishes them verbatim at runtime. Never use private details or secrets. Unset values show explicit preview placeholders. Without the email address, a [claim report](./apps/web/app/claim-report.server.ts) can only be copied into a public GitHub issue. Verify staging before promotion and follow the [preview checklist](./docs/launch.md#public-preview-follow-up).
 
 ## Web and mail boundaries
 

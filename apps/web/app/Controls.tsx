@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 
 import { BookIcon } from "./AtlasBook";
 import { requiredItem } from "./catalog";
+import { copyField } from "./copy-field";
 import { type AtlasState, linkState } from "./journey";
 import { discovery, revisions } from "./learning";
 import type { Progress } from "./progress";
@@ -289,22 +290,7 @@ export function Share({ state }: { state: AtlasState }) {
 
   async function copyLink() {
     setCopyStatus("idle");
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setCopyStatus("copied");
-    } catch {
-      ref.current?.select();
-      try {
-        if (document.execCommand("copy")) {
-          setCopyStatus("copied");
-          return;
-        }
-      } catch {
-        // Clipboard access may be blocked by the browser.
-      }
-      ref.current?.focus();
-      setCopyStatus("manual");
-    }
+    setCopyStatus((await copyField(ref.current!)) ? "copied" : "manual");
   }
 
   return (

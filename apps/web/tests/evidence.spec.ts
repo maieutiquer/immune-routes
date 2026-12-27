@@ -120,3 +120,83 @@ test("claim permalinks work without opening the atlas first", async ({
     .click();
   await expect(page.getByRole("searchbox")).toBeVisible();
 });
+
+test("a reader can report one claim from the index on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/evidence?claim=C-003");
+  await page
+    .getByRole("link", { name: "Report a problem with claim C-003" })
+    .press("Enter");
+  await expect(page).toHaveURL("/contact?claim=C-003#corrections");
+  await expect(
+    page.getByRole("heading", { name: "Scientific corrections and feedback" }),
+  ).toBeInViewport();
+  const report = page.getByRole("textbox", { name: "Report for claim C-003" });
+  await expect(report).toHaveValue(/^Claim: C-003\n/);
+  expect(await report.inputValue()).toContain(claims["C-003"]!.text);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  // The heading target moves the tab order to the report.
+  await page.keyboard.press("Tab");
+  await expect(report).toBeFocused();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          document.title = text.split("\n")[0]!;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Report copied");
+  await expect(page).toHaveTitle("Claim: C-003");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    document.execCommand = () => false;
+  });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Copy the selected");
+  await expect(report).toBeFocused();
+});
+
+test("diagram sources link to a report for each claim", async ({ page }) => {
+  await page.goto("/?step=2");
+  await page.getByRole("button", { name: "Diagram sources" }).click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Report a problem with claim C-003" }),
+  ).toHaveAttribute("href", "/contact?claim=C-003#corrections");
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the report is ready to select and unknown claims are ignored", async ({
+    page,
+  }) => {
+    await page.goto("/contact?claim=C-003#corrections");
+    await expect(
+      page.getByRole("textbox", { name: "Report for claim C-003" }),
+    ).toHaveValue(/What is wrong:/);
+    await expect(
+      page.getByRole("button", { name: "Copy report" }),
+    ).toBeHidden();
+    for (const claim of ["C-000", "__proto__", '"><img src=x id=hostile>']) {
+      await page.goto("/contact?claim=" + encodeURIComponent(claim));
+      await expect(
+        page.getByRole("heading", { name: "Contact", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("textbox")).toHaveCount(0);
+      expect(await page.content()).not.toContain("hostile");
+    }
+  });
+});

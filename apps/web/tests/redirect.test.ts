@@ -92,19 +92,22 @@ await test("public notices use the atlas consent origin and discard all query pa
   );
 });
 
-await test("evidence redirects preserve only a claim identifier", () => {
+await test("evidence and report redirects preserve only a claim identifier", () => {
   process.env.APP_ENV = "production";
-  for (const [url, suffix] of [
-    ["/Evidence/?claim=C-001&q=private&code=secret", "?claim=C-001"],
-    ["/evidence?claim=not-an-id", ""],
-    ["/evidence", ""],
-  ]) {
-    const response = redirectApexDocument(new Request(apex + url));
-    assert.equal(
-      response?.headers.get("location"),
-      canonical + "/evidence" + suffix,
-    );
-  }
+  for (const path of ["/evidence", "/contact"])
+    for (const [query, suffix] of [
+      ["/?claim=C-001&q=private&code=secret", "?claim=C-001"],
+      ["?claim=not-an-id", ""],
+      ["", ""],
+    ]) {
+      const response = redirectApexDocument(
+        new Request(apex + path.toUpperCase() + query),
+      );
+      assert.equal(
+        response?.headers.get("location"),
+        canonical + path + suffix,
+      );
+    }
 });
 
 await test("only the production apex documents redirect", () => {
