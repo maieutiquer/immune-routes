@@ -726,7 +726,9 @@ test("a session change cannot copy an open tab's topic into the next reader's hi
   ).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Unvisited" })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Unvisited", exact: true }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: /^Macrophage / }).click();
   const guestVisits = () =>
     page.evaluate(
@@ -740,7 +742,9 @@ test("a session change cannot copy an open tab's topic into the next reader's hi
     page.getByRole("button", { name: "Account", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Unvisited" })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Unvisited", exact: true }),
+  ).toBeVisible();
   await dialog
     .getByRole("button", { name: /^Neutrophil / })
     .first()
