@@ -242,6 +242,7 @@ export function AtlasMap({
           for keyboard access to every topic.
         </desc>
         <MapLinks layout={layout} />
+        {lit && <LitLinks key={highlight} layout={layout} id={highlight} />}
         {rest.map(renderNode)}
       </svg>
       <svg
@@ -258,7 +259,6 @@ export function AtlasMap({
             return <circle key={id} cx={x} cy={y} r={r + 11} fill="#58e3cf" />;
           })}
         </g>
-        {lit && <LitLinks key={highlight} layout={layout} id={highlight} />}
         {hubs.map(renderNode)}
       </svg>
       <svg
