@@ -28,7 +28,7 @@ await test("CI, Docker and developer tool versions agree", () => {
 
 /** @param {Record<string, Record<string, string> | undefined>} manifest */
 function ranges(manifest) {
-  // A peer range states compatibility and installs nothing by itself.
+  // A peer range states compatibility. It is not a version choice.
   return ["dependencies", "devDependencies", "optionalDependencies"]
     .flatMap((field) => Object.entries(manifest[field] ?? {}))
     .filter(
@@ -48,9 +48,20 @@ await test("every workspace package pins exact dependency versions", () => {
     }),
     ["c@~1.2.3", "d@1.2", "g@^1.2.3", "h@latest", "i@1.2.3 || 2.0.0"],
   );
-  const manifests = execFileSync("git", ["ls-files", "*package.json"], {
-    encoding: "utf8",
-  })
+  const manifests = execFileSync(
+    "git",
+    [
+      "ls-files",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "package.json",
+      "*/package.json",
+    ],
+    {
+      encoding: "utf8",
+    },
+  )
     .trim()
     .split("\n");
   assert.ok(manifests.includes("apps/web/package.json"));

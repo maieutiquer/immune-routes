@@ -12,7 +12,7 @@ await test("relative links must name an existing file or directory", () => {
     check({
       "docs/a.md": [
         "[up](../README.md) [dir](../src/) [root](/src/a.ts) [self](a.md)",
-        "[line](../src/a.ts#L3-L9) [query](../README.md?plain=1)",
+        "[line](../src/a.ts#L3-L9) [query](../README.md?plain=1#L2)",
         "[space](<b c.md>) [encoded](b%20c.md) [paren](d_(e).md)",
         "[web](https://example.org/x) [mail](mailto:a@example.org)",
         "[![nested](gone.svg)](gone.md 'title')",
@@ -21,9 +21,15 @@ await test("relative links must name an existing file or directory", () => {
         "",
         "[used]: ./missing.md",
         "[^note]: Footnotes are not links.",
+        "[malformed](100%.md) [hash in name](e%23f.md)",
+        "[next line]:",
+        "  gone-too.md",
+        "[Status]: This is a sentence.",
+        "[file](../README.md/) [two hashes](../src/a.ts#L1#L2)",
       ].join("\n"),
       "docs/b c.md": "",
       "docs/d_(e).md": "",
+      "docs/e#f.md": "",
       "README.md": "",
       "src/a.ts": "",
     }),
@@ -34,6 +40,10 @@ await test("relative links must name an existing file or directory", () => {
       "docs/a.md:6 ../../README.md",
       "docs/a.md:7 ../src/a.ts#name",
       "docs/a.md:9 ./missing.md",
+      "docs/a.md:11 100%.md",
+      "docs/a.md:12 gone-too.md",
+      "docs/a.md:15 ../README.md/",
+      "docs/a.md:15 ../src/a.ts#L1#L2",
     ],
   );
 });
@@ -44,6 +54,7 @@ await test("anchors follow GitHub's heading rules", () => {
     "## Cost & tools ##",
     "## See [the _guide_](x.md)",
     "## Étude 2",
+    "## Use `__init__` _now_",
     "## Again",
     "## Again",
     "## Again 1",
@@ -54,6 +65,7 @@ await test("anchors follow GitHub's heading rules", () => {
     "cost--tools",
     "see-the-guide",
     "étude-2",
+    "use-__init__-now",
     "%C3%A9tude-2",
     "again",
     "again-1",
@@ -74,7 +86,7 @@ await test("anchors follow GitHub's heading rules", () => {
   );
 });
 
-await test("code holds neither links nor headings", () => {
+await test("code and comments hold neither links nor headings", () => {
   assert.deepEqual(
     check({
       "x.md": [
@@ -82,12 +94,15 @@ await test("code holds neither links nor headings", () => {
         "# comment",
         "[x](gone.md)",
         "```",
+        "<!-- [draft](gone.md)",
+        "# hidden",
+        "--> `<!--` [x](#hidden)",
         "Write `[x](gone.md)` or ``[`x`](gone.md)``.",
         "A stray ` mark.",
         "",
         "[`code`](#comment) and ` another.",
-      ].join("\n"),
+      ].join("\r\n"),
     }),
-    ["x.md:8 #comment"],
+    ["x.md:7 #hidden", "x.md:11 #comment"],
   );
 });
