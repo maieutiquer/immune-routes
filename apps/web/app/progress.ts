@@ -133,6 +133,11 @@ export function isProgressChange(value: unknown): value is ProgressChange {
   );
 }
 
+// A topic wins over a quiz in the same change.
+export function opensQuiz({ journey, topic, opened }: ProgressChange) {
+  return !!journey && !topic && !!opened?.["quiz-" + journey];
+}
+
 export function applyProgress(
   current: SavedProgress,
   change: ProgressChange,
@@ -148,14 +153,13 @@ export function applyProgress(
   }
   if (journey && step) {
     const previous = current.journeys[journey];
-    // An open page can still count the steps of an earlier lesson. Trust the
-    // quiz it names over the number.
-    const place =
-      journey !== "linked"
-        ? topic
-        : change.opened?.["quiz-linked"]
-          ? "quiz"
-          : places[step - 1];
+    let place = topic;
+    if (journey === "linked") {
+      // An open page can still count the steps of an earlier lesson. Save the
+      // quiz only if the page names it. Otherwise keep the number on its own.
+      if (opensQuiz(change)) place = "quiz";
+      else if (places[step - 1] !== "quiz") place = places[step - 1];
+    }
     const finished = previous?.finished || finish === true;
     if (
       previous?.step !== step ||

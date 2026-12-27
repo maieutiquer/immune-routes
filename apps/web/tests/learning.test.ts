@@ -166,8 +166,6 @@ await test("a topic that left the study never sends its reader to the quiz", () 
 });
 
 await test("a saved place in Linked recognition survives changes to the lesson", () => {
-  // Two steps with one speaker would share a saved place.
-  assert.equal(new Set(linkedPlaces).size, linkedPlaces.length);
   const lessons = {
     current: ["antigen", "bcell", "peptide", "mhc", "quiz"],
     inserted: ["antigen", "bcell", "peptide", "mhc", "new", "quiz"],
@@ -196,35 +194,71 @@ await test("a saved place in Linked recognition survives changes to the lesson",
         finished ? "Visited" : "Unvisited",
       );
     }
-    // Every step saved after the change reads back as itself.
-    for (const [i, place] of lesson.entries()) {
+  }
+});
+
+await test("steps saved in one edition of Linked recognition open in another", () => {
+  // Two steps with one speaker would share a saved place.
+  assert.equal(new Set(linkedPlaces).size, linkedPlaces.length);
+  assert.equal(linkedPlaces.at(-1), "quiz");
+  const before = ["antigen", "bcell", "peptide", "mhc", "tcell", "quiz"];
+  const after = ["mhc", "antigen", "peptide", "quiz"];
+  for (const [from, to] of [
+    [before, after],
+    [after, before],
+    [linkedPlaces, after],
+  ] as const) {
+    for (const [i, place] of from.entries()) {
+      const quiz = place === "quiz" ? "quiz-linked" : undefined;
       const saved = applyProgress(
         startProgress(),
-        { journey: "linked", step: i + 1 },
-        lesson,
+        {
+          journey: "linked",
+          step: i + 1,
+          ...readingVisit(undefined, "linked", quiz),
+        },
+        from,
       );
+      assert.equal(saved.journeys.linked?.topic, place);
       assert.ok(isSavedProgress(saved));
       const data = readProgress(JSON.stringify(saved));
-      assert.equal(checkpoint(data, undefined, lesson)?.step, i + 1, edit);
+      const index = to.indexOf(place);
+      assert.equal(
+        checkpoint(data, undefined, to)?.step,
+        index >= 0 ? index + 1 : Math.min(i + 1, to.length - 1),
+      );
       assert.equal(
         discovery("quiz-linked", data),
-        place === "quiz" ? "Visited" : "Unvisited",
-        edit + " " + place,
+        quiz ? "Visited" : "Unvisited",
       );
       assert.equal(discovery(place, data), "Unvisited");
     }
   }
-  // A page opened before the change still calls its quiz step five.
-  const late = applyProgress(
-    startProgress(),
-    {
-      journey: "linked",
-      step: 5,
-      ...readingVisit(undefined, "linked", "quiz-linked"),
-    },
-    lessons.inserted,
+});
+
+await test("a page opened before an edit saves the quiz only when it shows the quiz", () => {
+  const longer = ["antigen", "bcell", "peptide", "mhc", "tcell", "quiz"];
+  const shorter = ["antigen", "peptide", "mhc", "quiz"];
+  for (const lesson of [longer, shorter]) {
+    const quiz = applyProgress(
+      startProgress(),
+      {
+        journey: "linked",
+        step: 5,
+        ...readingVisit(undefined, "linked", "quiz-linked"),
+      },
+      lesson,
+    );
+    assert.equal(checkpoint(quiz, undefined, lesson)?.step, lesson.length);
+  }
+  // Step four was the last explanation. It is the quiz of the shorter lesson.
+  const reading = readProgress(
+    JSON.stringify(
+      applyProgress(startProgress(), { journey: "linked", step: 4 }, shorter),
+    ),
   );
-  assert.equal(checkpoint(late, undefined, lessons.inserted)?.step, 6);
+  assert.equal(discovery("quiz-linked", reading), "Unvisited");
+  assert.equal(checkpoint(reading, undefined, shorter)?.step, 3);
 });
 
 await test("Linked recognition follows the explanations embedded in its steps", () => {
