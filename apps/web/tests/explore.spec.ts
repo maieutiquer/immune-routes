@@ -895,6 +895,21 @@ test("dense arrows retain every published phrase without stretching names", asyn
     }
   }
   await page.setViewportSize({ width: 375, height: 812 });
+  const names = page.locator(".wn-rim-small:visible");
+  await expect(names).toHaveCount(await page.locator(".wn-link").count());
+  expect(
+    await names.evaluateAll((items) =>
+      items.every(
+        (name) =>
+          new Set(
+            Array.from(
+              name.querySelectorAll("tspan"),
+              (line) => getComputedStyle(line).fontSize,
+            ),
+          ).size === 1,
+      ),
+    ),
+  ).toBe(true);
   const labels = page.locator(".wn-spoke-label:visible");
   await expect(labels).toHaveCount(0);
   const zoom = page.getByTitle("Zoom in");

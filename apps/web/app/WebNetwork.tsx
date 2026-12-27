@@ -355,13 +355,15 @@ function emWidth(line: string) {
   return Array.from(line).reduce(
     (total, c) =>
       total +
-      (/[il.jf tr-]/.test(c)
-        ? 0.36
-        : /[mwMW]/.test(c)
-          ? 0.93
-          : /[A-Z]/.test(c)
-            ? 0.75
-            : 0.61),
+      (/[il.j ]/.test(c)
+        ? 0.32
+        : /[ftr-]/.test(c)
+          ? 0.43
+          : /[mwMW]/.test(c)
+            ? 0.93
+            : /[A-Z]/.test(c)
+              ? 0.75
+              : 0.61),
     0,
   );
 }
@@ -404,12 +406,6 @@ function RimName({
       const split = label.indexOf("-") + 1;
       words = [label.slice(0, split), label.slice(split)];
     }
-    const step = phone ? 24 : size + 1;
-    const y = side
-      ? size / 3 - ((words.length - 1) * step) / 2 + (phone ? t * 17 : 0)
-      : sign === 1
-        ? radius + 12 + size
-        : -radius - 16 - (words.length - 1) * step;
     const width =
       phone || side
         ? available
@@ -420,6 +416,13 @@ function RimName({
             : across === 5
               ? 122
               : 96;
+    const fitted = Math.min(size, width / Math.max(...words.map(emWidth)));
+    const step = phone ? fitted * 0.96 : fitted + 1;
+    const y = side
+      ? fitted / 3 - ((words.length - 1) * step) / 2 + (phone ? t * 17 : 0)
+      : sign === 1
+        ? radius + 12 + fitted
+        : -radius - 16 - (words.length - 1) * step;
     return (
       <text className={phone ? "wn-rim-small" : "wn-rim-name"} fontSize={size}>
         {words.map((line, n) => (
@@ -427,7 +430,7 @@ function RimName({
             key={n}
             x={phone || side ? offset : 0}
             y={y + n * step}
-            fontSize={Math.min(size, width / emWidth(line))}
+            fontSize={fitted}
           >
             {line}
             {n < words.length - 1 && !line.endsWith("-") ? " " : ""}
