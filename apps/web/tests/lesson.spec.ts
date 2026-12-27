@@ -41,7 +41,10 @@ test("a detour keeps the lesson's place and the open question", async ({
 }) => {
   const lesson = "/?journey=barriers&view=anatomy&site=airway";
   await withAccountRefresh(page, () => page.goto(lesson));
-  await page.locator(".atlas-panel .topics button").first().click();
+  await page
+    .locator(".atlas-panel .topic-heading + .topics button")
+    .first()
+    .click();
   await page.getByRole("button", { name: "Resume journey" }).click();
   await expect(page).toHaveURL(lesson);
 
