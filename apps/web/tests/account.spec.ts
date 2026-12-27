@@ -450,10 +450,22 @@ test("the account switch and lesson bubble share one private preference across s
       place: "step=3",
     });
     // Removing the view on one device removes it for every session.
-    // On a phone the row wraps, so a second tap must still miss Save.
+    // A long title wraps on a phone. A second tap must still miss Save.
+    const { sessionTag } = await readAccount(other);
+    const saving = await other.request.post(endpoint, {
+      headers: {
+        Origin: new URL(other.url()).origin,
+        "X-Account-Session": sessionTag,
+      },
+      data: { place: "step=3&topic=cdc1" },
+    });
+    expect(saving.status()).toBe(200);
     await other.setViewportSize({ width: 320, height: 700 });
     await other.getByRole("button", { name: "Account", exact: true }).click();
     const remove = other.getByRole("button", { name: "Remove saved view" });
+    await expect(
+      other.getByRole("button", { name: "Resume saved view" }),
+    ).toContainText("Type 1 conventional dendritic cell");
     await remove.scrollIntoViewIfNeeded();
     const box = (await remove.boundingBox())!;
     const lowerEdge = [box.x + box.width / 2, box.y + box.height - 2] as const;
