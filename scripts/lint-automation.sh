@@ -38,7 +38,7 @@ run_linter() {
     --security-opt=no-new-privileges --volume "$source_dir:/src:ro" --workdir /src "$@"
 }
 
-names=(actionlint shellcheck zizmor secrets)
+names=(actionlint shellcheck zizmor secrets secret-tests)
 pids=()
 run_linter "$actionlint" "${workflows[@]}" > "$logs_dir/actionlint.log" 2>&1 &
 pids+=("$!")
@@ -46,7 +46,9 @@ run_linter "$shellcheck" "${scripts[@]}" > "$logs_dir/shellcheck.log" 2>&1 &
 pids+=("$!")
 run_linter "$zizmor" --offline --min-severity medium .github/workflows > "$logs_dir/zizmor.log" 2>&1 &
 pids+=("$!")
-bash scripts/check-secrets.sh > "$logs_dir/secrets.log" 2>&1 &
+bash scripts/check-secrets.sh --history > "$logs_dir/secrets.log" 2>&1 &
+pids+=("$!")
+bash scripts/test-secrets.sh > "$logs_dir/secret-tests.log" 2>&1 &
 pids+=("$!")
 
 status=0
