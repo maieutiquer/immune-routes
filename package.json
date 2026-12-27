@@ -20,7 +20,8 @@
     "preview": "pnpm --filter web run preview",
     "docs": "node scripts/architecture.mjs",
     "docs:check": "pnpm run docs --check",
-    "check": "pnpm run format:check && pnpm run docs:check && pnpm run db:check && pnpm run check:scripts && node --test --experimental-test-coverage --test-coverage-include='scripts/*policy.mjs' --test-coverage-include='scripts/scan-report.mjs' --test-coverage-include='scripts/release-notes.mjs' --test-coverage-branches=94 scripts/*.test.mjs && turbo run lint check-types test build",
+    "check:spelling": "cspell --no-progress",
+    "check": "pnpm run format:check && pnpm run check:spelling && pnpm run docs:check && pnpm run db:check && pnpm run check:scripts && node --test --experimental-test-coverage --test-coverage-include='scripts/*policy.mjs' --test-coverage-include='scripts/scan-report.mjs' --test-coverage-include='scripts/release-notes.mjs' --test-coverage-branches=94 scripts/*.test.mjs && turbo run lint check-types test build",
     "start": "pnpm --filter web start",
     "smoke": "node scripts/smoke.mjs",
     "test:container": "node scripts/test-container.mjs",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "cspell": "10.7.0",
     "eslint-plugin-turbo": "2.11.17",
     "fallow": "3.59.1",
     "oxfmt": "0.84.0",
