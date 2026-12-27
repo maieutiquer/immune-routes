@@ -9,7 +9,6 @@ import { sites } from "@repo/knowledge-base/sites";
 import { catalogVersion, editions } from "../app/catalog-version.ts";
 import { requiredItem } from "../app/catalog.ts";
 import { allClaims } from "../app/claims.ts";
-import { evidenceIndex } from "../app/evidence.server.ts";
 import { diagramClaims, siteLinks } from "../app/explore.ts";
 import { linkedIntro, predictions, steps } from "../app/journey.ts";
 import { linkedQuiz } from "../app/quiz.server.ts";
@@ -66,26 +65,16 @@ export function fingerprints(catalog = entries, records = allClaims) {
       quiz.feedbackClaims,
     );
   }
-  // Linked recognition embeds explanations and drawings directly, including
-  // alternate views, without opening the corresponding topic.
+  // Linked recognition embeds explanations directly, including alternate
+  // views, without opening the corresponding topic. Its drawings and guesses
+  // cite the same claims, which learning.test.ts checks.
   const concepts = [
     ...new Set(steps.flatMap((step) => [...step.concepts, ...step.items])),
   ].map((id) => requiredItem(catalog, id));
-  const drawings = evidenceIndex().filter(
-    (item) => item.category === "Illustrations",
-  );
   add(
     "journey-linked",
     [linkedIntro, steps, predictions, concepts],
-    [
-      ...new Set(
-        [
-          ...concepts,
-          ...Object.values(predictions).map((item) => item!),
-          ...drawings,
-        ].flatMap((item) => item.claims),
-      ),
-    ],
+    [...new Set(concepts.flatMap((topic) => topic.claims))],
   );
   add(
     "quiz-linked",

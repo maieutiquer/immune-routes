@@ -35,6 +35,10 @@ await test("the public index covers every source and citation in the current rel
   const ids = (category: string) =>
     items.filter((item) => item.category === category).map((item) => item.id);
   assert.deepEqual(ids("Topics"), Object.keys(entries));
+  assert.equal(
+    items.flatMap((item) => ("guesses" in item ? item.guesses : [])).length,
+    predictions.length + Object.keys(lessonGuesses).length,
+  );
   assert.deepEqual(ids("Quizzes"), ["linked", ...studies.map((s) => s.id)]);
   assert.deepEqual(
     ids("Connections"),
@@ -97,13 +101,17 @@ await test("index links resolve to the intended topic, diagram or graded quiz", 
     const visual = visualFor(state, state.topic);
     if (item.category === "Topics") {
       assert.equal(state.topic, item.id);
+      const lesson = Object.entries(lessonGuesses).map(([step, guess]) => ({
+        ...guess!,
+        href: "/?step=" + step,
+      }));
       const guesses = [
-        ...predictions,
-        ...Object.values(lessonGuesses).map((guess) => guess!),
+        ...predictions.map((guess) => ({ ...guess, href: "/practice" })),
+        ...lesson,
       ].filter(({ topic }) => topic === item.id);
       assert.deepEqual(
-        item.guesses.map(({ reveal }) => reveal),
-        guesses.map(({ reveal }) => reveal),
+        item.guesses.map(({ reveal, href }) => [reveal, href]),
+        guesses.map(({ reveal, href }) => [reveal, href]),
       );
       assert.deepEqual(
         new Set(item.claims),
