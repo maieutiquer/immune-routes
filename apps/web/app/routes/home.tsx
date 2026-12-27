@@ -519,7 +519,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
   const go = (
     n: number,
     route: Study | null | undefined = study,
-    explicitStep = false,
+    explicitStep: boolean | "diagram" = false,
   ) => {
     visit?.("journey_started");
     setExpanded(false);
@@ -539,27 +539,30 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       visual.kind === "site" &&
       next &&
       visual.place.topics.includes(next);
-    change({
-      journey: route?.id,
-      step: n,
-      scene: defaultScene(n),
-      view: route
-        ? route === study
-          ? !topic || explicitStep
-            ? view
-            : (departure?.view ?? "network")
-          : // The mechanism explains a new topic best. Links without a view
-            // keep their original meaning and open the network.
-            "mechanism"
-        : journeyStep(n).view,
-      map: undefined,
-      site: keepSite
-        ? visual.place.id
-        : route && route === study && topic && !explicitStep
-          ? departure?.site
-          : undefined,
-      topic: "",
-    });
+    change(
+      {
+        journey: route?.id,
+        step: n,
+        scene: defaultScene(n),
+        view: route
+          ? route === study
+            ? !topic || explicitStep
+              ? view
+              : (departure?.view ?? "network")
+            : // The mechanism explains a new topic best. Links without a view
+              // keep their original meaning and open the network.
+              "mechanism"
+          : journeyStep(n).view,
+        map: undefined,
+        site: keepSite
+          ? visual.place.id
+          : route && route === study && topic && !explicitStep
+            ? departure?.site
+            : undefined,
+        topic: "",
+      },
+      { stay: explicitStep === "diagram" },
+    );
   };
   const selectStep = (n: number) => go(n, study, true);
   // Swiping reads the lesson. It never skips into the quiz or out of a detour.
@@ -583,10 +586,10 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       !all &&
       !expanded &&
       sheet === null &&
-      (!topic || study.topics.includes(topic))
+      (!topic || (!trail.length && study.topics.includes(topic)))
     ) {
       const index = study.topics.indexOf(id);
-      if (index >= 0) return selectStep(index + 1);
+      if (index >= 0) return go(index + 1, study, "diagram");
     }
     // Restoring the panel would clip the start of a neighbour's path.
     // Selecting the centre still opens the reading panel.

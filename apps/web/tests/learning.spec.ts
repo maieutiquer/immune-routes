@@ -44,6 +44,27 @@ test("selecting a diagram topic follows the same step as the journey overview", 
   await expect(active).toContainText("Innate immunity");
 });
 
+test("returning through a lesson topic on a detour keeps the original step", async ({
+  page,
+}) => {
+  const original = "/?journey=defences&step=2";
+  await withAccountRefresh(page, () => page.goto(original));
+  const map = page.locator(".wn-stage");
+  const rail = page.getByRole("region", { name: "Journey overview" });
+  for (const id of ["bcell", "adaptive", "innate"]) {
+    await map.locator(`[data-inspect="${id}"]`).press("Enter");
+    await expect(map.locator(`[data-focus="${id}"]`)).toBeVisible();
+    await expect(rail.locator('[aria-current="step"]')).toContainText(
+      "Adaptive immunity",
+    );
+  }
+  await expect(
+    page.getByRole("button", { name: "Back to Adaptive immunity" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Resume journey" }).click();
+  await expect(page).toHaveURL(original);
+});
+
 test("retracing a topic and resuming a journey are independent", async ({
   page,
 }) => {
