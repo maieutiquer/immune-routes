@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -21,6 +21,7 @@ import {
 import { predictionClaims } from "../packages/knowledge-base/src/predictions.ts";
 import { siteClaims, sites } from "../packages/knowledge-base/src/sites.ts";
 import { object, objects, text } from "./json.mjs";
+import { brokenLinks } from "./markdown-links.mjs";
 
 const { values } = parseArgs({ options: { check: { type: "boolean" } } });
 const root = join(import.meta.dirname, "..");
@@ -121,5 +122,20 @@ if (updated !== readme) {
     process.exitCode = 1;
   } else {
     writeFileSync(join(root, "README.md"), updated);
+  }
+}
+if (values.check) {
+  // Include new files before they are staged. Leave out deleted ones.
+  const files = execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    { cwd: root, encoding: "utf8" },
+  )
+    .split("\0")
+    .filter((file) => file && existsSync(join(root, file)));
+  const broken = brokenLinks(files, read);
+  if (broken.length > 0) {
+    console.error(`Broken links in Markdown:\n${broken.join("\n")}`);
+    process.exitCode = 1;
   }
 }
