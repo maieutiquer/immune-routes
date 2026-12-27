@@ -61,7 +61,8 @@ export class DrawingBoundary extends Component<Props, State> {
         if (document.activeElement !== document.body) return;
         const next =
           this.button.current ?? document.getElementById(this.props.place);
-        next?.focus({ preventScroll: true });
+        // The canvas can be taller than the screen. The heading can be off it.
+        next?.focus({ preventScroll: this.props.place === "atlas" });
       },
     );
   };
