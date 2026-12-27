@@ -52,6 +52,14 @@ run "bounded_public_service" {
     error_message = "Use the unprivileged runtime identity with request-based CPU."
   }
   assert {
+    condition = alltrue([
+      for probe in google_cloud_run_v2_service.app.template[0].containers[0].startup_probe :
+      probe.initial_delay_seconds == 0 && probe.period_seconds == 3 &&
+      probe.timeout_seconds == 2 && probe.failure_threshold * probe.period_seconds == 90
+    ])
+    error_message = "Probe immediately and every three seconds for up to 90 seconds during cold starts."
+  }
+  assert {
     condition = (
       output.public_host == "www.immuneroutes.org" &&
       output.service_url == "https://www.immuneroutes.org" &&
