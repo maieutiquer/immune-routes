@@ -146,6 +146,7 @@ Run `pnpm run docs` to refresh this section from the workspace manifests, routes
 | `pnpm run db:check` | Validate [migration history](./apps/web/drizzle) and check for uncommitted schema changes. Generate changes with `pnpm run db:generate --name=<label>` and review the SQL. |
 | `pnpm infra:review --drift <target>` | Operator-only comparison on clean main. Exit nonzero on drift or failure. Never applies. Use the same targets as the change review. Keep plans private. |
 | `pnpm run check:infra` | Terraform formatting, validation and mock plans. Requires Terraform and downloads the pinned provider. |
+| `bash scripts/check-secrets.sh` | Scan the Git index before committing. Add `--history` for the required Application check. [Scope and response](./SECURITY.md#checking-for-exposed-credentials) |
 | `pnpm run check:security` | Read-only [live security review](./HOSTING.md#security-review) for the operator. Use authenticated GitHub CLI access for the full check. Add `--mac` on the backup Mac. The daily workflow runs the `--public` subset. |
 | `pnpm infra:review <base-sha> <target>` | [Review a live Terraform plan](./HOSTING.md#infrastructure-review) on the operator Mac. Keeping state and approval local lets CI check changes without repository admin or cloud administrator credentials. |
 | `node scripts/scan-infra.mjs` | Trivy scans tracked Terraform and Dockerfile sources in Docker. CI blocks medium and higher findings. |
