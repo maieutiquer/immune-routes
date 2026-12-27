@@ -1,3 +1,4 @@
+import { editions } from "./catalog-version.ts";
 import { steps } from "./journey.ts";
 import type { Progress } from "./progress.ts";
 
@@ -6,30 +7,32 @@ export type ReadingList = {
   title: string;
   topics: readonly string[];
 };
-type Revision = { introduced: number; revised: number; note: string };
+type Revision = { introduced: number; revised: number; note?: string };
 
-function revised(note: string): Revision {
-  return { introduced: 1, revised: 2, note };
-}
-
-// Version one is the existing catalog. Only editorial changes increment the
-// catalog version. Keep older introduction numbers when revising an item.
-export const revisions: Readonly<Record<string, Revision>> = {
-  bcell: revised("Covers B cells beyond a single lesson"),
-  tcell: revised("Covers partners other than B cells"),
-  antigen: revised("Explains the word antigen"),
-  bcr: revised("Describes the receptor as a surface antibody"),
-  peptide: revised("Covers peptides on MHC I and MHC II"),
-  mhc: revised("Names other cells that display MHC II"),
-  tcr: revised("Includes targets that aren’t peptides"),
-  capture: revised("Includes protein held on another cell"),
-  processing: revised("Covers cells other than B cells"),
-  recognition: revised("Covers T cells in general"),
-  priming: revised("Describes priming in general"),
-  ilc1: revised("Corrects the name and the signals involved"),
-  neutrophil: revised("Adds the link with pus"),
-  "acute-phase": revised("Adds the link with fever"),
+// A note describes only the edition it was written for.
+const notes: Record<string, string> = {
+  "bcell:2": "Covers B cells beyond a single lesson",
+  "tcell:2": "Covers partners other than B cells",
+  "antigen:2": "Explains the word antigen",
+  "bcr:2": "Describes the receptor as a surface antibody",
+  "peptide:2": "Covers peptides on MHC I and MHC II",
+  "mhc:2": "Names other cells that display MHC II",
+  "tcr:2": "Includes targets that aren’t peptides",
+  "capture:2": "Includes protein held on another cell",
+  "processing:2": "Covers cells other than B cells",
+  "recognition:2": "Covers T cells in general",
+  "priming:2": "Describes priming in general",
+  "ilc1:2": "Corrects the name and the signals involved",
+  "neutrophil:2": "Adds the link with pus",
+  "acute-phase:2": "Adds the link with fever",
 };
+
+export const revisions: Readonly<Record<string, Revision>> = Object.fromEntries(
+  editions.map(([id, introduced, revised]) => {
+    const note = notes[id + ":" + revised];
+    return [id, { introduced, revised, ...(note && { note }) }];
+  }),
+);
 
 export function discovery(
   id: string,

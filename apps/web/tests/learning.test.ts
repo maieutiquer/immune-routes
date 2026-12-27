@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { entries, studies } from "@repo/knowledge-base";
+import { studies } from "@repo/knowledge-base";
 
 import {
   checkpoint,
@@ -10,6 +11,11 @@ import {
   revisions,
 } from "../app/learning.ts";
 import { catalogVersion, type Progress } from "../app/progress.ts";
+import {
+  fingerprints,
+  revisionFiles,
+  update,
+} from "../scripts/update-revisions.ts";
 
 const initial: Progress = { baseline: 1, seen: {}, journeys: {} };
 const revision = { introduced: 2, revised: 3, note: "Revised example" };
@@ -30,15 +36,56 @@ await test("new, unseen and revised topics are distinct from progress and comple
     discovery("c3b", { ...initial, seen: { c3b: 3 } }, revision),
     "Visited",
   );
+});
+
+await test("reader content and published revisions agree", () => {
+  for (const [path, content] of revisionFiles()) {
+    assert.ok(
+      readFileSync(path, "utf8") === content,
+      "Run node apps/web/scripts/update-revisions.ts and commit both generated files",
+    );
+  }
+  const ids = fingerprints();
+  for (const id of [
+    "macrophage",
+    "journey-linked",
+    "quiz-linked",
+    "site-node",
+    ...studies.flatMap(({ id }) => ["journey-" + id, "quiz-" + id]),
+  ])
+    assert.ok(ids[id]);
   for (const [id, change] of Object.entries(revisions)) {
-    assert.ok(Object.hasOwn(entries, id));
-    assert.ok(change.note.trim());
+    assert.ok(ids[id]);
+    if (change.note !== undefined) assert.ok(change.note.trim());
     assert.ok(
       change.introduced >= 1 &&
         change.introduced <= change.revised &&
         change.revised <= catalogVersion,
     );
   }
+});
+
+await test("edits and additions get one new version and leave other visits intact", () => {
+  const current = { topic: "a", quiz: "b", site: "new", journey: "unchanged" };
+  const next = update(
+    {
+      version: 3,
+      hashes: { topic: "old", quiz: "previous", journey: "unchanged" },
+      editions: [
+        ["quiz", 2, 3],
+        ["journey", 1, 2],
+      ],
+    },
+    current,
+  );
+  assert.equal(next.version, 4);
+  assert.deepEqual(next.editions, [
+    ["journey", 1, 2],
+    ["quiz", 2, 4],
+    ["site", 4, 4],
+    ["topic", 1, 4],
+  ]);
+  assert.deepEqual(update(next, current), next);
 });
 
 await test("continue matches stable IDs after a reorder and handles missing routes", () => {
