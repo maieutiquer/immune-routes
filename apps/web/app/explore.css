@@ -71,6 +71,9 @@
 .diagram[data-moving] {
   will-change: translate, scale;
 }
+.diagram[data-moving] ~ .map-label {
+  visibility: hidden;
+}
 :is(.map-exit, .wn-exit, .map-flight) {
   will-change: transform, opacity;
   --artwork-state: paused;
