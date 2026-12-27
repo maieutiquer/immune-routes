@@ -42,7 +42,7 @@ real_node=$(command -v node)
 cat > gh <<'GH'
 #!/usr/bin/env bash
 [[ "$*" == "api repos/example/app/git/ref/heads/main --jq .object.sha" ]] || exit 1
-if [[ "$CASE" == stale || "${MAIN_MOVED:-}" == true || "$CASE" == moved && "$(cat current)" == preview ]]; then
+if [[ "$CASE" == stale || "${MAIN_MOVED:-}" == true || "$CASE" == moved* && "$(cat current)" == preview ]]; then
   echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 else
   echo "$GITHUB_SHA"
@@ -160,6 +160,8 @@ export PATH="$work:$PATH"
 # A stale approval or rerun must fail before cloud authentication.
 if CASE=stale bash "$GITHUB_WORKSPACE/scripts/admit-release.sh" > diagnostics 2>&1; then exit 1; fi
 grep -q 'main has changed' diagnostics
+if CASE=current GITHUB_SHA=bad bash "$GITHUB_WORKSPACE/scripts/admit-release.sh" > diagnostics 2>&1; then exit 1; fi
+grep -q 'main has changed' diagnostics
 test ! -s "$GITHUB_OUTPUT"
 CASE=current bash "$GITHUB_WORKSPACE/scripts/admit-release.sh"
 grep -qx "sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
@@ -267,7 +269,7 @@ export PRIOR_DIGEST REGISTRY=example.invalid VERIFIED_REPOSITORY=example.invalid
 export PATH="$work/legacy:$PATH"
 check() {
   export CASE="$1" BOOTSTRAP="${4:-false}" ROLLBACK=false
-  if [[ "$CASE" == legacy || "$CASE" == rollback ]]; then export ROLLBACK=true; fi
+  if [[ "$CASE" == legacy || "$CASE" == rollback || "$CASE" == moved-rollback ]]; then export ROLLBACK=true; fi
   export REHEARSED_REVISION=immune-routes-old
   if [[ "$CASE" == no-op ]]; then REHEARSED_REVISION=immune-routes-new; fi
   if [[ "$CASE" == superseded ]]; then REHEARSED_REVISION=immune-routes-superseded; fi
@@ -294,7 +296,7 @@ check() {
       grep -Fq "Preview cleanup unconfirmed" diagnostics
       [[ "$(cat current)" == preview ]] ;;
     error-*) grep -Fq "Terraform ${CASE#error-} failed" diagnostics ;;
-    fail-preview|broken-plan)
+    fail-preview|broken-plan|moved-rollback)
       grep -q "Retired verify-123-1. Traffic remains on immune-routes-old" "$GITHUB_STEP_SUMMARY"
       [[ "$(cat current)" == cleanup ]] ;;
     changed-value|retagged|unsafe)
@@ -322,9 +324,13 @@ check no-op pass "migrate provider public"
 check fail-preview fail "migrate apply-preview preview apply-cleanup"
 check broken-plan fail "migrate apply-preview preview apply-cleanup"
 # Superseded staging must stop promoting but still retire its own preview.
+MAIN_MOVED=true check update fail "migrate"
 check moved fail "migrate apply-preview preview apply-cleanup"
+grep -q "Retired verify-123-1. Traffic remains on immune-routes-old" "$GITHUB_STEP_SUMMARY"
+[[ "$(cat current)" == cleanup ]]
 (
   export TF_VAR_environment=production PUBLIC_HOST=www.immuneroutes.org
+  check moved-rollback fail "apply-preview preview apply-cleanup"
   check moved pass "migrate apply-preview preview apply-final provider public"
   export MAIN_MOVED=true
   check update pass "migrate apply-preview preview apply-final provider public"
