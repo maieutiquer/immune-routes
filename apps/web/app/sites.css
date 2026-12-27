@@ -8,7 +8,7 @@
   stroke-width: 3;
   stroke-opacity: 1;
 }
-.site-region:has(:focus, .site-key:hover, [data-lit]) .site-pin {
+.site-region:has(:focus, [role="button"]:hover, [data-lit]) .site-pin {
   stroke: white;
   stroke-width: 2;
 }

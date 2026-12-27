@@ -1230,7 +1230,7 @@ function Region({
         const active = focus === id;
         const open = () => inspect(id);
         const cy = top + header + (i + 0.5) * height;
-        const lines = height >= 42 ? wrap(name, 17) : [name];
+        const lines = height >= (link ? 52 : 42) ? wrap(name, 17) : [name];
         const size = Math.min(
           link ? 15 : height >= 50 ? 18 : height >= 38 ? 16 : 14,
           158 / (Math.max(...lines.map((line) => line.length)) * 0.57),
