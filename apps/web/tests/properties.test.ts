@@ -11,62 +11,75 @@ import {
   isProgressChange,
   type ProgressChange,
   readProgress,
+  type SavedProgress,
   startProgress,
 } from "../app/progress.ts";
 import { redirectApexDocument } from "../app/redirect.server.ts";
 
 // Each run tries new random cases. A failure prints the smallest case found
-// with a seed and path. Pass both to fc.assert to replay it.
+// with a seed and path. Pass both to fc.assert to replay it, then keep the case
+// as an ordinary test.
+fc.configureGlobal({ numRuns: 1000 });
 
 // Use only three journeys, so that most cases return to something already seen.
 const journeys = [
   { id: "linked", topics: steps.slice(1).map(() => undefined) },
   ...studies.slice(0, 2),
 ];
+const quizStep = new Map(
+  journeys.map(({ id, topics }) => [id, topics.length + 1]),
+);
 const topics = journeys.flatMap((journey) => journey.topics).filter(Boolean);
 const items = journeys.flatMap(({ id }) => ["journey-" + id, "quiz-" + id]);
 
 // An older page can report an earlier revision than the one already saved.
+// Any item can gain a revision later, so try every one with all of them.
 const revision = fc.integer({ min: 1, max: catalogVersion });
+const topicVisit = fc.record({ topic: fc.constantFrom(...topics), revision });
 const opened = fc.dictionary(fc.constantFrom(...items), revision, {
   minKeys: 1,
   maxKeys: 2,
   noNullPrototype: true,
 });
-const topicVisit = fc.record({
-  topic: fc.constantFrom(...topics),
-  revision,
-});
 
-const journeyStep = fc
-  .constantFrom(...journeys)
-  .chain((journey) =>
-    fc.record({
-      journey: fc.constant(journey),
-      index: fc.nat({ max: journey.topics.length }),
-      finish: fc.boolean(),
-    }),
-  )
-  .map(({ journey, index, finish }) => {
-    const topic = journey.topics[index];
-    return {
-      journey: journey.id,
-      step: index + 1,
-      ...(topic && { topic }),
-      // Only the quiz at the end can finish a journey.
-      ...(index === journey.topics.length && { finish }),
-    };
-  });
-
-const action: fc.Arbitrary<ProgressChange> = fc.oneof(
-  topicVisit,
-  opened.map((visits) => ({ opened: visits })),
-  journeyStep,
+// The atlas names the journey with every step, and the quiz at the last one.
+// A page opened before an edit can have the topics in another order.
+const journeyStep = fc.constantFrom(...journeys).chain(({ id, topics }) =>
   fc
-    .tuple(journeyStep, opened)
-    .map(([step, visits]) => ({ ...step, opened: visits })),
+    .record({
+      index: fc.nat({ max: topics.length }),
+      version: revision,
+      topicRevision: revision,
+      finish: fc.boolean(),
+      order: fc.constantFrom(topics, [...topics].reverse()),
+    })
+    .map(({ index, version, topicRevision, finish, order }): ProgressChange => {
+      const topic = order[index];
+      const quiz = index === topics.length;
+      return {
+        journey: id,
+        step: index + 1,
+        opened: {
+          ["journey-" + id]: version,
+          ...(quiz && { ["quiz-" + id]: version }),
+        },
+        ...(topic && { topic, revision: topicRevision }),
+        ...(quiz && finish && { finish }),
+      };
+    }),
 );
-const actions = fc.array(action, { maxLength: 30 });
+
+const actions = fc.array(
+  fc.oneof(
+    journeyStep,
+    topicVisit,
+    opened.map((visits) => ({ opened: visits })),
+    fc
+      .tuple(topicVisit, opened)
+      .map(([visit, visits]) => ({ ...visit, opened: visits })),
+  ),
+  { maxLength: 30, size: "max" },
+);
 
 await test("saved progress keeps every visit, the latest step and any completion", async () => {
   await fc.assert(
@@ -78,23 +91,28 @@ await test("saved progress keeps every visit, the latest step and any completion
       let saved = start;
       for (const change of changes) {
         assert.ok(isProgressChange(change));
+        const { journey, step, topic, finish } = change;
         const visits = { ...change.opened };
-        if (change.topic) visits[change.topic] = change.revision ?? 1;
+        if (topic) visits[topic] = change.revision ?? 1;
         for (const [id, version] of Object.entries(visits))
           seen[id] = Math.max(seen[id] ?? 0, version);
-        if (change.journey && change.step) {
-          latest = change.journey;
-          reached[latest] = {
-            step: change.step,
-            finished: !!reached[latest]?.finished || !!change.finish,
-          };
-        }
+
         const before = structuredClone(saved);
         const next = applyProgress(saved, change);
         assert.deepEqual(saved, before, "the earlier snapshot changed");
         // Returning the same object is what stops a needless write.
         assert.equal(applyProgress(next, change), next);
         saved = next;
+
+        if (journey && step) {
+          latest = journey;
+          const finished = !!reached[journey]?.finished || !!finish;
+          reached[journey] = { step, finished };
+          // A study returns to its topic if the order changes. Steps of Linked
+          // recognition have no topic.
+          if (journey !== "linked")
+            assert.equal(saved.journeys[journey]?.topic, topic);
+        }
       }
       assert.deepEqual(saved.seen, seen);
       assert.equal(saved.latest, latest);
@@ -113,24 +131,37 @@ await test("saved progress keeps every visit, the latest step and any completion
   );
 });
 
-await test("loading saved progress loses nothing and settles after one read", async () => {
+await test("loading adds only the journeys and quizzes that older progress implies", async () => {
   await fc.assert(
     fc.property(actions, (changes) => {
-      const saved = changes.reduce(applyProgress, startProgress());
-      const loaded = readProgress(JSON.stringify(saved));
-      assert.ok(loaded);
-      const { seen, ...rest } = loaded;
-      const { seen: earlier, ...expected } = saved;
-      assert.deepEqual(rest, expected);
-      assert.deepEqual({ ...seen, ...earlier }, seen);
-      assert.deepEqual(readProgress(JSON.stringify(loaded)), loaded);
+      const current = changes.reduce<SavedProgress>(
+        (saved, change) => applyProgress(saved, change),
+        startProgress(),
+      );
+      // The older format recorded topics but no journeys or quizzes.
+      const older = {
+        ...current,
+        seen: Object.fromEntries(
+          Object.entries(current.seen).filter(([id]) => !items.includes(id)),
+        ),
+      };
+      for (const saved of [current, older]) {
+        const seen = { ...saved.seen };
+        for (const [id, { step, finished }] of Object.entries(saved.journeys)) {
+          seen["journey-" + id] ??= 1;
+          if (finished || step === quizStep.get(id)) seen["quiz-" + id] ??= 1;
+        }
+        const loaded = readProgress(JSON.stringify(saved));
+        assert.deepEqual(loaded, { ...saved, seen });
+        assert.deepEqual(readProgress(JSON.stringify(loaded)), loaded);
+      }
     }),
   );
 });
 
 const apex = "https://immuneroutes.org";
 const canonical = "https://www.immuneroutes.org";
-// Written out so that a change to the allowed list has to be made here too.
+// Written out here so that losing one from the app fails.
 const shared = [
   "journey",
   "step",
@@ -160,29 +191,50 @@ function follow(path: string) {
   return location ? new URL(location) : undefined;
 }
 
+type Query = [string, string][];
+
+// The atlas keeps its whole view. Two pages keep one valid parameter.
+function kept(pathname: string, query: Query): Query {
+  if (pathname === "/") return query.filter(([key]) => shared.includes(key));
+  const [name, valid] =
+    pathname === "/evidence"
+      ? ["claim", "C-001"]
+      : pathname === "/practice"
+        ? ["deck", "innate"]
+        : [];
+  const first = query.find(([key]) => key === name);
+  return first && first[1] === valid ? [first] : [];
+}
+
 const text = fc.string({ unit: "binary", maxLength: 20 });
-const pairs = fc.array(
-  fc.tuple(
-    fc.oneof(
-      fc.constantFrom(...shared),
-      fc.constantFrom("code", "state", "token", "next", "Step", "topic[]"),
+const pairs: fc.Arbitrary<Query> = fc.array(
+  fc.oneof(
+    fc.tuple(fc.constantFrom(...shared), text),
+    fc.tuple(
+      fc.constantFrom("code", "state", "token", "email", "next", "Step"),
       text,
     ),
-    text,
+    fc.tuple(
+      fc.constant("claim"),
+      fc.constantFrom("C-001", "C-12", "c-001", "//unrelated.invalid"),
+    ),
+    fc.tuple(
+      fc.constant("deck"),
+      fc.constantFrom("innate", "Innate", "unknown", "//unrelated.invalid"),
+    ),
+    fc.tuple(text, text),
   ),
   { maxLength: 12 },
 );
+const encode = (query: Query) => new URLSearchParams(query).toString();
 
 await test("an atlas link keeps its own parameters exactly and drops the rest", async () => {
   await fc.assert(
     fc.property(pairs, (query) => {
-      const target = follow("/?" + new URLSearchParams(query).toString());
+      const target = follow("/?" + encode(query));
       assert.equal(target?.origin, canonical);
       assert.equal(target.pathname, "/");
-      assert.deepEqual(
-        [...target.searchParams],
-        query.filter(([key]) => shared.includes(key)),
-      );
+      assert.deepEqual([...target.searchParams], kept("/", query));
     }),
   );
 });
@@ -211,35 +263,35 @@ const spelledPage = fc.constantFrom(...pages).chain((page) =>
 await test("a public page redirects however its address is written", async () => {
   await fc.assert(
     fc.property(spelledPage, pairs, ({ page, path }, query) => {
-      const target = follow(path + "?" + new URLSearchParams(query).toString());
-      assert.equal(target?.href, canonical + "/" + page);
+      const target = follow(path + "?" + encode(query));
+      assert.equal(target?.origin, canonical);
+      assert.equal(target.pathname, "/" + page);
+      assert.deepEqual([...target.searchParams], kept("/" + page, query));
     }),
   );
 });
 
 await test("no address on the apex leads to another site or an unlisted page", async () => {
-  const path = fc.oneof(
-    spelledPage.map((spelled) => spelled.path),
-    fc.constantFrom("", "/", "//unrelated.invalid", "/\\unrelated.invalid"),
-    fc.webPath(),
-    text,
-  );
-  const suffix = fc.oneof(
-    text,
-    fc.webQueryParameters(),
-    fc.constantFrom("claim=C-001", "deck=innate", "claim=//unrelated.invalid"),
-  );
   const known = new Set(["/", ...pages.map((page) => "/" + page)]);
-  const keys = new Set([...shared, "claim", "deck"]);
+  const address = fc
+    .tuple(
+      fc.oneof(
+        fc.constantFrom("/", "//unrelated.invalid", "/\\unrelated.invalid"),
+        fc.tuple(spelledPage, text).map(([{ path }, rest]) => path + rest),
+        text.map((path) => "/" + path),
+      ),
+      fc.oneof(text, fc.webQueryParameters(), pairs.map(encode)),
+    )
+    .map(([path, query]) => path + "?" + query);
   await fc.assert(
-    fc.property(path, suffix, (start, query) => {
-      const target = follow("/" + start + "?" + query);
+    fc.property(address, (path) => {
+      const target = follow(path);
       if (!target) return;
+      const query = [...new URL(apex + path).searchParams];
       assert.equal(target.origin, canonical);
       assert.equal(target.username + target.password + target.hash, "");
       assert.ok(known.has(target.pathname), target.href);
-      for (const key of target.searchParams.keys())
-        assert.ok(keys.has(key), target.href);
+      assert.deepEqual([...target.searchParams], kept(target.pathname, query));
     }),
   );
 });
