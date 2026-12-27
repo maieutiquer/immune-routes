@@ -7,7 +7,7 @@ const steps =
   workflow
     .split("\n  release:\n")[1]
     ?.split("\n  browser:\n")[0]
-    ?.split(/^      - /m) ?? [];
+    ?.split(/^ {6}- /m) ?? [];
 
 test("production pins main right after checkout, before setup or downloads", () => {
   assert.match(steps[1] ?? "", /actions\/checkout@/);
