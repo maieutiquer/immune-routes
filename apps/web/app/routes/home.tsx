@@ -1227,9 +1227,9 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                       </summary>
                       {visual.place.points.map(([region, , , topics]) => (
                         <div key={region}>
-                          <h4 className="mt-4 mb-2 text-sm text-muted-foreground">
+                          <h3 className="mt-4 mb-2 text-sm text-muted-foreground">
                             {region}
-                          </h4>
+                          </h3>
                           <Topics
                             ids={topics}
                             progress={visits}
