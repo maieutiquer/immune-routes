@@ -68,7 +68,11 @@ export async function testResponses(origin, host, name, analytics) {
   assert.ok(
     report.includes('<link rel="canonical" href="' + site + '/contact"'),
   );
-  if (host) assert.match(report, /mailto:support@example.org\?subject=/);
+  if (host)
+    assert.match(
+      report,
+      /<a href="mailto:support@example\.org\?subject=[^"]+">Email this report/,
+    );
   else assert.doesNotMatch(report, /mailto:/);
   for (const claim of ["C-000", "__proto__", '"><script>' + marker]) {
     const plain = await (
