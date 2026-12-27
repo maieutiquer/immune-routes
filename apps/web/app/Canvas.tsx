@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { BookIcon } from "./AtlasBook";
 import { AtlasMap, topicAt } from "./AtlasMap";
 import { Connections } from "./Connections";
+import { DrawingBoundary } from "./DrawingBoundary";
 import type { Visual } from "./explore";
 import type { Layout } from "./graph-layout.server";
 import type { AtlasState, View } from "./journey";
@@ -88,6 +89,7 @@ type CanvasProps = {
   sources: () => void;
   expanded: boolean;
   toggle: () => void;
+  reportFailure: () => void;
   children?: ReactNode;
 };
 
@@ -248,53 +250,59 @@ export function Canvas(props: CanvasProps) {
           </Button>
         )}
       </div>
-      {quizStage ? (
-        <div className="viewport" data-view="quiz">
-          {quizStage}
-        </div>
-      ) : lesson ? (
-        <Playback
-          key={key}
-          frames={diagramFrames(view, scene)}
-          inspecting={focus}
-          selection={inspectedFrame(view, scene, focus)}
-          quiz={props.quiz}
-        >
-          {stage()}
-        </Playback>
-      ) : visual.kind === "network" || visual.kind === "all" ? (
-        // One boundary around both, so a topic can travel between them. The
-        // full map has no centre, even when a lesson topic is waiting.
-        <NetworkTransition
-          root={root}
-          layout={props.layout}
-          focus={visual.kind === "all" ? "" : focus}
-          paused={paused}
-          previousTopic={props.previousTopic}
-          lessonTopics={props.lessonTopics}
-        >
-          {(links) =>
-            visual.kind === "network" ? (
-              <Connections
-                progress={props.progress}
-                key={focus}
-                links={links}
-                focus={focus}
-                catalog={catalog}
-                inspect={inspect}
-                highlight={highlightLesson}
-                toggle={() => setHighlightLesson(!highlightLesson)}
-              >
-                {stage}
-              </Connections>
-            ) : (
-              stage()
-            )
-          }
-        </NetworkTransition>
-      ) : (
-        stage()
-      )}
+      <DrawingBoundary
+        root={root}
+        scene={[state.journey, state.step, key, focus, !!quizStage].join("/")}
+        report={props.reportFailure}
+      >
+        {quizStage ? (
+          <div className="viewport" data-view="quiz">
+            {quizStage}
+          </div>
+        ) : lesson ? (
+          <Playback
+            key={key}
+            frames={diagramFrames(view, scene)}
+            inspecting={focus}
+            selection={inspectedFrame(view, scene, focus)}
+            quiz={props.quiz}
+          >
+            {stage()}
+          </Playback>
+        ) : visual.kind === "network" || visual.kind === "all" ? (
+          // One boundary around both, so a topic can travel between them. The
+          // full map has no centre, even when a lesson topic is waiting.
+          <NetworkTransition
+            root={root}
+            layout={props.layout}
+            focus={visual.kind === "all" ? "" : focus}
+            paused={paused}
+            previousTopic={props.previousTopic}
+            lessonTopics={props.lessonTopics}
+          >
+            {(links) =>
+              visual.kind === "network" ? (
+                <Connections
+                  progress={props.progress}
+                  key={focus}
+                  links={links}
+                  focus={focus}
+                  catalog={catalog}
+                  inspect={inspect}
+                  highlight={highlightLesson}
+                  toggle={() => setHighlightLesson(!highlightLesson)}
+                >
+                  {stage}
+                </Connections>
+              ) : (
+                stage()
+              )
+            }
+          </NetworkTransition>
+        ) : (
+          stage()
+        )}
+      </DrawingBoundary>
       {visual.kind === "all" && !quizStage && (
         <div className="map-key">
           <span>Cells</span>

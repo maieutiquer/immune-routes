@@ -58,6 +58,10 @@
 .canvas:has(.expand .book-icon) .playback {
   right: calc(var(--inset) + 78px);
 }
+/* These describe or move a drawing that is not there. */
+.canvas:has(> [data-view="error"]) :is(.playback, .map-key) {
+  display: none;
+}
 .diagram-sources {
   right: calc(var(--inset) + 196px);
   font-size: 13px;

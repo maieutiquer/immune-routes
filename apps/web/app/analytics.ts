@@ -23,7 +23,7 @@ export function privacySignal() {
   );
 }
 
-export function optedIn() {
+function optedIn() {
   try {
     if (privacySignal()) {
       // A privacy signal withdraws an earlier choice, even if later disabled.
@@ -67,4 +67,14 @@ export function createVisit({ token, environment }: Analytics) {
       // A blocked browser API must never interrupt the lesson or cause retries.
     }
   };
+}
+
+export type Visit = ReturnType<typeof createVisit>;
+let current: Visit | null = null;
+
+// The atlas, a failed drawing and the error page share one visit, so an event
+// still leaves at most once per opt-in. Withdrawing consent ends it.
+export function currentVisit(config: Analytics | null) {
+  if (!config || !optedIn()) return (current = null);
+  return (current ??= createVisit(config));
 }

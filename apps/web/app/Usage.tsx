@@ -3,13 +3,11 @@ import { useEffect, useState } from "react";
 import {
   type Analytics,
   consentKey,
-  createVisit,
-  optedIn,
+  currentVisit,
   privacySignal,
+  type Visit,
 } from "./analytics";
 import { Switch } from "./components/ui/switch";
-
-type Visit = ReturnType<typeof createVisit> | null;
 
 export function useUsage(
   config: Analytics | null,
@@ -33,22 +31,24 @@ export function useUsage(
     if (quizVisible) visit?.("quiz_viewed");
   }, [visit, quizVisible]);
 
-  return { visit, setting };
+  // React keeps these errors from the window. A drawing can also fail on the
+  // first render, before the effects above have run.
+  const reportFailure = () => currentVisit(config)?.("browser_error");
+
+  return { visit, setting, reportFailure };
 }
 
 // The privacy page can manage the same preference without recording an atlas visit.
 export function useUsageSetting(config: Analytics | null) {
-  const [visit, setVisit] = useState<Visit>(null);
+  const [visit, setVisit] = useState<Visit | null>(null);
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     if (!config) return;
     const sync = () => {
-      const allowed = optedIn();
+      const next = currentVisit(config);
       setBlocked(privacySignal());
-      setVisit((current: Visit) =>
-        allowed ? (current ?? createVisit(config)) : null,
-      );
+      setVisit(() => next);
     };
     sync();
     window.addEventListener("storage", sync);
@@ -66,7 +66,8 @@ export function useUsageSetting(config: Analytics | null) {
     try {
       if (visit) localStorage.removeItem(consentKey);
       else localStorage.setItem(consentKey, "true");
-      setVisit(() => (optedIn() ? createVisit(config) : null));
+      const next = currentVisit(config);
+      setVisit(() => next);
     } catch {
       setVisit(null);
       setBlocked(true);

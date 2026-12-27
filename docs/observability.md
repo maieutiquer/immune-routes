@@ -51,7 +51,7 @@ The [capture client](../apps/web/app/analytics.ts) sends only fixed event names,
 | `quiz_viewed` | Quiz is visible. |
 | `quiz_submitted` | Server returns feedback. A failed request and a retry count at most once together. |
 | `evidence_opened` | Reader uses the evidence button. |
-| `browser_error` | An uncaught error or unhandled rejection occurs outside the account panel. This measures affected visits, without a stack or message. |
+| `browser_error` | An uncaught error or unhandled rejection occurs outside the account panel, a drawing fails, or the error page replaces the atlas. This measures affected visits, without a stack or message. |
 
 In [PostHog funnels](https://posthog.com/docs/product-analytics/funnels), filter all steps by `environment = production`. Use the first four events in order. Count distinct IDs and treat the result as opt-in visits, including at most one completion per visit even if several journeys were attempted. Keep direct quiz visits and evidence use as separate trends. Compare visits affected by browser errors to atlas opens. A missing event can mean blocking, delivery failure or withdrawal. Keep billing and entitlements independent of these counts.
 
