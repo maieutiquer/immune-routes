@@ -949,7 +949,6 @@ export function useAccount({
     account?.place == null
       ? null
       : readState(new URLSearchParams(account.place), catalog, studies);
-  const removed = placeChange === "removed" && !bookmark;
   const title = user ? "Your account" : forms[mode].title;
   const label = user ? "Account" : "Sign in";
 
@@ -1082,28 +1081,27 @@ export function useAccount({
                       className="min-h-16 shrink-0 px-1.5 text-destructive"
                       aria-label="Remove saved view"
                       disabled={busy}
-                      onClick={() => void run("remove", { place: null })}
+                      onClick={(event) => {
+                        // Safari leaves focus elsewhere after a click. Move it
+                        // here so the message can take over from this button.
+                        event.currentTarget.focus();
+                        void run("remove", { place: null });
+                      }}
                     >
                       Remove
                     </Button>
                   </div>
                 )}
-                <output
-                  ref={removal}
-                  tabIndex={-1}
-                  className={
-                    removed
-                      ? // Cover the Remove button so a second tap cannot land on Save.
-                        "mt-2 flex min-h-16 items-center justify-center gap-2 text-primary focus-visible:outline-2 focus-visible:outline-ring"
-                      : "sr-only"
-                  }
-                >
-                  {removed && (
-                    <>
-                      <Check /> Saved view removed.
-                    </>
-                  )}
-                </output>
+                {placeChange === "removed" && !bookmark && (
+                  // Cover the Remove button so a second tap cannot land on Save.
+                  <output
+                    ref={removal}
+                    tabIndex={-1}
+                    className="mt-2 flex min-h-16 items-center justify-center gap-2 text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <Check /> Saved view removed.
+                  </output>
+                )}
                 <Button
                   className="mt-4 text-body"
                   disabled={busy}
