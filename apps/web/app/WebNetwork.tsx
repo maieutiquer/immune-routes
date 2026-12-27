@@ -1,11 +1,8 @@
 import type { Entry } from "@repo/knowledge-base";
 import { edges } from "@repo/knowledge-base/network";
-import { type KeyboardEvent, useState } from "react";
-
-import { Button } from "@/components/ui/button";
+import type { KeyboardEvent } from "react";
 
 import { requiredItem } from "./catalog";
-import { Dialog } from "./Controls";
 import { labelledLimit, type Neighbours } from "./neighbourhood";
 import { shortTitle, wrap } from "./topic-label";
 import { glyphColour, NetworkGlyph } from "./TopicGlyph";
@@ -240,11 +237,11 @@ function rim(i: number, count: number) {
   const sign = first ? -1 : 1;
   const x = side
     ? sign * (266 - 20 * t * t)
-    : t * (across <= 2 ? 152 : across <= 4 ? 198 : 236);
+    : t * (across <= 2 ? 152 : across <= 4 ? 214 : 258);
   const y = side
     ? t * (length <= 2 ? 76 : length <= 4 ? 104 : 122)
-    : sign * (188 - 10 * t * t);
-  return { x: middle.x + x, y: middle.y + y, radius, side, sign };
+    : sign * (count > 18 ? 191 : 188 - 10 * t * t);
+  return { x: middle.x + x, y: middle.y + y, radius, side, sign, t, across };
 }
 
 function Spoke({
@@ -295,30 +292,56 @@ function RimName({
   i: number;
   count: number;
 }) {
-  const { side, sign, radius } = rim(i, count);
+  const { side, sign, radius, t, across, x } = rim(i, count);
+  // A phone has room for two lines per neighbour. Fan the top and bottom
+  // names out into the corners and keep the side names outside the halos.
+  const available = side
+    ? 420 - Math.abs(x - middle.x) - radius - 22
+    : across <= 3
+      ? 194
+      : across === 4
+        ? 158
+        : across === 5
+          ? 140
+          : 118;
+  const offset = side
+    ? sign * (radius + 12 + available / 2)
+    : t * (across <= 3 ? 0 : across === 4 ? 42 : 54);
   const lines = wrap(label, 12);
-  const size = count > 18 ? 13 : 15;
-  const step = size + 1;
-  const y = side
-    ? 5 - ((lines.length - 1) * step) / 2
-    : sign === 1
-      ? radius + 12 + size
-      : -radius - 16 - (lines.length - 1) * step;
+  let compact = wrap(label, 10);
+  for (let limit = 11; compact.length > 2; limit++)
+    compact = wrap(label, limit);
+
+  function name(words: string[], size: number, phone: boolean) {
+    const step = phone ? 24 : size + 1;
+    const y = side
+      ? size / 3 - ((words.length - 1) * step) / 2 + (phone ? t * 17 : 0)
+      : sign === 1
+        ? radius + 12 + size
+        : -radius - 16 - (words.length - 1) * step;
+    const width = phone ? available : 94;
+    return (
+      <text className={phone ? "wn-rim-small" : "wn-rim-name"} fontSize={size}>
+        {words.map((line, n) => (
+          <tspan
+            key={n}
+            x={phone ? offset : side ? sign * (radius + 68) : 0}
+            y={y + n * step}
+            textLength={line.length * size * 0.61 > width ? width : undefined}
+            lengthAdjust="spacingAndGlyphs"
+          >
+            {line}
+            {n < words.length - 1 ? " " : ""}
+          </tspan>
+        ))}
+      </text>
+    );
+  }
   return (
-    <text className="wn-rim-name" fontSize={size}>
-      {lines.map((line, n) => (
-        <tspan
-          key={n}
-          x={side ? sign * (radius + 68) : 0}
-          y={y + n * step}
-          textLength={line.length * size * 0.61 > 94 ? 94 : undefined}
-          lengthAdjust="spacingAndGlyphs"
-        >
-          {line}
-          {n < lines.length - 1 ? " " : ""}
-        </tspan>
-      ))}
-    </text>
+    <>
+      {name(lines, count > 18 ? 13 : 15, false)}
+      {name(compact, 25, true)}
+    </>
   );
 }
 
@@ -610,140 +633,86 @@ export function WebNetwork({
 }: NetworkProps) {
   const entry = requiredItem(catalog, focus);
   const dense = visible.length > labelledLimit;
-  const [picked, pick] = useState<Neighbours[number]>();
   return (
-    <>
-      <svg
-        className="wn"
-        data-dense={dense || undefined}
-        onClickCapture={
-          dense
-            ? (event) => {
-                // On touchscreens a small unlabelled glyph needs a preview before navigation.
-                if (!event.detail || !matchMedia("(hover: none)").matches)
-                  return;
-                const node = (event.target as Element).closest(
-                  ".wn-node:not([aria-current])",
-                );
-                if (
-                  !node ||
-                  node.querySelector(".wn-rim-name")?.getClientRects().length
-                )
-                  return;
-                event.stopPropagation();
-                pick(
-                  visible.find(
-                    (link) => link.id === node.getAttribute("data-inspect"),
-                  ),
-                );
-              }
-            : undefined
-        }
-        width="100%"
-        height="100%"
-        viewBox="0 0 840 560"
-        // Fill the height of a narrow viewport. Nothing is drawn at the sides.
-        preserveAspectRatio="xMidYMid slice"
-        // SVG needs an explicit group role to expose its interactive children.
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="group"
-        textAnchor="middle"
-        aria-label={entry.title + " network"}
-      >
-        <desc>
-          Arrows read from the starting topic through the linking phrase to the
-          arrowhead. Select a link for its evidence. Colours and symbols are
-          illustrative.
-        </desc>
-        <g className="wn-stage">
+    <svg
+      className="wn"
+      data-dense={dense || undefined}
+      width="100%"
+      height="100%"
+      viewBox="0 0 840 560"
+      // Fill the height of a narrow viewport. Nothing is drawn at the sides.
+      preserveAspectRatio="xMidYMid slice"
+      // SVG needs an explicit group role to expose its interactive children.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="group"
+      textAnchor="middle"
+      aria-label={entry.title + " network"}
+    >
+      <desc>
+        Arrows read from the starting topic through the linking phrase to the
+        arrowhead. Select a link for its evidence. Colours and symbols are
+        illustrative.
+      </desc>
+      <g className="wn-stage">
+        <Vertex
+          id={focus}
+          entry={entry}
+          count={visible.length}
+          inspect={inspect}
+        />
+        {/* The previous topic moves with the centre, outside the group
+            that fades in around them. It always occupies the first slot. */}
+        {visible[0]?.previous && (
           <Vertex
-            id={focus}
-            entry={entry}
+            id={visible[0].id}
+            entry={requiredItem(catalog, visible[0].id)}
+            preview={
+              dense ? relationship(catalog, visible[0].index) : undefined
+            }
+            emphasis="Previous"
+            i={0}
             count={visible.length}
             inspect={inspect}
           />
-          {/* The previous topic moves with the centre, outside the group
-            that fades in around them. It always occupies the first slot. */}
-          {visible[0]?.previous && (
-            <Vertex
-              id={visible[0].id}
-              entry={requiredItem(catalog, visible[0].id)}
-              preview={
-                dense ? relationship(catalog, visible[0].index) : undefined
-              }
-              emphasis="Previous"
-              i={0}
-              count={visible.length}
-              inspect={inspect}
-            />
-          )}
-          <g className="wn-connections">
-            {visible.map(({ index, id, previous, lesson }, i) => {
-              const emphasis = previous
-                ? "Previous"
-                : highlightLesson &&
-                    lesson &&
-                    i < (visible[0]?.previous ? 3 : 2)
-                  ? "Lesson"
-                  : undefined;
-              return (
-                <g
-                  key={index}
-                  data-connection={
-                    dense ? relationship(catalog, index) : undefined
-                  }
-                >
-                  <Link
+        )}
+        <g className="wn-connections">
+          {visible.map(({ index, id, previous, lesson }, i) => {
+            const emphasis = previous
+              ? "Previous"
+              : highlightLesson && lesson && i < (visible[0]?.previous ? 3 : 2)
+                ? "Lesson"
+                : undefined;
+            return (
+              <g
+                key={index}
+                data-connection={
+                  dense ? relationship(catalog, index) : undefined
+                }
+              >
+                <Link
+                  emphasis={emphasis}
+                  focus={focus}
+                  catalog={catalog}
+                  i={i}
+                  index={index}
+                  count={visible.length}
+                  showEdge={showEdge}
+                />
+                {!previous && (
+                  <Vertex
                     emphasis={emphasis}
-                    focus={focus}
-                    catalog={catalog}
+                    id={id}
+                    entry={requiredItem(catalog, id)}
                     i={i}
-                    index={index}
                     count={visible.length}
-                    showEdge={showEdge}
+                    inspect={inspect}
                   />
-                  {!previous && (
-                    <Vertex
-                      emphasis={emphasis}
-                      id={id}
-                      entry={requiredItem(catalog, id)}
-                      i={i}
-                      count={visible.length}
-                      inspect={inspect}
-                    />
-                  )}
-                </g>
-              );
-            })}
-          </g>
+                )}
+              </g>
+            );
+          })}
         </g>
-      </svg>
-      {picked && (
-        <Dialog
-          title={requiredItem(catalog, picked.id).title}
-          close={() => pick(undefined)}
-        >
-          <p>{relationship(catalog, picked.index)}</p>
-          <Button
-            onClick={() => {
-              pick(undefined);
-              inspect(picked.id);
-            }}
-          >
-            Explore topic
-          </Button>
-          <Button
-            variant="link"
-            className="mt-2 w-full"
-            onClick={() => {
-              pick(undefined);
-              showEdge(picked.index);
-            }}
-          >
-            Connection evidence
-          </Button>
-        </Dialog>
-      )}
-    </>
+      </g>
+    </svg>
   );
 }

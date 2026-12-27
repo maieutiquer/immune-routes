@@ -258,17 +258,19 @@ test("the complete guiding question precedes the phone diagram", async ({
 
 test.describe("touch neighbourhood", () => {
   test.use({ hasTouch: true });
-  test("a tap previews a neighbour before following it", async ({ page }) => {
+  test("names are visible at fit and one tap follows a neighbour", async ({
+    page,
+  }) => {
     await withAccountRefresh(page, () => page.goto("/?topic=innate&map=focus"));
     const neighbour = page.locator(
       '.wn-stage [data-inspect="eosinophil"] .wn-halo',
     );
+    const names = page.locator(".wn-rim-small:visible");
+    await expect(names).toHaveCount(15);
+    await expect(names.last()).toHaveText("Eosinophil");
+    await expect(names.last()).toBeInViewport({ ratio: 1 });
     await neighbour.tap();
-    const dialog = page.getByRole("dialog", { name: "Eosinophil" });
-    await expect(dialog).toContainText(
-      "Eosinophil contributes to Innate immunity",
-    );
-    await dialog.getByRole("button", { name: "Explore topic" }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.locator('.wn-stage [data-focus="eosinophil"]'),
     ).toBeVisible();

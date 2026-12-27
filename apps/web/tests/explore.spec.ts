@@ -884,6 +884,15 @@ test("the complete neighbourhood is searchable on a phone", async ({
   const dialog = page.getByRole("dialog", { name: "B cell connections" });
   const rows = dialog.locator(".index-items button");
   await expect(rows).toHaveCount(direct.length);
+  const icons = rows.locator(".topic-glyph");
+  await expect(icons).toHaveCount(direct.length);
+  expect(
+    await icons.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-glyph")),
+    ),
+  ).toEqual(
+    direct.map((edge) => (edge.from === "bcell" ? edge.to : edge.from)),
+  );
   const input = dialog.getByRole("searchbox");
   await input.fill("not-a-topic");
   await expect(dialog.getByText("No matching connections.")).toBeVisible();

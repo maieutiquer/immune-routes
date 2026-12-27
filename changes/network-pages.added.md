@@ -1,1 +1,1 @@
-The focused network now shows every direct connection together. Filter by direction, lesson or topic type. On a phone, tap an unlabelled topic to preview its connection or zoom in for names.
+The focused network now shows every direct connection together. Filter by direction, lesson or topic type. On a phone, names appear without zooming and one tap opens a topic. The connections list shows the matching illustration beside each neighbour’s name.
