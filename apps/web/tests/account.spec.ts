@@ -986,6 +986,12 @@ test("a correct answer is kept while the account or its progress loads", async (
   await page.getByRole("radio", { name: "Spleen" }).check();
   await check.click();
   await expect(next).toBeVisible();
+  // Recheck the account too, before its saved progress has ever arrived.
+  const rechecked = page.waitForResponse("**/api/account");
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await rechecked;
   read();
   await expect.poll(() => finished).toEqual(["organs"]);
 
