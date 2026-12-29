@@ -60,6 +60,7 @@ import {
   steps,
   type Study,
 } from "../journey";
+import { KeepFocus } from "../KeepFocus";
 import { checkpoint, discovery } from "../learning";
 import { ContinueReading } from "../LearningStatus";
 import { finishLines, mapLine, panelLines, searchAside } from "../margins";
@@ -179,30 +180,21 @@ function Finish({
   solved,
   total,
   settings,
+  finished,
   children,
 }: {
   line: string | undefined;
+  finished: boolean;
   solved: number;
   total: number;
   settings: ReactNode;
   children: ReactNode;
 }) {
-  const card = useRef<HTMLDivElement>(null);
-  const used = useRef(false);
-  const offered = !!settings;
-  // Turning on saving takes its own button away. Stay beside Finish journey.
-  useEffect(() => {
-    if (!offered && used.current && document.activeElement === document.body)
-      card.current?.focus();
-  }, [offered]);
   return (
-    <div
-      ref={card}
-      tabIndex={-1}
-      className="finish focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-      onFocus={() => {
-        used.current = true;
-      }}
+    <KeepFocus
+      className="finish"
+      label="Journey solved"
+      change={[!!settings, finished].join()}
     >
       <p className="finish-count">
         <Trophy aria-hidden="true" />
@@ -217,7 +209,7 @@ function Finish({
       )}
       {children}
       {settings}
-    </div>
+    </KeepFocus>
   );
 }
 
@@ -897,7 +889,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
       <main className={canvasExpanded ? "expanded" : ""} data-quiz={quizzing}>
         {!all && !expanded && (
           <div
-            key={[study?.id, step, topic].join()}
+            // A new element for new text, so a page translator can't leave it stale.
+            key={[study?.id, step, topic, newcomer].join()}
             className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block"
           >
             <div className="mb-0.5 flex items-center justify-between gap-3 text-caption font-semibold text-primary">
@@ -914,18 +907,16 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                 </Button>
               )}
             </div>
-            <span>
-              {topic
-                ? detail?.title
-                : last
-                  ? "Time to see what stuck."
-                  : (study?.question ??
-                    (newcomer
-                      ? `See how your immune system works in ${routes.length + 1} short illustrated journeys.`
-                      : step === 1
-                        ? "What do a B cell and a helper T cell each recognise?"
-                        : titles[step - 1]))}
-            </span>
+            {topic
+              ? detail?.title
+              : last
+                ? "Time to see what stuck."
+                : (study?.question ??
+                  (newcomer
+                    ? `See how your immune system works in ${routes.length + 1} short illustrated journeys.`
+                    : step === 1
+                      ? "What do a B cell and a helper T cell each recognise?"
+                      : titles[step - 1]))}
           </div>
         )}
         <Canvas
@@ -1137,6 +1128,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     visit={visit}
                     restart={() => go(1)}
                     report={setOutcome}
+                    history={progress.history}
                     solved={finishJourney}
                     finish={
                       <Finish
@@ -1144,6 +1136,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         solved={solvedHere.length}
                         total={routes.length + 1}
                         settings={!learning && progress.settings}
+                        finished={!!learning?.journeys[journeyId]?.finished}
                       >
                         {learning && (
                           <Button
@@ -1479,16 +1472,20 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                   ))}
                 </fieldset>
               )}
-              {!learning && panel === "library" && progress.settings && (
-                <details className="my-2 text-sm">
-                  <summary className="cursor-pointer font-semibold text-primary">
-                    Save progress beyond this visit
-                  </summary>
-                  {progress.settings}
-                </details>
-              )}
               {visits && panel === "library" && (
-                <div className="my-2 flex flex-wrap gap-1">
+                <KeepFocus
+                  className="my-2 flex flex-wrap gap-1"
+                  label="Topics by visit"
+                  change={String(!!learning)}
+                >
+                  {!learning && progress.settings && (
+                    <details className="mb-2 w-full text-sm">
+                      <summary className="cursor-pointer font-semibold text-primary">
+                        Save progress beyond this visit
+                      </summary>
+                      {progress.settings}
+                    </details>
+                  )}
                   {(
                     ["All", "Unvisited", "Visited", "New & updated"] as const
                   ).map((item) => (
@@ -1502,7 +1499,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                       {item}
                     </Button>
                   ))}
-                </div>
+                </KeepFocus>
               )}
               <SearchStatus
                 id="atlas-results"

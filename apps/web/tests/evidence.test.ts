@@ -189,6 +189,12 @@ await test("a problem report quotes the current claim and its source", () => {
     mailto.searchParams.get("body"),
     report.text.replaceAll("\n", "\r\n"),
   );
+  // Links must carry what the reader adds, not the original text.
+  const edited = report.text + "Mouse & human +/# β-cells?\n100% wrong";
+  assert.equal(
+    new URL(claimMail(email, "C-003", edited)).searchParams.get("body"),
+    edited.replaceAll("\n", "\r\n"),
+  );
   const bare = claimReport("C-003", {});
   assert.ok(bare);
   assert.doesNotMatch(bare.text, /Release|undefined/);

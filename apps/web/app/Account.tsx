@@ -677,7 +677,13 @@ export function useAccount({
   // Disabling a control while it works drops its focus. Give it back, unless
   // the control has gone or the reader has moved on.
   useEffect(() => {
-    if (busy) return;
+    if (busy) {
+      const moved = (event: FocusEvent) => {
+        if (event.target !== pressed.current) pressed.current = null;
+      };
+      document.addEventListener("focusin", moved);
+      return () => document.removeEventListener("focusin", moved);
+    }
     const control = pressed.current;
     pressed.current = null;
     if (

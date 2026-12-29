@@ -308,7 +308,11 @@ test("anatomy offers full-size rows for the same topics as the diagram", async (
 });
 
 test("quiz feedback comes into view above the bottom bar", async ({ page }) => {
-  for (const height of [812, 667]) {
+  for (const [height, reducedMotion] of [
+    [812, "reduce"],
+    [667, "no-preference"],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion });
     await page.setViewportSize({ width: 375, height });
     await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
     const feedback = page.getByRole("status").filter({ hasText: /\S/ });
@@ -325,6 +329,14 @@ test("quiz feedback comes into view above the bottom bar", async ({ page }) => {
       await page.getByRole("button", { name: "Check answer" }).click();
       await expect(feedback).toContainText(reply);
       await expect.poll(clear).toBe(true);
+      if (reply === "Correct!")
+        await expect(page.locator(".mech")).toBeVisible();
+      // The picture above grows with the answer. Let the layout settle.
+      await page.evaluate(async () => {
+        for (let i = 0; i < 30; i++)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+      expect(await clear()).toBe(true);
     }
   }
 });
