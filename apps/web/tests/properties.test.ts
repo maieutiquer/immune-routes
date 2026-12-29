@@ -188,7 +188,7 @@ function follow(path: string) {
 
 type Query = [string, string][];
 
-// The atlas keeps its whole view. Two pages keep one valid parameter.
+// The atlas keeps its whole view. Three pages keep one valid parameter.
 function kept(pathname: string, query: Query): Query {
   if (pathname === "/") return query.filter(([key]) => shared.includes(key));
   const first = (name: string, valid: (value: string) => boolean) =>
@@ -196,7 +196,7 @@ function kept(pathname: string, query: Query): Query {
       .filter(([key]) => key === name)
       .slice(0, 1)
       .filter(([, value]) => valid(value));
-  if (pathname === "/evidence")
+  if (pathname === "/evidence" || pathname === "/contact")
     return first("claim", (id) => /^C-\d{3,}$/.test(id));
   if (pathname === "/practice")
     return first("deck", (id) => decks.some((deck) => deck.id === id));
