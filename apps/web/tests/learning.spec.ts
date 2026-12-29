@@ -164,7 +164,6 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
   await page.getByRole("button", { name: /^Step 7:/ }).click();
   await page.getByRole("radio", { name: "C3b" }).check();
   await button("Check answer").click();
-  await button("Finish journey").click();
   await expect(button("Journey finished")).toBeVisible();
   await page.locator('.mech [role="button"]').first().click();
   await button("Resume journey").click();
@@ -179,6 +178,42 @@ test("a guest can opt in, continue and clear progress without saving quiz answer
   await button("Erase progress").click();
   await expect(button("Remember progress on this device")).toBeVisible();
   await expect(dialog).not.toContainText("Finished");
+});
+
+test("progress solved before saving starts is only added by choice", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByRole("radio", { name: "Spleen" }).check();
+  await button("Check answer").click();
+  await expect(page.getByRole("status")).toContainText("Correct!");
+  await button("Remember progress on this device").press("Enter");
+  await expect(page.locator(".finish")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button("Finish journey")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button("Journey finished")).toBeVisible();
+});
+
+test("keyboard focus follows each change to saved progress", async ({
+  page,
+}) => {
+  await page.goto("/guide");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Remember progress on this device").press("Enter");
+  await expect(page.getByText(/^Saving in this browser/)).toBeFocused();
+  await button("Stop and clear progress").press("Enter");
+  const question = page.getByText(/This cannot be undone/);
+  await expect(question).toBeFocused();
+  await button("Cancel").press("Enter");
+  await expect(button("Stop and clear progress")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(question).toBeFocused();
+  await button("Erase progress").press("Enter");
+  await expect(page.getByText(/^Visits reset on reload/)).toBeFocused();
 });
 
 test("a guest can erase unreadable progress and start saving again across tabs", async ({
