@@ -7,6 +7,7 @@ import { edges } from "@repo/knowledge-base/network";
 import { predictions } from "@repo/knowledge-base/predictions";
 import { sites } from "@repo/knowledge-base/sites";
 
+import { claimMail } from "../app/claim-mail.ts";
 import { claimReport } from "../app/claim-report.server.ts";
 import { allClaims } from "../app/claims.ts";
 import { search, searchable } from "../app/evidence-search.ts";
@@ -178,19 +179,19 @@ await test("search finds aliases, citations, locators, scope and accented terms"
 await test("a problem report quotes the current claim and its source", () => {
   const claim = claims["C-003"]!;
   const email = "support@example.org";
-  const report = claimReport("C-003", { email, release: "abc123" });
+  const report = claimReport("C-003", { release: "abc123" });
   assert.ok(report);
   for (const value of ["C-003", "abc123", ...Object.values(claim)])
     assert.ok(report.text.includes(value), value);
-  const mailto = new URL(report.mailto!);
+  const mailto = new URL(claimMail(email, "C-003", report.text));
   assert.equal(mailto.pathname, email);
   assert.equal(
     mailto.searchParams.get("body"),
     report.text.replaceAll("\n", "\r\n"),
   );
   const bare = claimReport("C-003", {});
-  assert.equal(bare?.mailto, undefined);
-  assert.doesNotMatch(bare!.text, /Release|undefined/);
+  assert.ok(bare);
+  assert.doesNotMatch(bare.text, /Release|undefined/);
 });
 
 await test("a problem report accepts only claims in the catalog", () => {

@@ -141,7 +141,10 @@ test("a reader can report one claim from the index on a phone", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  const correction = "The cited figure shows mouse cells & not human cells.";
+  await report.fill((await report.inputValue()) + correction);
   // The heading target moves the tab order to the report.
+  await page.getByRole("heading", { name: /^Scientific corrections/ }).click();
   await page.keyboard.press("Tab");
   await expect(report).toBeFocused();
   await page.evaluate(() => {
@@ -163,6 +166,10 @@ test("a reader can report one claim from the index on a phone", async ({
   await expect(page.locator("body")).toHaveAttribute(
     "data-copied",
     await report.inputValue(),
+  );
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-copied",
+    new RegExp(correction),
   );
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: undefined });
@@ -207,11 +214,16 @@ test("a shared claim keeps keyboard focus when its scripts load late", async ({
 test("diagram sources link to a report for each claim", async ({ page }) => {
   await page.goto("/?step=2");
   await page.getByRole("button", { name: "Diagram sources" }).click();
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("link", { name: "Report a problem with claim C-003" }),
-  ).toHaveAttribute("href", "/contact?claim=C-003#corrections");
+  const report = page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Report a problem with claim C-003" });
+  await expect(report).toHaveAttribute(
+    "href",
+    "/contact?claim=C-003#corrections",
+  );
+  // The atlas keeps an unsaved quiz answer only while its page stays open.
+  await expect(report).toHaveAttribute("target", "_blank");
+  await expect(report).toHaveAccessibleName(/opens in a new tab/);
 });
 
 test.describe("without JavaScript", () => {

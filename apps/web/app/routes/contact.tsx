@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+import { claimMail } from "../claim-mail";
 import { claimReport } from "../claim-report.server";
 import { copyField } from "../copy-field";
 import { pageMeta } from "../discovery";
@@ -25,7 +26,6 @@ export function loader({ request }: Route.LoaderArgs) {
     operator: process.env.PUBLIC_OPERATOR_DETAILS?.trim(),
     email,
     report: claimReport(new URL(request.url).searchParams.get("claim"), {
-      email,
       release: process.env.RELEASE_SHA,
     }),
   };
@@ -35,9 +35,16 @@ type Report = NonNullable<ReturnType<typeof claimReport>>;
 
 const unchanging = () => () => {};
 
-function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
+function ClaimReport({
+  report: { id, text },
+  email,
+}: {
+  report: Report;
+  email: string | undefined;
+}) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState("");
+  const [draft, setDraft] = useState(text);
   // Without JavaScript the reader selects the report. Leave out the button,
   // which could not copy it.
   const scripted = useSyncExternalStore(
@@ -63,16 +70,19 @@ function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
         </label>
       </p>
       <p id="report-help">
-        Copy this report and add what is wrong. Suggest a better source if you
-        know one. This page sends nothing.
+        Add what is wrong, and a better source if you know one. Then copy the
+        report. This page sends and saves nothing.
       </p>
       <textarea
         ref={field}
         id="report"
         aria-describedby="report-help"
-        readOnly
         rows={14}
-        defaultValue={text}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setStatus("");
+        }}
         className="mt-2 field-sizing-content w-full rounded-lg border border-input bg-field px-3.5 py-3 text-base"
       />
       {scripted && (
@@ -82,13 +92,13 @@ function ClaimReport({ report: { id, text, mailto } }: { report: Report }) {
         </Button>
       )}
       <output className="mt-2 block text-sm">{status}</output>
-      {mailto && (
+      {email && (
         <p>
-          <a href={mailto}>Email this report</a>
+          <a href={claimMail(email, id, draft)}>Email this report</a>
         </p>
       )}
       <p>
-        {mailto
+        {email
           ? "You can also paste it into "
           : "Our email address is pending. For now, paste the report into "}
         <a rel="nofollow noreferrer" href="/repository/issues">
@@ -146,7 +156,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
       </p>
       <h2 id="corrections">Scientific corrections and feedback</h2>
       {report ? (
-        <ClaimReport key={report.id} report={report} />
+        <ClaimReport key={report.id} report={report} email={email} />
       ) : (
         <>
           <p>

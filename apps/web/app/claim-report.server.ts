@@ -9,10 +9,7 @@ const catalog: Record<string, Claim> = allClaims;
 // so an unknown value must return nothing and never reach the page.
 export function claimReport(
   id: string | null,
-  {
-    email,
-    release,
-  }: { email?: string | undefined; release?: string | undefined },
+  { release }: { release?: string | undefined },
 ) {
   if (id === null || !Object.hasOwn(catalog, id)) return;
   const claim = catalog[id]!;
@@ -34,13 +31,5 @@ export function claimReport(
   return {
     id,
     text,
-    mailto:
-      email &&
-      "mailto:" +
-        email +
-        "?subject=" +
-        encodeURIComponent("Problem with claim " + id) +
-        "&body=" +
-        encodeURIComponent(text.replaceAll("\n", "\r\n")),
   };
 }
