@@ -62,10 +62,12 @@ export function Sources({
             <a
               className="mr-4 inline-block py-1 text-primary hover:underline"
               href={"/evidence?claim=" + id}
+              target="_blank"
             >
               Where {id} is used
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            <ReportLink id={id} />
+            <ReportLink id={id} newTab />
           </article>
         );
       })}
