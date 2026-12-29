@@ -248,7 +248,15 @@ test("an answer sent before saving starts never finishes the new history", async
   release();
   await expect(page.getByRole("status")).toContainText("Correct!");
   await expect(button("Finish journey")).toBeEnabled();
-  // A later choice is saved after anything the reply might have queued.
+  const journeys = await page.evaluate(
+    () =>
+      (
+        JSON.parse(localStorage.getItem("immune-routes:guest-progress")!) as {
+          journeys: object;
+        }
+      ).journeys,
+  );
+  expect(journeys).toEqual({});
   await button("Finish journey").click();
   await expect(button("Journey finished")).toBeVisible();
 });

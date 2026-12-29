@@ -1012,7 +1012,7 @@ test("a correct answer is kept while the account or its progress loads", async (
   );
   await check.click();
   await next.click();
-  await expect(page).toHaveURL(/step=1|journey=(?!complement)/);
+  await expect(page).toHaveURL(/journey=complement-control/);
   expect(finished).toEqual(["organs"]);
   confirm();
   await expect.poll(() => finished).toEqual(["organs", "complement"]);

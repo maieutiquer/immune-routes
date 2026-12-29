@@ -65,6 +65,9 @@ export function useProgress(owner: string | null): ProgressControls {
   const [saving, setSaving] = useState(false);
   const changedRef = useRef(false);
   const epoch = useRef(0);
+  const known = useRef<{ owner: string; generation?: string | undefined }>(
+    null,
+  );
   const queue = useRef(Promise.resolve());
   const confirmed = useRef<Snapshot | null>(null);
   const current = owner && owner === snapshot?.owner ? snapshot : null;
@@ -115,6 +118,10 @@ export function useProgress(owner: string | null): ProgressControls {
           )
             return;
           const result = await sync(owner, op);
+          const last = known.current;
+          if (last?.owner === owner && last.generation !== result?.generation)
+            epoch.current++;
+          known.current = { owner, generation: result?.generation };
           confirmed.current = { owner, data: result };
           setSnapshot(confirmed.current);
         } catch (error) {
@@ -235,7 +242,6 @@ export function useProgress(owner: string | null): ProgressControls {
       changedRef={changedRef}
       submit={(op) => {
         changedRef.current = true;
-        epoch.current++;
         setSaving(true);
         submit(op);
       }}
