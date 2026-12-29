@@ -176,20 +176,24 @@ export function useProgress(owner: string | null): ProgressControls {
   }, [owner, submit]);
 
   // Only buffer visits for an identified owner while the initial opt-in
-  // request is pending. A session switch or disabled response drops the buffer.
+  // request is pending. Another reader or a disabled response drops the buffer.
+  // Rechecking the account clears the owner for a moment, so wait for a name.
   const pending = useRef<ProgressChange[]>([]);
   const loading = !!owner && !current;
+  const buffered = useRef(owner);
   useEffect(() => {
+    if (!owner || buffered.current === owner) return;
     pending.current = [];
+    buffered.current = owner;
   }, [owner]);
   useEffect(() => {
-    if (loading) return;
+    if (!owner || loading) return;
     const changes = pending.current;
     pending.current = [];
     if (generation) {
       for (const change of changes) submit({ generation, change });
     }
-  }, [loading, generation, submit]);
+  }, [owner, loading, generation, submit]);
   const record = useMemo(
     () => (change: ProgressChange) => {
       if (generation) submit({ generation, change });
