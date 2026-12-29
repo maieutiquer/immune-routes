@@ -3,6 +3,7 @@ import { ArrowRight, RotateCcw, Trophy } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -40,6 +41,7 @@ export function Quiz({
   restart,
   study,
   startNext,
+  solved,
   finish,
   report,
 }: {
@@ -47,6 +49,8 @@ export function Quiz({
   visit: ReturnType<typeof useUsage>["visit"];
   restart: () => void;
   startNext: (id: string) => void;
+  // Runs once for each correct answer.
+  solved: () => void;
   finish?: ReactNode;
   // The diagram and the bottom bar answer along with the feedback.
   report: (outcome: Outcome) => void;
@@ -60,6 +64,7 @@ export function Quiz({
     keyboard: boolean;
   } | null>(null);
   const feedback = useRef<HTMLOutputElement>(null);
+  const reloadPrompt = useRef<HTMLButtonElement>(null);
   const keyboardSubmitter = useRef<Element | null>(null);
   const pendingVisit = useRef<typeof visit>(null);
   // Register before the disabled submit button paints. Keyboard users can
@@ -123,6 +128,23 @@ export function Quiz({
     );
   }, [answer, idle, journey, reload, report, result]);
   useLayoutEffect(() => () => report({}), [report]);
+  const answeredCorrectly = useEffectEvent(solved);
+  useEffect(() => {
+    if (!result) return;
+    if (result.correct) answeredCorrectly();
+    // On a phone the reply lands behind the bottom bar, out of sight. Scroll
+    // just far enough to read it with the chosen answer still in view. Wait a
+    // frame because the picture above grows to show the answer.
+    const frame = requestAnimationFrame(() =>
+      (reloadPrompt.current ?? feedback.current)?.scrollIntoView({
+        block: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [result]);
   return (
     <>
       <fetcher.Form
@@ -203,6 +225,7 @@ export function Quiz({
       </fetcher.Form>
       {reload && (
         <Button
+          ref={reloadPrompt}
           type="button"
           variant="action"
           className="flex"

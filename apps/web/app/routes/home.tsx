@@ -187,8 +187,23 @@ function Finish({
   settings: ReactNode;
   children: ReactNode;
 }) {
+  const card = useRef<HTMLDivElement>(null);
+  const used = useRef(false);
+  const offered = !!settings;
+  // Turning on saving takes its own button away. Stay beside Finish journey.
+  useEffect(() => {
+    if (!offered && used.current && document.activeElement === document.body)
+      card.current?.focus();
+  }, [offered]);
   return (
-    <div className="finish">
+    <div
+      ref={card}
+      tabIndex={-1}
+      className="finish focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      onFocus={() => {
+        used.current = true;
+      }}
+    >
       <p className="finish-count">
         <Trophy aria-hidden="true" />
         <span>
@@ -523,6 +538,13 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
   }, [focus, readingJourney, item, step, reader, record, showingReading]);
+  const finishJourney = () =>
+    record({
+      journey: journeyId,
+      step,
+      finish: true,
+      ...readingVisit(undefined, journeyId, "quiz-" + journeyId),
+    });
   // Return to the picture the reader left, wherever the detour ended.
   const departure = trail
     .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
@@ -694,6 +716,14 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     current &&
     (view !== current.view ||
       (view === "mechanism" && state.scene !== defaultScene(step)));
+  // Someone with no saved place, still on the opening step.
+  const newcomer =
+    !study && !topic && step === 1 && !alternateView && !learning?.latest;
+  const startBasics = () =>
+    go(
+      1,
+      routes.find((route) => route.id === "defences"),
+    );
   const contextTopic =
     view === "anatomy"
       ? "location"
@@ -870,18 +900,32 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
             key={[study?.id, step, topic].join()}
             className="mobile-intro relative hidden px-4 pt-3 text-sm leading-snug font-medium text-foreground mobile:block"
           >
-            <div className="mb-0.5 text-caption font-semibold text-primary">
-              {topic ? "Exploring from " : ""}
-              {study?.title ?? "Linked recognition"}
+            <div className="mb-0.5 flex items-center justify-between gap-3 text-caption font-semibold text-primary">
+              <span>
+                {`${topic ? "Exploring from " : ""}${study?.title ?? "Linked recognition"}`}
+              </span>
+              {newcomer && (
+                <Button
+                  variant="link"
+                  className="-my-3 min-h-11 shrink-0"
+                  onClick={startBasics}
+                >
+                  Start with the basics <ArrowRight />
+                </Button>
+              )}
             </div>
-            {topic
-              ? detail?.title
-              : last
-                ? "Time to see what stuck."
-                : (study?.question ??
-                  (step === 1
-                    ? "What do a B cell and a helper T cell each recognise?"
-                    : titles[step - 1]))}
+            <span>
+              {topic
+                ? detail?.title
+                : last
+                  ? "Time to see what stuck."
+                  : (study?.question ??
+                    (newcomer
+                      ? `See how your immune system works in ${routes.length + 1} short illustrated journeys.`
+                      : step === 1
+                        ? "What do a B cell and a helper T cell each recognise?"
+                        : titles[step - 1]))}
+            </span>
           </div>
         )}
         <Canvas
@@ -1093,6 +1137,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     visit={visit}
                     restart={() => go(1)}
                     report={setOutcome}
+                    solved={finishJourney}
                     finish={
                       <Finish
                         line={commentary ? finishLines[journeyId] : undefined}
@@ -1105,18 +1150,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                             type="button"
                             className="mt-3"
                             disabled={learning.journeys[journeyId]?.finished}
-                            onClick={() =>
-                              record({
-                                journey: journeyId,
-                                step,
-                                finish: true,
-                                ...readingVisit(
-                                  undefined,
-                                  journeyId,
-                                  "quiz-" + journeyId,
-                                ),
-                              })
-                            }
+                            onClick={finishJourney}
                           >
                             {learning.journeys[journeyId]?.finished
                               ? "Journey finished"
@@ -1151,22 +1185,14 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                         studies={routes}
                         resume={resumeStudy}
                       />
-                      {!learning?.latest && (
+                      {newcomer && (
                         <div className="welcome">
                           <p>
                             See how your immune system spots, remembers and
                             sometimes misreads the world. {routes.length + 1}{" "}
                             short illustrated journeys, each with its sources.
                           </p>
-                          <Button
-                            variant="row"
-                            onClick={() =>
-                              go(
-                                1,
-                                routes.find((r) => r.id === "defences"),
-                              )
-                            }
-                          >
+                          <Button variant="row" onClick={startBasics}>
                             <Sparkles data-icon="inline-start" />
                             <span>
                               <b>New to immunology?</b>

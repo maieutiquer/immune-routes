@@ -306,3 +306,44 @@ test("anatomy offers full-size rows for the same topics as the diagram", async (
     "true",
   );
 });
+
+test("quiz feedback comes into view above the bottom bar", async ({ page }) => {
+  for (const height of [812, 667]) {
+    await page.setViewportSize({ width: 375, height });
+    await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
+    const feedback = page.getByRole("status").filter({ hasText: /\S/ });
+    const clear = async () => {
+      const bar = (await page.locator(".footer").boundingBox())!;
+      const box = (await feedback.boundingBox())!;
+      return box.y > 0 && box.y + box.height <= bar.y;
+    };
+    for (const [answer, reply] of [
+      ["Thymus", "Try again"],
+      ["Spleen", "Correct!"],
+    ] as const) {
+      await page.getByRole("radio", { name: answer }).check();
+      await page.getByRole("button", { name: "Check answer" }).click();
+      await expect(feedback).toContainText(reply);
+      await expect.poll(clear).toBe(true);
+    }
+  }
+});
+
+test("a new reader sees what the atlas is and where to start", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/"));
+  const intro = page.locator(".mobile-intro");
+  await expect(intro).toContainText("short illustrated journeys");
+  const start = intro.getByRole("button", { name: "Start with the basics" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await start.click();
+  await expect(page).toHaveURL(/journey=defences/);
+  await expect(start).toHaveCount(0);
+});
