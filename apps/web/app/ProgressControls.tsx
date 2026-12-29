@@ -11,6 +11,8 @@ import {
 } from "./guest-progress";
 import {
   applyProgress,
+  type Attempt,
+  attemptFits,
   catalogVersion,
   isSavedProgress,
   type Progress,
@@ -49,8 +51,9 @@ type Snapshot = {
 };
 type ProgressControls = {
   reader: string | null;
-  // Changes with the reader and whenever saving starts or is cleared.
-  history: string | null;
+  // Take an attempt when an answer is sent and hand it back if it was right.
+  attempt: () => Attempt;
+  complete: (attempt: Attempt, change: ProgressChange) => void;
   visits: Progress | null;
   data: Progress | null;
   record: (change: ProgressChange) => void;
@@ -61,6 +64,7 @@ export function useProgress(owner: string | null): ProgressControls {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [saving, setSaving] = useState(false);
   const changedRef = useRef(false);
+  const epoch = useRef(0);
   const queue = useRef(Promise.resolve());
   const confirmed = useRef<Snapshot | null>(null);
   const current = owner && owner === snapshot?.owner ? snapshot : null;
@@ -194,6 +198,22 @@ export function useProgress(owner: string | null): ProgressControls {
     [loading, generation, submit, owner],
   );
 
+  // Outlives the quiz, because the reader can start another journey while the
+  // page is still checking the account.
+  const completed = useRef<{ attempt: Attempt; change: ProgressChange }[]>([]);
+  const settle = useMemo(
+    () => () => {
+      const now = { owner, loading, generation, epoch: epoch.current };
+      completed.current = completed.current.filter(({ attempt, change }) => {
+        const fit = attemptFits(attempt, now);
+        if (fit === "keep") record(change);
+        return fit === "wait";
+      });
+    },
+    [owner, loading, generation, record],
+  );
+  useEffect(settle, [settle]);
+
   // Runs after the panel has taken focus. Forget the request once it is done,
   // or as soon as the reader moves to another control.
   useEffect(() => {
@@ -215,14 +235,25 @@ export function useProgress(owner: string | null): ProgressControls {
       changedRef={changedRef}
       submit={(op) => {
         changedRef.current = true;
+        epoch.current++;
         setSaving(true);
         submit(op);
       }}
       saving={saving}
     />
   );
-  const history = current ? [owner, generation].join("/") : null;
-  return { data, visits, record, settings, reader: owner, history };
+  return {
+    data,
+    visits,
+    record,
+    settings,
+    reader: owner,
+    attempt: () => ({ owner, loading, generation, epoch: epoch.current }),
+    complete: (attempt, change) => {
+      completed.current.push({ attempt, change });
+      settle();
+    },
+  };
 }
 
 const focusRing =

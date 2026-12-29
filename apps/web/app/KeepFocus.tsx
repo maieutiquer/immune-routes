@@ -16,21 +16,25 @@ export function KeepFocus({
   const group = useRef<HTMLFieldSetElement>(null);
   const inside = useRef(false);
   useEffect(() => {
-    function moved(event: FocusEvent) {
+    function moved(event: Event) {
       inside.current =
         event.target instanceof Node && !!group.current?.contains(event.target);
     }
+    // Tapping plain text moves on too, without focusing anything.
     document.addEventListener("focusin", moved);
-    return () => document.removeEventListener("focusin", moved);
+    document.addEventListener("pointerdown", moved);
+    return () => {
+      document.removeEventListener("focusin", moved);
+      document.removeEventListener("pointerdown", moved);
+    };
   }, []);
   useEffect(() => {
     // A button disabled just now keeps its focus until the next frame.
     const active = document.activeElement;
-    if (
-      inside.current &&
-      (active === document.body || active?.matches(":disabled"))
-    )
-      group.current?.focus();
+    const dropped =
+      active === document.body ||
+      (group.current?.contains(active) && active?.matches(":disabled"));
+    if (inside.current && dropped) group.current?.focus();
   }, [change]);
   return (
     <fieldset

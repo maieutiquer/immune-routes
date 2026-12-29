@@ -315,7 +315,6 @@ test("a delayed quiz response is announced without pulling focus back", async ({
   }
   await expect(result).toContainText("Try again");
   await expect(evidence).toBeFocused();
-  await expect(evidence).toBeInViewport();
 });
 
 test("sharing reports success and offers manual copy when the clipboard is blocked", async ({

@@ -670,7 +670,11 @@ export function useAccount({
   // The Remove button goes with the saved view. Move to the message, not to
   // Save, so a repeated key press cannot save again. Respect a move elsewhere.
   useEffect(() => {
-    if (placeChange === "removed" && document.activeElement === document.body)
+    if (
+      placeChange === "removed" &&
+      pressed.current &&
+      document.activeElement === document.body
+    )
       removal.current?.focus();
   }, [placeChange]);
 

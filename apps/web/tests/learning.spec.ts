@@ -224,9 +224,11 @@ test("an answer sent before saving starts never finishes the new history", async
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
+  let sent = false;
   await page.route(
     (url) => url.pathname === "/_.data",
     async (route) => {
+      sent = true;
       await pending;
       await route.continue();
     },
@@ -234,6 +236,7 @@ test("an answer sent before saving starts never finishes the new history", async
   );
   await page.getByRole("radio", { name: "Spleen" }).check();
   await button("Check answer").click();
+  await expect.poll(() => sent).toBe(true);
   await button("Choose another journey").click();
   await button("Remember progress on this device").click();
   await expect(button("Stop and clear progress")).toBeVisible();
@@ -241,9 +244,13 @@ test("an answer sent before saving starts never finishes the new history", async
     .getByRole("dialog")
     .getByRole("button", { name: "Close", exact: true })
     .click();
+  await expect(page.getByText("Correct!")).toHaveCount(0);
   release();
   await expect(page.getByRole("status")).toContainText("Correct!");
   await expect(button("Finish journey")).toBeEnabled();
+  // A later choice is saved after anything the reply might have queued.
+  await button("Finish journey").click();
+  await expect(button("Journey finished")).toBeVisible();
 });
 
 test("keyboard focus follows each change to saved progress", async ({

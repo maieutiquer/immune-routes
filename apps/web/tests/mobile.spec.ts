@@ -316,11 +316,13 @@ test("quiz feedback comes into view above the bottom bar", async ({ page }) => {
     await page.setViewportSize({ width: 375, height });
     await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
     const feedback = page.getByRole("status").filter({ hasText: /\S/ });
-    const clear = async () => {
-      const bar = (await page.locator(".footer").boundingBox())!;
-      const box = (await feedback.boundingBox())!;
-      return box.y > 0 && box.y + box.height <= bar.y;
-    };
+    // Measure both together, so that a moving page cannot mix two moments.
+    const clear = () =>
+      feedback.evaluate((element) => {
+        const bar = document.querySelector(".footer")!.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return box.top > 0 && box.bottom <= bar.top;
+      });
     for (const [answer, reply] of [
       ["Thymus", "Try again"],
       ["Spleen", "Correct!"],
@@ -331,14 +333,56 @@ test("quiz feedback comes into view above the bottom bar", async ({ page }) => {
       await expect.poll(clear).toBe(true);
       if (reply === "Correct!")
         await expect(page.locator(".mech")).toBeVisible();
-      // The picture above grows with the answer. Let the layout settle.
-      await page.evaluate(async () => {
-        for (let i = 0; i < 30; i++)
+      // The picture above grows with the answer. Wait until nothing moves.
+      await feedback.evaluate(async (element) => {
+        let last = NaN;
+        for (let still = 0; still < 20;) {
           await new Promise((resolve) => requestAnimationFrame(resolve));
+          const { top } = element.getBoundingClientRect();
+          still = top === last ? still + 1 : 0;
+          last = top;
+        }
       });
+      // Without scrolling, the reply would sit behind the bar.
+      if (reply === "Correct!")
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
       expect(await clear()).toBe(true);
     }
   }
+});
+
+test("late quiz feedback leaves the page still for a reader who moved on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === "/_.data",
+    async (route) => {
+      await pending;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByRole("radio", { name: "Thymus" }).check();
+  await page.getByRole("button", { name: "Check answer" }).click();
+  const share = page.getByRole("button", { name: "Share", exact: true });
+  await share.focus();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  release();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Try again" }),
+  ).toHaveCount(1);
+  await page.evaluate(async () => {
+    for (let i = 0; i < 10; i++)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(share).toBeFocused();
 });
 
 test("a new reader sees what the atlas is and where to start", async ({

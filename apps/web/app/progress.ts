@@ -179,3 +179,22 @@ export function applyProgress(
   }
   return next;
 }
+
+// Where a quiz answer was sent from. `loading` means saved progress had not
+// arrived yet. `epoch` counts this page's own changes to the saving setting.
+export type Attempt = {
+  owner: string | null;
+  loading: boolean;
+  generation: string | undefined;
+  epoch: number;
+};
+
+// A late reply may finish a journey only for the reader and history that sent
+// it. Wait while the page rechecks who is reading.
+export function attemptFits(sent: Attempt, now: Attempt) {
+  if (sent.owner === null || sent.epoch !== now.epoch) return "drop";
+  if (now.owner === null) return "wait";
+  if (sent.owner !== now.owner) return "drop";
+  if (now.loading) return "wait";
+  return sent.loading || sent.generation === now.generation ? "keep" : "drop";
+}

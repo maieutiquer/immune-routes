@@ -945,6 +945,79 @@ test("an explicit step survives a slow opt-in read for the same account", async 
   await expect.poll(() => steps).toEqual([4]);
 });
 
+test("a correct answer is kept while the account or its progress loads", async ({
+  page,
+}) => {
+  let session = Promise.resolve();
+  await page.route(endpoint, async (route) => {
+    await session;
+    await route.fulfill({
+      json: {
+        google: false,
+        passwordLogin: true,
+        emailService: false,
+        place: null,
+        user: { name: "Sam", email: "sam@example.org", commentary: true },
+        sessionTag: "test-session",
+      },
+    });
+  });
+  let read!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    read = resolve;
+  });
+  const finished: string[] = [];
+  await page.route("**/api/account?progress", async (route) => {
+    if (route.request().method() === "GET") {
+      await gate;
+    } else {
+      const change = route.request().postDataJSON().change;
+      if (change.finish) finished.push(change.journey);
+    }
+    await route.fulfill({
+      json: { generation: "account", baseline: 1, seen: {}, journeys: {} },
+    });
+  });
+  const check = page.getByRole("button", { name: "Check answer" });
+  const next = page.getByRole("button", { name: "Next journey", exact: true });
+  const loading = page.waitForRequest("**/api/account?progress");
+  await page.goto("/?journey=organs&step=6");
+  await loading;
+  await page.getByRole("radio", { name: "Spleen" }).check();
+  await check.click();
+  await expect(next).toBeVisible();
+  read();
+  await expect.poll(() => finished).toEqual(["organs"]);
+
+  // The reader starts another journey before the account check returns.
+  await page.goto("/?journey=complement&step=7");
+  await expect(
+    page.getByRole("button", { name: "Account", exact: true }),
+  ).toBeVisible();
+  let confirm!: () => void;
+  session = new Promise<void>((resolve) => {
+    confirm = resolve;
+  });
+  await page.getByRole("radio", { name: "C3b" }).check();
+  await page.route(
+    (url) => url.pathname === "/_.data",
+    async (route) => {
+      // Returning to the tab hides the account until it is checked again.
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await check.click();
+  await next.click();
+  await expect(page).toHaveURL(/step=1|journey=(?!complement)/);
+  expect(finished).toEqual(["organs"]);
+  confirm();
+  await expect.poll(() => finished).toEqual(["organs", "complement"]);
+});
+
 test("open dialogs cannot save after sign-out or an account switch", async ({
   page,
   context,
