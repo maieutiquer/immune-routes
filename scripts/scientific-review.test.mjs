@@ -64,7 +64,7 @@ await test("each review item opens the step it names and a view that cites its c
     assert.equal(linkState(state).toString(), url.searchParams.toString());
     assert.match(label, new RegExp(`\\bstep ${state.step}\\b`));
     const cited = claimIds(item);
-    const drawn = diagramClaims(visualFor(state, state.topic));
+    const drawn = diagramClaims(visualFor(state, state.topic), entries);
     let shown = quizClaims;
     if (state.step === steps.length) {
       // A selected topic hides the quiz.
