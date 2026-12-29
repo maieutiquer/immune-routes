@@ -58,6 +58,7 @@ type ProgressControls = {
 export function useProgress(owner: string | null): ProgressControls {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [saving, setSaving] = useState(false);
+  const changedRef = useRef(false);
   const queue = useRef(Promise.resolve());
   const confirmed = useRef<Snapshot | null>(null);
   const current = owner && owner === snapshot?.owner ? snapshot : null;
@@ -187,7 +188,9 @@ export function useProgress(owner: string | null): ProgressControls {
     <ProgressSetting
       key={generation ?? current.unreadable ?? current.owner}
       current={current}
+      changedRef={changedRef}
       submit={(op) => {
+        changedRef.current = true;
         setSaving(true);
         submit(op);
       }}
@@ -197,16 +200,40 @@ export function useProgress(owner: string | null): ProgressControls {
   return { data, visits, record, settings, reader: owner };
 }
 
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
 function ProgressSetting({
   current,
+  changedRef,
   submit,
   saving,
 }: {
   current: Snapshot;
+  // Outlives this panel, which is replaced when a history starts or ends.
+  changedRef: React.RefObject<boolean>;
   submit: (operation: Operation) => void;
   saving: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const status = useRef<HTMLParagraphElement>(null);
+  const question = useRef<HTMLParagraphElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  // Each choice removes or disables the button just pressed. Move to the text
+  // that replaced it, unless the reader has already gone elsewhere.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    if (confirm) question.current?.focus();
+    else if (cancelled.current) opener.current?.focus();
+    cancelled.current = false;
+  }, [confirm]);
+  useEffect(() => {
+    if (saving || !changedRef.current) return;
+    if (document.activeElement === document.body) status.current?.focus();
+    // The panel can also sit behind the open dialog, where focus is refused.
+    if (document.activeElement !== document.body) changedRef.current = false;
+  }, [changedRef, saving]);
   const local = current.owner === guest;
   const data = current.data;
   const generation = data?.generation;
@@ -218,7 +245,7 @@ function ProgressSetting({
   return (
     <section className="my-4 rounded-xl border border-border bg-secondary p-4 text-sm leading-relaxed text-secondary-foreground">
       <strong className="block text-foreground">Learning progress</strong>
-      <p className="my-2">
+      <p ref={status} tabIndex={-1} className={"my-2 " + focusRing}>
         {data
           ? local
             ? "Saving in this browser. Anyone using it as a guest can see your progress."
@@ -234,7 +261,7 @@ function ProgressSetting({
       {clear ? (
         confirm ? (
           <>
-            <p>
+            <p ref={question} tabIndex={-1} className={focusRing}>
               {generation ? "Stop saving and erase" : "Erase"}{" "}
               {local
                 ? "guest progress in this browser"
@@ -256,7 +283,10 @@ function ProgressSetting({
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setConfirm(false)}
+                onClick={() => {
+                  cancelled.current = true;
+                  setConfirm(false);
+                }}
               >
                 Cancel
               </Button>
@@ -264,6 +294,7 @@ function ProgressSetting({
           </>
         ) : (
           <Button
+            ref={opener}
             type="button"
             variant="link"
             disabled={saving}
