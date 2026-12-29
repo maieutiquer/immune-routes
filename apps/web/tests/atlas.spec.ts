@@ -647,9 +647,13 @@ test("a basophil search opens the cell and its mouse study keeps its scope", asy
   await expect(
     evidence.getByRole("link", { name: /Kim et al/ }),
   ).toHaveAttribute("href", "https://pubmed.ncbi.nlm.nih.gov/25156365/");
+  const opened = page.waitForEvent("popup");
   await evidence.getByRole("link", { name: "Where C-408 is used" }).click();
-  await expect(page).toHaveURL("/evidence?claim=C-408");
-  await expect(page.getByRole("heading", { name: "C-408" })).toBeVisible();
+  const index = await opened;
+  await expect(index).toHaveURL("/evidence?claim=C-408");
+  await expect(index.getByRole("heading", { name: "C-408" })).toBeVisible();
+  // The lesson stays open behind it.
+  await expect(evidence).toBeVisible();
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {

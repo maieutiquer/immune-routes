@@ -70,13 +70,18 @@ function ClaimReport({
         </label>
       </p>
       <p id="report-help">
-        Add what is wrong, and a better source if you know one. Then copy the
-        report. This page sends and saves nothing.
+        <span>
+          {scripted
+            ? "Add what is wrong, and a better source if you know one. Then copy the report. This page sends and saves nothing."
+            : "Copy this report and add what is wrong. Suggest a better source if you know one. This page sends nothing."}
+        </span>
       </p>
       <textarea
         ref={field}
         id="report"
         aria-describedby="report-help"
+        // Scripts take over the text. Never lose a correction typed before.
+        readOnly={!scripted}
         rows={14}
         value={draft}
         onChange={(event) => {

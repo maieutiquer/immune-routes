@@ -236,6 +236,8 @@ test.describe("without JavaScript", () => {
     await expect(
       page.getByRole("textbox", { name: "Report for claim C-003" }),
     ).toHaveValue(/What is wrong:/);
+    // Text typed before scripts load would be replaced.
+    await expect(page.getByRole("textbox")).not.toBeEditable();
     await expect(page.getByRole("button")).toHaveCount(0);
     for (const claim of ["C-000", "__proto__", '"><img src=x id=hostile>']) {
       await page.goto("/contact?claim=" + encodeURIComponent(claim));

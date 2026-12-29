@@ -41,6 +41,7 @@ export function Quiz({
   restart,
   study,
   startNext,
+  history,
   solved,
   finish,
   report,
@@ -49,7 +50,9 @@ export function Quiz({
   visit: ReturnType<typeof useUsage>["visit"];
   restart: () => void;
   startNext: (id: string) => void;
-  // Runs once for each correct answer.
+  // The reader and saved history this page shows, or null while it checks.
+  history: string | null;
+  // Runs once for a correct answer, only in the history that submitted it.
   solved: () => void;
   finish?: ReactNode;
   // The diagram and the bottom bar answer along with the feedback.
@@ -67,6 +70,7 @@ export function Quiz({
   const reloadPrompt = useRef<HTMLButtonElement>(null);
   const keyboardSubmitter = useRef<Element | null>(null);
   const pendingVisit = useRef<typeof visit>(null);
+  const attemptedIn = useRef<string | null>(null);
   // Register before the disabled submit button paints. Keyboard users can
   // move focus immediately, before a passive effect has a chance to run.
   useLayoutEffect(() => {
@@ -129,20 +133,36 @@ export function Quiz({
   }, [answer, idle, journey, reload, report, result]);
   useLayoutEffect(() => () => report({}), [report]);
   const answeredCorrectly = useEffectEvent(solved);
+  const correct = !!result && result.correct === true;
+  useEffect(() => {
+    // Returning to the tab rechecks the account. Wait for the same reader, and
+    // never finish a journey in a history that started or changed meanwhile.
+    if (!correct || history === null) return;
+    const attempted = attemptedIn.current;
+    attemptedIn.current = null;
+    if (attempted === history) answeredCorrectly();
+  }, [correct, history]);
   useEffect(() => {
     if (!result) return;
-    if (result.correct) answeredCorrectly();
     // On a phone the reply lands behind the bottom bar, out of sight. Scroll
     // just far enough to read it with the chosen answer still in view. Wait a
     // frame because the picture above grows to show the answer.
-    const frame = requestAnimationFrame(() =>
+    const frame = requestAnimationFrame(() => {
+      // Leave the page alone if the reader has moved to another control.
+      const active = document.activeElement;
+      if (
+        active &&
+        active !== document.body &&
+        !active.closest(`#${quizForm}, [form="${quizForm}"]`)
+      )
+        return;
       (reloadPrompt.current ?? feedback.current)?.scrollIntoView({
         block: "nearest",
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "auto"
           : "smooth",
-      }),
-    );
+      });
+    });
     return () => cancelAnimationFrame(frame);
   }, [result]);
   return (
@@ -155,6 +175,7 @@ export function Quiz({
             `#${quizForm} :focus-visible, [form="${quizForm}"]:focus-visible`,
           );
           pendingVisit.current = visit;
+          attemptedIn.current = history;
           setSubmitted({
             answer,
             previous: fetcher.data,

@@ -190,11 +190,60 @@ test("progress solved before saving starts is only added by choice", async ({
   await button("Check answer").click();
   await expect(page.getByRole("status")).toContainText("Correct!");
   await button("Remember progress on this device").press("Enter");
-  await expect(page.locator(".finish")).toBeFocused();
+  const card = page.getByRole("group", { name: "Journey solved" });
+  await expect(card).toBeFocused();
+  const stored = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(
+          localStorage.getItem("immune-routes:guest-progress")!,
+        ) as object,
+    );
+  // Nothing read or solved before saving started may enter the history.
+  expect(await stored()).toHaveProperty("seen", {});
+  expect(await stored()).toHaveProperty("journeys", {});
+  expect(await stored()).not.toHaveProperty("latest");
   await page.keyboard.press("Tab");
   await expect(button("Finish journey")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(button("Journey finished")).toBeVisible();
+  await expect(card).toBeFocused();
+  expect(await stored()).toMatchObject({
+    seen: { "quiz-organs": 1 },
+    journeys: { organs: { step: 6, finished: true } },
+  });
+});
+
+test("an answer sent before saving starts never finishes the new history", async ({
+  page,
+}) => {
+  await withAccountRefresh(page, () => page.goto("/?journey=organs&step=6"));
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === "/_.data",
+    async (route) => {
+      await pending;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByRole("radio", { name: "Spleen" }).check();
+  await button("Check answer").click();
+  await button("Choose another journey").click();
+  await button("Remember progress on this device").click();
+  await expect(button("Stop and clear progress")).toBeVisible();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  release();
+  await expect(page.getByRole("status")).toContainText("Correct!");
+  await expect(button("Finish journey")).toBeEnabled();
 });
 
 test("keyboard focus follows each change to saved progress", async ({
@@ -214,6 +263,14 @@ test("keyboard focus follows each change to saved progress", async ({
   await expect(question).toBeFocused();
   await button("Erase progress").press("Enter");
   await expect(page.getByText(/^Visits reset on reload/)).toBeFocused();
+
+  await withAccountRefresh(page, () => page.goto("/"));
+  await button("Library").press("Enter");
+  await page.getByText("Save progress beyond this visit").press("Enter");
+  await button("Remember progress on this device").press("Enter");
+  await expect(
+    page.getByRole("group", { name: "Topics by visit" }),
+  ).toBeFocused();
 });
 
 test("a guest can erase unreadable progress and start saving again across tabs", async ({

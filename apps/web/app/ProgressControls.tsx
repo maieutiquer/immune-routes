@@ -49,6 +49,8 @@ type Snapshot = {
 };
 type ProgressControls = {
   reader: string | null;
+  // Changes with the reader and whenever saving starts or is cleared.
+  history: string | null;
   visits: Progress | null;
   data: Progress | null;
   record: (change: ProgressChange) => void;
@@ -92,11 +94,19 @@ export function useProgress(owner: string | null): ProgressControls {
           // A step change and its reading effect can describe the same visit.
           // Compare when the write reaches the queue, after earlier saves.
           const saved = confirmed.current;
+          // Clearing or restarting saved progress outdates changes behind it.
           if (
             op &&
             "change" in op &&
             saved?.owner === owner &&
-            saved.data?.generation === op.generation &&
+            saved.data?.generation !== op.generation
+          )
+            return;
+          if (
+            op &&
+            "change" in op &&
+            saved?.owner === owner &&
+            saved.data &&
             applyProgress(saved.data, op.change) === saved.data
           )
             return;
@@ -184,6 +194,20 @@ export function useProgress(owner: string | null): ProgressControls {
     [loading, generation, submit, owner],
   );
 
+  // Runs after the panel has taken focus. Forget the request once it is done,
+  // or as soon as the reader moves to another control.
+  useEffect(() => {
+    if (!saving) {
+      changedRef.current = false;
+      return;
+    }
+    const moved = () => {
+      changedRef.current = false;
+    };
+    document.addEventListener("focusin", moved);
+    return () => document.removeEventListener("focusin", moved);
+  }, [saving, snapshot]);
+
   const settings = current && (
     <ProgressSetting
       key={generation ?? current.unreadable ?? current.owner}
@@ -197,7 +221,8 @@ export function useProgress(owner: string | null): ProgressControls {
       saving={saving}
     />
   );
-  return { data, visits, record, settings, reader: owner };
+  const history = current ? [owner, generation].join("/") : null;
+  return { data, visits, record, settings, reader: owner, history };
 }
 
 const focusRing =
@@ -231,8 +256,6 @@ function ProgressSetting({
   useEffect(() => {
     if (saving || !changedRef.current) return;
     if (document.activeElement === document.body) status.current?.focus();
-    // The panel can also sit behind the open dialog, where focus is refused.
-    if (document.activeElement !== document.body) changedRef.current = false;
   }, [changedRef, saving]);
   const local = current.owner === guest;
   const data = current.data;

@@ -53,7 +53,7 @@ test("atlas, dialogs and missing page meet automated WCAG checks", async ({
     await expect(
       article.getByRole("heading", { level: 3 }),
     ).toHaveAccessibleName(claim.text);
-    const source = article.getByRole("link", { name: /opens in a new tab/ });
+    const source = article.getByRole("link", { name: claim.source });
     await expect(source).toHaveAccessibleName(
       claim.source + " " + claim.locator + " (opens in a new tab)",
     );
@@ -315,6 +315,7 @@ test("a delayed quiz response is announced without pulling focus back", async ({
   }
   await expect(result).toContainText("Try again");
   await expect(evidence).toBeFocused();
+  await expect(evidence).toBeInViewport();
 });
 
 test("sharing reports success and offers manual copy when the clipboard is blocked", async ({
