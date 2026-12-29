@@ -530,13 +530,12 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
   }, [focus, readingJourney, item, step, reader, record, showingReading]);
-  const finishJourney = () =>
-    record({
-      journey: journeyId,
-      step,
-      finish: true,
-      ...readingVisit(undefined, journeyId, "quiz-" + journeyId),
-    });
+  const finish = {
+    journey: journeyId,
+    step,
+    finish: true,
+    ...readingVisit(undefined, journeyId, "quiz-" + journeyId),
+  };
   // Return to the picture the reader left, wherever the detour ended.
   const departure = trail
     .map((entry) => readState(new URLSearchParams(entry), catalog, routes))
@@ -1128,8 +1127,8 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                     visit={visit}
                     restart={() => go(1)}
                     report={setOutcome}
-                    history={progress.history}
-                    solved={finishJourney}
+                    attempt={progress.attempt}
+                    solved={(attempt) => progress.complete(attempt, finish)}
                     finish={
                       <Finish
                         line={commentary ? finishLines[journeyId] : undefined}
@@ -1143,7 +1142,7 @@ export default function Atlas({ loaderData }: Route.ComponentProps) {
                             type="button"
                             className="mt-3"
                             disabled={learning.journeys[journeyId]?.finished}
-                            onClick={finishJourney}
+                            onClick={() => record(finish)}
                           >
                             {learning.journeys[journeyId]?.finished
                               ? "Journey finished"

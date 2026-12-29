@@ -7,6 +7,8 @@ import { discovery } from "../app/learning.ts";
 import { inCatalog } from "../app/progress.server.ts";
 import {
   applyProgress,
+  type Attempt,
+  attemptFits,
   catalogVersion,
   isProgressChange,
   isSavedProgress,
@@ -170,4 +172,29 @@ await test("opening a quiz or diagram preserves completion and the current check
   assert.equal(discovery("site-node", diagram), "Visited");
   assert.equal(discovery("node", diagram), "Visited");
   assert.equal(discovery("mechanism-binding", diagram), "Unvisited");
+});
+
+await test("a late reply finishes a journey only where the answer was sent", () => {
+  const sent: Attempt = {
+    owner: "sam",
+    loading: false,
+    generation: "a",
+    epoch: 0,
+  };
+  const now = (change: Partial<Attempt>, from = sent) =>
+    attemptFits(from, { ...sent, ...change });
+  assert.equal(now({}), "keep");
+  assert.equal(now({ owner: null, loading: false }), "wait");
+  assert.equal(now({ loading: true, generation: undefined }), "wait");
+  assert.equal(now({ owner: "riley" }), "drop");
+  assert.equal(now({ generation: "b" }), "drop");
+  assert.equal(now({ generation: undefined }), "drop");
+  const early = { ...sent, loading: true, generation: undefined };
+  assert.equal(now({}, early), "keep");
+  assert.equal(now({ epoch: 1 }, early), "drop");
+  // Saving started and was cleared again before the reply.
+  const unsaved = { ...sent, generation: undefined };
+  assert.equal(now({ generation: undefined }, unsaved), "keep");
+  assert.equal(now({ generation: undefined, epoch: 2 }, unsaved), "drop");
+  assert.equal(now({}, { ...sent, owner: null }), "drop");
 });

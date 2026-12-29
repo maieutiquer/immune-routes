@@ -13,6 +13,7 @@ import { useFetcher } from "react-router";
 import { Button } from "@/components/ui/button";
 
 import { answers, linkedPrompt, quizText, type Study } from "./journey";
+import type { Attempt } from "./progress";
 import type { gradeQuiz } from "./quiz.server";
 import { Review } from "./Studies";
 import type { useUsage } from "./Usage";
@@ -35,13 +36,21 @@ export type Outcome = {
 };
 export const quizForm = "quiz-form";
 
+// The bottom bar holds the submit button, outside the form.
+function inQuiz(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    !!target.closest(`#${quizForm}, [form="${quizForm}"]`)
+  );
+}
+
 export function Quiz({
   catalog,
   visit,
   restart,
   study,
   startNext,
-  history,
+  attempt,
   solved,
   finish,
   report,
@@ -50,10 +59,10 @@ export function Quiz({
   visit: ReturnType<typeof useUsage>["visit"];
   restart: () => void;
   startNext: (id: string) => void;
-  // The reader and saved history this page shows, or null while it checks.
-  history: string | null;
-  // Runs once for a correct answer, only in the history that submitted it.
-  solved: () => void;
+  // Remembers who sent an answer, for when the reply arrives.
+  attempt: () => Attempt;
+  // Runs once for a correct answer.
+  solved: (attempt: Attempt) => void;
   finish?: ReactNode;
   // The diagram and the bottom bar answer along with the feedback.
   report: (outcome: Outcome) => void;
@@ -70,7 +79,16 @@ export function Quiz({
   const reloadPrompt = useRef<HTMLButtonElement>(null);
   const keyboardSubmitter = useRef<Element | null>(null);
   const pendingVisit = useRef<typeof visit>(null);
-  const attemptedIn = useRef<string | null>(null);
+  const attempted = useRef<Attempt | null>(null);
+  const movedOn = useRef(false);
+  useLayoutEffect(() => {
+    if (fetcher.state === "idle") return;
+    function moved(event: FocusEvent) {
+      if (!inQuiz(event.target)) movedOn.current = true;
+    }
+    document.addEventListener("focusin", moved);
+    return () => document.removeEventListener("focusin", moved);
+  }, [fetcher.state]);
   // Register before the disabled submit button paints. Keyboard users can
   // move focus immediately, before a passive effect has a chance to run.
   useLayoutEffect(() => {
@@ -133,28 +151,18 @@ export function Quiz({
   }, [answer, idle, journey, reload, report, result]);
   useLayoutEffect(() => () => report({}), [report]);
   const answeredCorrectly = useEffectEvent(solved);
-  const correct = !!result && result.correct === true;
-  useEffect(() => {
-    // Returning to the tab rechecks the account. Wait for the same reader, and
-    // never finish a journey in a history that started or changed meanwhile.
-    if (!correct || history === null) return;
-    const attempted = attemptedIn.current;
-    attemptedIn.current = null;
-    if (attempted === history) answeredCorrectly();
-  }, [correct, history]);
   useEffect(() => {
     if (!result) return;
+    if (result.correct && attempted.current)
+      answeredCorrectly(attempted.current);
+    attempted.current = null;
     // On a phone the reply lands behind the bottom bar, out of sight. Scroll
     // just far enough to read it with the chosen answer still in view. Wait a
     // frame because the picture above grows to show the answer.
     const frame = requestAnimationFrame(() => {
       // Leave the page alone if the reader has moved to another control.
       const active = document.activeElement;
-      if (
-        active &&
-        active !== document.body &&
-        !active.closest(`#${quizForm}, [form="${quizForm}"]`)
-      )
+      if (movedOn.current || (active !== document.body && !inQuiz(active)))
         return;
       (reloadPrompt.current ?? feedback.current)?.scrollIntoView({
         block: "nearest",
@@ -175,7 +183,8 @@ export function Quiz({
             `#${quizForm} :focus-visible, [form="${quizForm}"]:focus-visible`,
           );
           pendingVisit.current = visit;
-          attemptedIn.current = history;
+          attempted.current = attempt();
+          movedOn.current = false;
           setSubmitted({
             answer,
             previous: fetcher.data,

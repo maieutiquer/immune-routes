@@ -211,6 +211,26 @@ test("a shared claim keeps keyboard focus when its scripts load late", async ({
   await expect(link).toBeFocused();
 });
 
+test("a claim report cannot be edited until it can keep the text", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/contact?claim=C-003", { waitUntil: "commit" });
+  const report = page.getByRole("textbox", { name: "Report for claim C-003" });
+  await expect(report).not.toBeEditable();
+  release();
+  await expect(report).toBeEditable();
+  await report.fill("A correction");
+  await expect(report).toHaveValue("A correction");
+});
+
 test("diagram sources link to a report for each claim", async ({ page }) => {
   await page.goto("/?step=2");
   await page.getByRole("button", { name: "Diagram sources" }).click();
