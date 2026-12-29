@@ -191,8 +191,9 @@ await test("a late reply finishes a journey only where the answer was sent", () 
   assert.equal(now({ generation: undefined }), "drop");
   const early = { ...sent, loading: true, generation: undefined };
   assert.equal(now({}, early), "keep");
+  assert.equal(now({ loading: true, generation: undefined }, early), "keep");
   assert.equal(now({ epoch: 1 }, early), "drop");
-  // Saving started and was cleared again before the reply.
+  // Saving started, or started and ended again, before the reply.
   const unsaved = { ...sent, generation: undefined };
   assert.equal(now({ generation: undefined }, unsaved), "keep");
   assert.equal(now({ generation: undefined, epoch: 2 }, unsaved), "drop");

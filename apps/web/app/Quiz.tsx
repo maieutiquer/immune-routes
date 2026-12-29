@@ -83,11 +83,16 @@ export function Quiz({
   const movedOn = useRef(false);
   useLayoutEffect(() => {
     if (fetcher.state === "idle") return;
-    function moved(event: FocusEvent) {
-      if (!inQuiz(event.target)) movedOn.current = true;
+    function moved(event: Event) {
+      if (event.type !== "focusin" || !inQuiz(event.target))
+        movedOn.current = true;
     }
-    document.addEventListener("focusin", moved);
-    return () => document.removeEventListener("focusin", moved);
+    const signs = ["focusin", "wheel", "touchmove"] as const;
+    for (const sign of signs)
+      document.addEventListener(sign, moved, { passive: true });
+    return () => {
+      for (const sign of signs) document.removeEventListener(sign, moved);
+    };
   }, [fetcher.state]);
   // Register before the disabled submit button paints. Keyboard users can
   // move focus immediately, before a passive effect has a chance to run.
