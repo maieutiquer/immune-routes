@@ -362,6 +362,13 @@ test("removing a saved view leaves the rest of the account alone", async ({
   expect(writes).toEqual([{ place: null }, { place: null }]);
   expect(await readProgress()).toMatchObject(progress);
 
+  const save = dialog.getByRole("button", { name: "Save my place" });
+  await save.press("Enter");
+  await expect(dialog.getByText("Place saved.", { exact: true })).toBeVisible();
+  await expect(save).toBeFocused();
+  await remove.press("Enter");
+  await expect(message).toBeFocused();
+
   await resume.click();
   await expect(other.getByText(/already removed/)).toBeVisible();
   await expect(resume).toHaveCount(0);

@@ -560,6 +560,7 @@ export function useAccount({
   const busy = working || pendingCommentary !== undefined;
   const [placeChange, setPlaceChange] = useState<"saved" | "removed">();
   const removal = useRef<HTMLOutputElement>(null);
+  const pressed = useRef<Element | null>(null);
   const [keys, setKeys] = useState<PasskeyLabel[] | null>(null);
   const [error, setError] = useState<string | { passwordMessage: string }>(
     callbackError ? messages["sign-in/social"] : "",
@@ -673,6 +674,20 @@ export function useAccount({
       removal.current?.focus();
   }, [placeChange]);
 
+  // Disabling a control while it works drops its focus. Give it back, unless
+  // the control has gone or the reader has moved on.
+  useEffect(() => {
+    if (busy) return;
+    const control = pressed.current;
+    pressed.current = null;
+    if (
+      document.activeElement === document.body &&
+      control instanceof HTMLElement &&
+      control.isConnected
+    )
+      control.focus();
+  }, [busy]);
+
   function switchForm(next: Form, message = "") {
     setError("");
     setKeys(null);
@@ -688,6 +703,7 @@ export function useAccount({
     active.current = controller;
     const { signal } = controller;
     const changesPlace = task === "save" || task === "remove";
+    pressed.current = document.activeElement;
     setBusy(true);
     setPlaceChange(undefined);
     setError("");
@@ -908,6 +924,7 @@ export function useAccount({
     // Ignore an older refresh from closing the dialog. Only the session
     // that initiated the change may consume the result.
     active.current?.abort();
+    pressed.current = document.activeElement;
     setPendingCommentary(commentary);
     savingCommentary.current = getAccount(
       AbortSignal.timeout(10000),
